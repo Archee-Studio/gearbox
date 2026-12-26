@@ -1,0 +1,308 @@
+arc 0.1.0
+
+use std/bolt
+use std/pin
+use ./housing
+use ./drivetrain
+use ./plan
+use ./strength
+
+part jam_nut_m14 {
+  name = "Jam nut M14"
+  code = "M14"
+  material = "S235"
+  cad = { whole = true }
+  body = extrude { outline = hex(21 mm), length = 9.0 mm, cad = { hex = 21 mm, hex_both = true } }
+  cut bore = cylinder { d = 14 mm, length = 9.0 mm }
+  join bore on body
+}
+
+part gearbox {
+  name = "Worm and helical gearbox"
+  about = "a two-stage gearbox, a worm at 250 mm centres and helical gears at 315 mm, for a chain conveyor"
+
+  base = housing_base {}
+  lid = housing_lid {}
+  join lid on base.rim.top { left = 0, front = -7.5 mm }
+
+  let end_x = [-22.1, 873.6] mm, end_y = [mid_y - 80 mm, mid_y + 80 mm]
+
+  let input_power = input_torque * input_speed / (1 rad), middle_power = wheel_torque * middle_speed / (1 rad)
+  let output_power = output_torque * output_speed / (1 rad)
+  check power_falls: motor_power > input_power > middle_power > output_power
+  check ratio_holds: belt_ratio * wheel_teeth / worm_starts * gear_teeth / pinion_teeth ~= motor_speed / output_speed within 1%
+  let oil_high = 181.1 mm, oil_low = 195 mm
+
+  b2_l = bolt { size = "M16", length = 170 mm }
+  b2_r = bolt { size = "M16", length = 170 mm }
+  b3_l = bolt { size = "M16", length = 170 mm }
+  b3_r = bolt { size = "M16", length = 170 mm }
+  b2f_l = bolt { size = "M16", length = 170 mm }
+  b2f_r = bolt { size = "M16", length = 170 mm }
+  b3f_l = bolt { size = "M16", length = 170 mm }
+  b3f_r = bolt { size = "M16", length = 170 mm }
+  let lug_lift = b2_l.table.head + 0.1 mm
+  join b2_l in base.lug2_back.bottom { from = base.walls, left = 125.17 mm, back = -20 mm, lift = lug_lift }
+  join b2_r in base.lug2r_back.bottom { from = base.walls, left = 354.83 mm, back = -20 mm, lift = lug_lift }
+  join b3_l in base.lug3_back.bottom { from = base.walls, left = 429.99 mm, back = -20 mm, lift = lug_lift }
+  join b3_r in base.lug3r_back.bottom { from = base.walls, left = 680.02 mm, back = -20 mm, lift = lug_lift }
+  join b2f_l in base.lug2_front.bottom { from = base.walls, left = 125.17 mm, front = -20 mm, lift = lug_lift }
+  join b2f_r in base.lug2r_front.bottom { from = base.walls, left = 354.83 mm, front = -20 mm, lift = lug_lift }
+  join b3f_l in base.lug3_front.bottom { from = base.walls, left = 429.99 mm, front = -20 mm, lift = lug_lift }
+  join b3f_r in base.lug3r_front.bottom { from = base.walls, left = 680.02 mm, front = -20 mm, lift = lug_lift }
+
+  w2_l = spring_washer { size = "M16" }
+  w2_r = spring_washer { size = "M16" }
+  w3_l = spring_washer { size = "M16" }
+  w3_r = spring_washer { size = "M16" }
+  w2f_l = spring_washer { size = "M16" }
+  w2f_r = spring_washer { size = "M16" }
+  w3f_l = spring_washer { size = "M16" }
+  w3f_r = spring_washer { size = "M16" }
+  join w2_l on lid.lug2_back.top { from = base.walls, left = 125.17 mm, back = -20 mm, lift = 0.05 mm }
+  join w2_r on lid.lug2r_back.top { from = base.walls, left = 354.83 mm, back = -20 mm, lift = 0.05 mm }
+  join w3_l on lid.lug3_back.top { from = base.walls, left = 429.99 mm, back = -20 mm, lift = 0.05 mm }
+  join w3_r on lid.lug3r_back.top { from = base.walls, left = 680.02 mm, back = -20 mm, lift = 0.05 mm }
+  join w2f_l on lid.lug2_front.top { from = base.walls, left = 125.17 mm, front = -20 mm, lift = 0.05 mm }
+  join w2f_r on lid.lug2r_front.top { from = base.walls, left = 354.83 mm, front = -20 mm, lift = 0.05 mm }
+  join w3f_l on lid.lug3_front.top { from = base.walls, left = 429.99 mm, front = -20 mm, lift = 0.05 mm }
+  join w3f_r on lid.lug3r_front.top { from = base.walls, left = 680.02 mm, front = -20 mm, lift = 0.05 mm }
+
+  n2_l = nut { size = "M16" }
+  n2_r = nut { size = "M16" }
+  n3_l = nut { size = "M16" }
+  n3_r = nut { size = "M16" }
+  n2f_l = nut { size = "M16" }
+  n2f_r = nut { size = "M16" }
+  n3f_l = nut { size = "M16" }
+  n3f_r = nut { size = "M16" }
+  join n2_l on w2_l.ring.end { centred = true }
+  join n2_r on w2_r.ring.end { centred = true }
+  join n3_l on w3_l.ring.end { centred = true }
+  join n3_r on w3_r.ring.end { centred = true }
+  join n2f_l on w2f_l.ring.end { centred = true }
+  join n2f_r on w2f_r.ring.end { centred = true }
+  join n3f_l on w3f_l.ring.end { centred = true }
+  join n3f_r on w3f_r.ring.end { centred = true }
+
+  end_b = bolt { size = "M16", length = 62 mm }
+  end_w = spring_washer { size = "M16" }
+  end_n = nut { size = "M16" }
+  join end_b in lid.rim.top { from = base.walls, left = end_x, front = end_y, lift = end_b.table.head }
+  join end_w on base.rim.bottom { from = base.walls, left = end_x, front = end_y }
+  join end_n on base.rim.bottom { from = base.walls, left = end_x, front = end_y, lift = 3.5 mm }
+
+  pin_l = taper_pin { d = 8 mm, length = 37 mm }
+  pin_r = taper_pin { d = 8 mm, length = 37 mm }
+  join pin_l in lid.rim.top { from = base.walls, left = -21.8 mm, front = mid_y + 132.5 mm, lift = 1 mm }
+  join pin_r in lid.rim.top { from = base.walls, left = 873.4 mm, front = mid_y - 119.4 mm, lift = 1 mm }
+
+  jack_screw = bolt { size = "M14", length = 35 mm }
+  jack_nut = jam_nut_m14 {}
+  join jack_screw in lid.rim.top {
+    from = base.walls,
+    left = -21.8 mm,
+    front = mid_y,
+    lift = jack_screw.table.head + 23.0 mm,
+  }
+  join jack_nut on lid.rim.top { from = base.walls, left = -21.8 mm, front = mid_y }
+
+  gasket = inspection_gasket {}
+  cover = inspection_cover {}
+  win_bolt = bolt { size = "M6", length = 20 mm }
+  join gasket on lid.win_pad.back { centred = true }
+  join cover on gasket.back { centred = true }
+  join win_bolt in cover.body.back { left = [8, 128] mm, bottom = [11.5, 138.5] mm, lift = win_bolt.table.head }
+
+  b_gasket = breather_gasket {}
+  breather = breather_plug {}
+  d_gasket = drain_gasket {}
+  d_plug = drain_plug {}
+  stick = dipstick {}
+  scraper = oil_scraper {}
+  join b_gasket on lid.breather_boss.end { centred = true }
+  join breather.lower.collar on b_gasket.end { centred = true }
+  join d_gasket on base.drain_boss.end { centred = true }
+  join d_plug.flange on d_gasket.end { centred = true }
+  join stick.collar in base.stick_lug.side4 { at = 19 mm, across = 24.98 mm, lift = 13.2 mm, flip = true }
+  join scraper on base.walls { left = 799.7 mm, front = 114.1 mm, top = -5 mm }
+
+  proof = strength {}
+  worm = worm_assembly {}
+  mid = mid_assembly {}
+  out = out_assembly {}
+  join mid.shaft.s_brg_neg on base.bore2 { at = 268 mm, flip = true }
+  join out.shaft.s_stub on base.bore3 { at = 324.5 mm, flip = true, overlap = [mid.pinion, out.gear] }
+  join worm.shaft.s_end on lid.worm_bore { at = -127.33 mm, overlap = [worm.shaft, mid.wheel.rim] }
+
+  cad = {
+    sheet = "A0", scale = 1:2, standard = "ISO", language = "en",
+    style = { hatch = [2.2, 1.6] mm },
+    views = ["front", "left", "section"],
+    roughness = "Ra 6.3", general = "ISO 2768-mK", limits = true, hidden = false,
+    sheets = [
+      { of = "mid.pinion", accuracy = "8", heat = "300 to 330 HB" },
+      { of = "mid.wheel.rim", accuracy = "8" },
+      { of = "out.gear", accuracy = "8", heat = "300 to 330 HB" },
+      { of = "worm.shaft", heat = "230 to 260 HB, thread ground at 45 to 50 HRC" },
+      { of = "mid.shaft", heat = "192 to 240 HB" },
+      { of = "out.shaft", heat = "170 to 217 HB" },
+    ],
+    medium = [{
+      of = "base.room_core",
+      kind = "oil",
+      mode = "bath",
+      high = 0 mm - oil_high,
+      low = 0 mm - oil_low,
+      views = ["front", "left"],
+    }],
+    open = [
+      {
+        of = "worm.shaft", view = "front", at = 0, exclude = ["mid.wheel"],
+        outline = [
+          [-171.75, -104], [-131.75, -124], [-81.75, -133], [-21.75, -147], [48.25, -156], [128.25, -158],
+          [198.25, -152], [268.25, -131], [323.25, -94], [355.25, -48], [367.25, 12], [367.25, 63],
+          [208.25, 120], [-171.75, 120], [-171.75, 21.5], [-201.35, 21.5], [-201.35, -21.5], [-171.75, -21.5],
+        ] mm,
+      },
+      {
+        of = "worm.shaft",
+        view = "front",
+        at = 0,
+        slice = ["worm.shaft"],
+        exclude = ["worm.key_in"],
+        outline = [[-280.95, 3.7], [-207.25, 3.7], [-207.25, 19.0], [-280.95, 19.0]] mm,
+      },
+      {
+        of = "worm.shaft", view = "front", at = 0, slice = ["worm.shaft"], exclude = ["mid.wheel"],
+        outline = [
+          [4.25, -38],
+          [18.25, -38],
+          [135.25, -38],
+          [135.25, -35.5],
+          [113.25, -28],
+          [88.25, -19],
+          [63.25, -13.5],
+          [38.25, -12.5],
+          [18.25, -17],
+          [4.25, -27],
+          [4.25, -32.5],
+        ] mm,
+      },
+      {
+        of = "b3f_r",
+        view = "front",
+        at = 0,
+        outline = [[-22, -66], [33, -66], [36, 0], [33, 82], [-22, 82], [-24, 0]] mm,
+      },
+      {
+        of = "base.drain_boss", view = "front", at = 0,
+        outline = [
+          [-167.02, -21.32], [-161.87, -1.79], [-153.07, 27.43], [-146.12, 46.66], [-137.80, 65.70], [-127.92, 84.08],
+          [-115.82, 100.91], [-106.90, 110.20], [-96.90, 118.28], [-85.52, 124.87], [-62.64, 133.55], [-48.15, 139.48],
+          [-38.27, 146.25], [-32.64, 153.67], [-29.16, 162.96], [-27.13, 173.56], [-25.39, 193.14], [-23.89, 206.31],
+          [-21.62, 215.42], [-17.67, 222.54], [-11.74, 227.45], [-2.04, 230.81], [33, 230.81], [33, -21.32],
+        ] mm,
+      },
+      {
+        of = "base.foot", view = "left", at = 0,
+        outline = [
+          [88, -5], [92, 14], [99, 27], [109, 35], [117, 38], [117, 23.99], [117.34, 21.40], [118.34, 18.99],
+          [
+            119.93,
+            16.92,
+          ], [
+            122,
+            15.33,
+          ], [124.41, 14.33], [127, 13.99], [141, 13.99], [165, 13.99], [189, 13.99], [189, -15], [88, -15],
+        ] mm,
+      },
+      { of = "breather", view = "left", at = 0, outline = [[0, -21.5], [34, -21.5], [34, 36], [0, 36]] mm },
+      { of = "lid.rim", view = "left", at = 446.8 mm, outline = [[-146, -31], [-119, -31], [-119, 12], [-146, 12]] mm },
+      {
+        of = "lid.rim",
+        view = "left",
+        at = 446.8 mm,
+        outline = [[-16, -8], [-8, -8], [0, -8], [8, -8], [16, -8], [16, 12], [-16, 12]] mm,
+      },
+      { of = "lid.rim", view = "left", at = 447.1 mm, outline = [[62, -31], [98, -31], [98, 12], [62, 12]] mm },
+      { of = "out.key_out", view = "left", at = 0, outline = [[-45, -18], [45, -18], [45, 18], [-45, 18]] mm },
+      {
+        of = "cover", view = "left", at = 0,
+        outline = [
+          [-11.4, -51.0],
+          [14.0, -51.0],
+          [22.5, -48.0],
+          [27.2, -39.5],
+          [28.5, -27.5],
+          [27.6, -12.0],
+          [25.2, 0.5],
+          [20.5, 8.2],
+          [12.0, 11.8],
+          [-11.4, 11.8],
+        ] mm,
+      },
+      {
+        of = "cover", view = "left", at = 60 mm,
+        outline = [
+          [-11.4, -51.0],
+          [14.0, -51.0],
+          [22.5, -53.2],
+          [27.2, -58.5],
+          [28.5, -65.0],
+          [26.8, -71.5],
+          [21.5, -76.0],
+          [13.0, -78.0],
+          [-11.4, -78.0],
+        ] mm,
+      },
+      {
+        of = "base.boss2_front",
+        view = "left",
+        at = 63.64 mm,
+        outline = [[-24.6, -15.5], [45.0, -15.5], [45.0, 4.2], [-24.6, 4.2]] mm,
+      },
+      {
+        of = "out.gear", view = "section_top", mode = "exterior",
+        outline = [
+          [181, -102],
+          [248, -102],
+          [248, 102],
+          [183, 102],
+          [188.6, 91.6],
+          [193.7, 79.0],
+          [194.4, 66.4],
+          [189.7, 53.8],
+          [182.0, 41.2],
+          [176.7, 28.6],
+          [176.7, 16.0],
+          [181.0, -3.0],
+        ] mm,
+      },
+    ],
+    shafts = false, requirements = false,
+    notes = [
+      "Paint the inside with red rust primer and the outside blue.",
+      "Run the assembled gearbox in for 2 hours and check noise, bearing temperature and oil leaks. Then drain it, fill it with new oil to the marks on the dipstick and renew the bearing grease.",
+      "Set the end play of each pair of tapered bearings with the shims under its cover, 0.1 mm at least.",
+      "Seal the joint between base and lid with a thin film of sealing compound.",
+      "Ream the dowel holes through lid and base together, after the final adjustment.",
+      "Gears on shafts: H7/k6.",
+      "Keys in shafts: N9/h9.",
+    ],
+    tables = [{
+      title = "TECHNICAL DATA", place = "beside title", widths = [48, 26, 26, 26, 26] mm,
+      rows = [
+        [{ split = ["Quantity", "Shaft"] }, "Motor", "Input", "Middle", "Output"],
+        ["Power P, kW", motor_power as kW, round(input_power / 1 kW, 0.01), round(middle_power / 1 kW, 0.01), round(output_power / 1 kW, 0.01)],
+        ["Speed n, rpm", motor_speed as rpm, round(input_speed / 1 rpm, 0.1), round(middle_speed / 1 rpm, 0.01), output_speed as rpm],
+        ["Torque T, N·m", round(motor_power / motor_speed * (1 rad) / 1 Nm, 0.1), round(input_torque / 1 Nm, 0.1), round(wheel_torque / 1 Nm, 1), round(output_torque / 1 Nm, 1)],
+      ],
+    }],
+    title = {
+      project = "Chain conveyor drive", name = "Worm and helical gearbox",
+      number = "ARCHEE-L01-00", drawn = "Archee", guided = "", organisation = "Archee Studio",
+      quantity = 1, page = 1, pages = 1,
+    },
+  }
+}

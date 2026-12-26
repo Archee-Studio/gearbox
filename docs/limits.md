@@ -1,0 +1,38 @@
+# What we have not checked
+
+This is a worked example. Read this list before you trust it with anything.
+
+## Not checked
+
+- How the tolerances add up across the parts.
+- How far the belt can be moved to tighten it.
+- Whether the housing can be cast as drawn: draft, and sudden changes in wall thickness.
+- The strength of the housing itself. There is no finite element run.
+
+## Close to a limit
+
+| What | Value | Limit |
+| --- | --- | --- |
+| Oil temperature, in a 25 °C room | 84.8 °C | 90 °C |
+| Pressure on the worm wheel key | 98.7 MPa | 100 MPa |
+| Pressure on the gear key | 97.2 MPa | 100 MPa |
+| Worm wheel, tooth contact | 176.1 MPa | 190.1 MPa |
+| Output bearing boss, wall | 25 mm | 25 mm |
+
+Arc's own limit for oil is 80 °C. We set 90. The heat sum uses 1.7 m² of housing area, measured on the model.
+
+## Assumed
+
+- The coupling pushes at 0.75 of its outside diameter. 19 checks rest on that.
+- The belts are as stiff and as heavy as those in the source's worked example.
+- Belts are changed every 5,000 hours.
+
+## Known faults
+
+- There is no seal beside one of the worm bearings.
+- The jacking screw's head rests on nothing.
+- The breather cap sits 7.55 mm clear of its baffle, and its vent hole is 34 mm deep at 3 mm across. That is deeper than Arc's shop rules allow.
+- Arc's rules for breathers do not run on this one.
+- No tool is named for the worm's lock nut.
+- The A0 sheet lacks the mark for the slant of the helical teeth.
+- Arc cannot yet write STEP for the base and the lid. The release has STEP for the three shafts, and GLB for the whole gearbox.

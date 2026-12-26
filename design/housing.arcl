@@ -1,0 +1,689 @@
+arc 0.1.0
+
+use std/hole
+use std/pin
+use std/screw
+
+export seal wall = 10 mm
+export seal inner_half = 107 mm
+export seal inner_width = 2 * inner_half
+export seal body_width = inner_width + 2 * wall
+export seal flange_width = 322 mm
+export seal flange_x_left = -284 mm
+export seal flange_x_right = 654 mm
+export seal boss2_od = 220 mm
+export seal boss2_bore = 140 mm
+export seal boss3_od = 250 mm
+export seal boss3_bore = 200 mm
+export seal gear_roof_r = 285 mm
+export seal wheel_roof_r = 233.47 mm
+export seal sump_z = 275.28 mm
+export seal mid_y = wall + inner_half
+
+part housing_base {
+  name = "Base"
+  material = "GG20"
+  cad = { kind = "cast", cast = "R8, draft 3°" }
+
+  let x_left = -240 mm, x_right = 610 mm, z_bot = -302.25 mm, z_foot_top = -274.28 mm, z_recess = -293.27 mm
+  least_wall = wall / 2
+  wall_thickness = wall
+  floor_thickness = 290.95 mm * -1 - z_bot - 3 mm
+  sump_depth = sump_z
+  let foot_width = 374 mm, lug_z_bot = -70 mm
+
+  check wall_sym: body_width == inner_width + 2 * wall
+  check boss_wall2: (boss2_od - boss2_bore) / 2 >= 30 mm
+  check boss_wall3: (boss3_od - boss3_bore) / 2 >= 25 mm
+  let b2_out = [{
+    from = [boss2_od / 2, 0],
+    to = [-boss2_od / 2, 0],
+    round = 0,
+  }, { at = [0, 0], r = boss2_od / 2, round = 0 }]
+  let b3_out = [{
+    from = [boss3_od / 2, 0],
+    to = [-boss3_od / 2, 0],
+    round = 0,
+  }, { at = [0, 0], r = boss3_od / 2, round = 0 }]
+  let l2_out = [[-148.6 mm, 0], [-92 mm, 0], [-92 mm, lug_z_bot, 6 mm], [-145.1 mm, lug_z_bot, 6 mm]]
+  let l2r_out = [[92 mm, 0], [148.6 mm, 0], [145.1 mm, lug_z_bot, 6 mm], [92 mm, lug_z_bot, 6 mm]]
+  let l3_out = [[156.2 mm, 0], [213 mm, 0], [213 mm, lug_z_bot, 6 mm], [159.7 mm, lug_z_bot, 6 mm]]
+  let l3r_out = [[417 mm, 0], [473.8 mm, 0], [470.3 mm, lug_z_bot, 6 mm], [417 mm, lug_z_bot, 6 mm]]
+  let rib_out = [
+    [-11 mm, z_foot_top], [11 mm, z_foot_top], { at = [11 mm, z_foot_top + 6 mm], r = 6 mm, hollow = true },
+    [5 mm, z_foot_top + 6 mm], [5 mm, -105 mm], [-5 mm, -105 mm], [-5 mm, z_foot_top + 6 mm],
+    { at = [-11 mm, z_foot_top + 6 mm], r = 6 mm, hollow = true },
+  ]
+
+  walls = extrude {
+    view = "front", length = body_width,
+    outline = [
+      [x_left, 0],
+      [x_left, -108.87 mm, 8 mm],
+      [-134 mm, z_recess],
+      [-134 mm, z_foot_top],
+      [x_right, z_foot_top],
+      [x_right, 0],
+    ],
+  }
+  cut room_top = block { length = 830 mm, width = inner_width, height = 107.2 mm, round = 10 mm, corners = ["upright"] }
+  cut room_core = extrude {
+    view = "front", length = inner_width,
+    outline = [
+      [-230, -95.0],
+      [-230, -106.2, 8],
+      [-131.18, -275.28, 8],
+      [552, -275.28, 15],
+      [568, -290.95, 25],
+      [590, -290.95],
+      [590, -95.0],
+    ] mm,
+  }
+  cut room_lower_r = block {
+    length = 20 mm,
+    width = inner_width,
+    height = 195.95 mm,
+    round = 10 mm,
+    corners = ["front right", "back right"],
+  }
+  cut room_sump_bot = extrude {
+    view = "left",
+    length = 692 mm,
+    outline = [[-107, 10], [-107, 0, 8], [107, 0, 8], [107, 10]] mm,
+  }
+  join room_top on walls { left = 10 mm, front = wall, top = -1 mm }
+  join room_core on walls { left = 10 mm, front = wall, top = 95 mm }
+  join room_lower_r on walls { left = 820 mm, front = wall, top = 95 mm }
+  join room_sump_bot on walls { left = 108.82 mm, centred = true, bottom = 9.99 mm }
+
+  foot = block {
+    length = x_right + 134 mm,
+    width = foot_width,
+    height = z_foot_top - z_bot,
+    round = 14 mm,
+    corners = ["upright"],
+  }
+  join foot on walls { left = 106 mm, centred = true, bottom = -8.98 mm }
+  foot_bot_round = fillet { r = 3 mm, edges = ["foot.front foot.bottom", "foot.back foot.bottom"] }
+  cut foot_recess = extrude {
+    view = "left", length = 682.05 mm,
+    outline = [[-inner_half, 0], [inner_half, 0], [inner_half, 9.0 mm, 6 mm], [-inner_half, 9.0 mm, 6 mm]],
+  }
+  join foot_recess in foot.bottom { left = 0, centred = true }
+  cut drain_recess = extrude {
+    view = "front",
+    length = inner_width,
+    outline = [[0, -0.5], [62.5, -0.5], [62.5, 3], [18, 3, 25], [0, 8.97]] mm,
+  }
+  join drain_recess on foot { left = 682.05 mm, bottom = -0.5 mm, centred = true }
+
+  cut foot_spotface = cylinder { d = 37 mm, length = 2.2 mm }
+  foot_holes = hole { d = 21 mm, depth = 31 mm }
+  join foot_spotface in foot.top {
+    from = walls,
+    left = [178, 478, 778] mm,
+    front = [mid_y - 153.00 mm, mid_y + 153.00 mm],
+    lift = 0.2 mm,
+  }
+  join foot_holes in foot.top {
+    from = walls,
+    left = [178, 478, 778] mm,
+    front = [mid_y - 153.00 mm, mid_y + 153.00 mm],
+  }
+
+  foot_fil_f = extrude {
+    view = "left",
+    length = 744 mm,
+    outline = [[117 mm, 0], [127 mm, 0], { at = [127, 10] mm, r = 10 mm, hollow = true }, [117, 10] mm],
+  }
+  foot_fil_b = extrude {
+    view = "left",
+    length = 744 mm,
+    outline = [[-127 mm, 0], [-117 mm, 0], [-117, 10] mm, { at = [-127, 10] mm, r = 10 mm, hollow = true }],
+  }
+  join foot_fil_f on walls { left = 106 mm, front = -10 mm, bottom = 18.99 mm }
+  join foot_fil_b on walls { left = 106 mm, back = -10 mm, bottom = 18.99 mm }
+
+  rim = block {
+    length = flange_x_right - flange_x_left,
+    width = flange_width,
+    height = 18.98 mm,
+    round = 40 mm,
+    corners = ["upright"],
+  }
+  join rim on walls { top = 0, centred = true }
+  rim_bot_round = fillet { r = 5 mm, edges = ["rim.start rim.bottom", "rim.end rim.bottom"] }
+
+  boss2_back = extrude { view = "front", length = 51.5 mm, outline = b2_out }
+  boss2_front = extrude { view = "front", length = 51.5 mm, outline = b2_out }
+  boss3_back = extrude { view = "front", length = 51.5 mm, outline = b3_out }
+  boss3_front = extrude { view = "front", length = 51.5 mm, outline = b3_out }
+  join boss2_back on walls { left = 130 mm, back = -51.5 mm, top = 0 }
+  join boss2_front on walls { left = 130 mm, front = -51.5 mm, top = 0 }
+  join boss3_back on walls { left = 430 mm, back = -51.5 mm, top = 0 }
+  join boss3_front on walls { left = 430 mm, front = -51.5 mm, top = 0 }
+
+  lug2_back = extrude { view = "front", length = 42.0 mm, outline = l2_out }
+  lug2r_back = extrude { view = "front", length = 42.0 mm, outline = l2r_out }
+  lug2_front = extrude { view = "front", length = 42.0 mm, outline = l2_out }
+  lug2r_front = extrude { view = "front", length = 42.0 mm, outline = l2r_out }
+  lug3_back = extrude { view = "front", length = 42.0 mm, outline = l3_out }
+  lug3r_back = extrude { view = "front", length = 42.0 mm, outline = l3r_out }
+  lug3_front = extrude { view = "front", length = 42.0 mm, outline = l3_out }
+  lug3r_front = extrude { view = "front", length = 42.0 mm, outline = l3r_out }
+  join lug2_back on walls { left = 91.4 mm, back = -42.0 mm, top = 0 }
+  join lug2r_back on walls { left = 332 mm, back = -42.0 mm, top = 0 }
+  join lug2_front on walls { left = 91.4 mm, front = -42.0 mm, top = 0 }
+  join lug2r_front on walls { left = 332 mm, front = -42.0 mm, top = 0 }
+  join lug3_back on walls { left = 396.2 mm, back = -42.0 mm, top = 0 }
+  join lug3r_back on walls { left = 657 mm, back = -42.0 mm, top = 0 }
+  join lug3_front on walls { left = 396.2 mm, front = -42.0 mm, top = 0 }
+  join lug3r_front on walls { left = 657 mm, front = -42.0 mm, top = 0 }
+
+  cut bore2 = cylinder { d = boss2_bore @ H7, length = 372 mm }
+  cut bore3 = cylinder { d = boss3_bore @ H7, length = 372 mm }
+  join bore2 in boss2_front.front { centred = true, top = 0 }
+  join bore3 in boss3_front.front { centred = true, top = 0 }
+
+  m10_2 = tapped_hole { size = "M10", thread = 35 mm, depth = 41 mm }
+  m10_2b = tapped_hole { size = "M10", thread = 35 mm, depth = 41 mm }
+  m10_3 = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  m10_3c = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  m10_3b = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  m10_3bc = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  join m10_2 in boss2_front.front { from = walls, left = [240 mm - 63.64 mm, 240 mm + 63.64 mm], top = 63.64 mm }
+  join m10_2b in boss2_back.back { from = walls, left = [240 mm - 63.64 mm, 240 mm + 63.64 mm], top = 63.64 mm }
+  join m10_3 in boss3_front.front { from = walls, left = [555 mm - 96.99 mm, 555 mm + 96.99 mm], top = 56 mm }
+  join m10_3c in boss3_front.front { from = walls, left = 555 mm, top = 112 mm }
+  join m10_3b in boss3_back.back { from = walls, left = [555 mm - 96.99 mm, 555 mm + 96.99 mm], top = 56 mm }
+  join m10_3bc in boss3_back.back { from = walls, left = 555 mm, top = 112 mm }
+
+  rib_front_flare = extrude { view = "front", length = 68 mm, outline = rib_out }
+  rib_back_flare = extrude { view = "front", length = 68 mm, outline = rib_out }
+  join rib_front_flare on walls { left = [229, 544] mm, front = -68 mm, bottom = 18.99 mm }
+  join rib_back_flare on walls { left = [229, 544] mm, back = -68 mm, bottom = 18.99 mm }
+  cut rib_cut_f2 = extrude {
+    view = "left",
+    length = 24 mm,
+    outline = [
+      [185 mm, z_foot_top + 0.01 mm],
+      [188 mm, z_foot_top + 0.01 mm],
+      [188, -104] mm,
+      [168.4, -104] mm,
+      [168.4, -110.02] mm,
+      [140.01, -110.02] mm,
+      [141.21, -114.41] mm,
+    ],
+  }
+  cut rib_cut_b2 = extrude {
+    view = "left",
+    length = 24 mm,
+    outline = [
+      [-188 mm, z_foot_top + 0.01 mm],
+      [-185 mm, z_foot_top + 0.01 mm],
+      [-141.21, -114.41] mm,
+      [-140.01, -110.02] mm,
+      [-168.4, -110.02] mm,
+      [-168.4, -104] mm,
+      [-188, -104] mm,
+    ],
+  }
+  cut rib_cut_f3 = extrude {
+    view = "left",
+    length = 24 mm,
+    outline = [
+      [185 mm, z_foot_top + 0.01 mm],
+      [188 mm, z_foot_top + 0.01 mm],
+      [188, -104] mm,
+      [168.4, -104] mm,
+      [168.4, -125.02] mm,
+      [144.1, -125.02] mm,
+    ],
+  }
+  cut rib_cut_b3 = extrude {
+    view = "left",
+    length = 24 mm,
+    outline = [
+      [-188 mm, z_foot_top + 0.01 mm],
+      [-185 mm, z_foot_top + 0.01 mm],
+      [-144.1, -125.02] mm,
+      [-168.4, -125.02] mm,
+      [-168.4, -104] mm,
+      [-188, -104] mm,
+    ],
+  }
+  join rib_cut_f2 on walls { left = 228 mm, front = -71 mm, bottom = 19.00 mm }
+  join rib_cut_b2 on walls { left = 228 mm, back = -71 mm, bottom = 19.00 mm }
+  join rib_cut_f3 on walls { left = 543 mm, front = -71 mm, bottom = 19.00 mm }
+  join rib_cut_b3 on walls { left = 543 mm, back = -71 mm, bottom = 19.00 mm }
+
+  lug_holes = hole { d = 18 mm, depth = 96 mm }
+  end_holes = hole { d = 18 mm, depth = 22 mm }
+  pin_hole_l = taper_hole { d = 8 mm, depth = 20 mm }
+  pin_hole_r = taper_hole { d = 8 mm, depth = 20 mm }
+  join lug_holes in rim.top {
+    from = walls,
+    left = [125.17, 354.83, 429.99, 680.02] mm,
+    front = [mid_y - 137 mm, mid_y + 137 mm],
+  }
+  join end_holes in rim.top { from = walls, left = [-22.1, 873.6] mm, front = [mid_y - 80 mm, mid_y + 80 mm] }
+  join pin_hole_l in rim.top { from = walls, left = -21.8 mm, front = mid_y + 132.5 mm }
+  join pin_hole_r in rim.top { from = walls, left = 873.4 mm, front = mid_y - 119.4 mm }
+
+  drain_boss = cylinder { d = 36 mm, length = 4.07 mm, view = "right" }
+  cut drain_hole = cylinder { d = 20 mm, length = 22 mm, cad = { thread = { size = "M20", pitch = 1.5 mm } } }
+  join drain_boss on walls.right { bottom = 12.82 mm, centred = true }
+  join drain_hole in drain_boss.end
+
+  stick_lug = extrude {
+    view = "front",
+    length = 38 mm,
+    outline = [[0, 0], [1.00, 0], [1.00, 4.20, 10], [34.25, 37.45, 5], [1.00, 70.70, 10], [1.00, 74.90], [0, 74.90]] mm,
+  }
+  cut stick_pocket = extrude { view = "front", length = 22 mm, outline = [[0, 0], [27.88, 27.87, 2], [0, 55.75]] mm }
+  cut stick_hole = cylinder { d = 12 mm, length = 18 mm, cad = { thread = { size = "M12", pitch = 1.5 mm } } }
+  join stick_lug on walls { left = 849 mm, top = 113.76 mm, centred = true }
+  join stick_pocket on walls { left = 839 mm, top = 123.97 mm, centred = true }
+  join stick_hole in stick_lug.side4 { at = 19 mm, across = 24.98 mm }
+}
+
+part housing_lid {
+  name = "Lid"
+  material = "GG20"
+  cad = { kind = "cast", cast = "R8, draft 3°" }
+
+  least_wall = wall / 2
+  wall_thickness = wall
+  floor_thickness = z_top - 357.5 mm
+  gear_room = gear_roof_r - 5 mm
+  wheel_room = sqrt(wheel_roof_r^2 - (16 mm)^2) - 3.11 mm
+  let x_left = -240.36 mm, z_top = 367.53 mm, worm_y_g = 60.04 mm, worm_z = 250 mm, lug_z_top = 70 mm
+
+  check lid_height: z_top > worm_z + 100 mm
+
+  let wy = mid_y - worm_y_g
+  let b2_out = [{
+    from = [-boss2_od / 2, 0],
+    to = [boss2_od / 2, 0],
+    round = 0,
+  }, { at = [0, 0], r = boss2_od / 2, round = 0 }]
+  let b3_out = [{
+    from = [-boss3_od / 2, 0],
+    to = [boss3_od / 2, 0],
+    round = 0,
+  }, { at = [0, 0], r = boss3_od / 2, round = 0 }]
+  let l2_out = [[-148.6 mm, 0], [-92 mm, 0], [-92 mm, lug_z_top, 6 mm], [-145.1 mm, lug_z_top, 6 mm]]
+  let l2r_out = [[92 mm, 0], [148.6 mm, 0], [145.1 mm, lug_z_top, 6 mm], [92 mm, lug_z_top, 6 mm]]
+  let l3_out = [[156.2 mm, 0], [213 mm, 0], [213 mm, lug_z_top, 6 mm], [159.7 mm, lug_z_top, 6 mm]]
+  let l3r_out = [[417 mm, 0], [473.8 mm, 0], [470.3 mm, lug_z_top, 6 mm], [417 mm, lug_z_top, 6 mm]]
+
+  walls = extrude {
+    view = "front", length = body_width,
+    outline = [
+      [-240.36 mm, 0], [609.9576 mm, 0], { at = [315, -5] mm, r = 295 mm, round = 0 },
+      [411.2918, 273.842] mm, [139.99 mm, z_top, 8 mm], [-220.68 mm, z_top],
+      [-224.67, 363.51, 6] mm, [-224.67, 154, 6] mm, [-209.8205, 134.0603] mm,
+      { at = [3.11, 16] mm, r = 243.47 mm, round = 0 }, [-240.36, 16] mm,
+    ],
+  }
+  cut room_left = extrude {
+    view = "front", length = inner_width,
+    outline = [
+      [-230.36, -1] mm, [178.67, -1] mm, [178.67, 344, 6] mm, [138.3, 357.5, 8] mm,
+      [-214.67, 357.5, 6] mm, [-214.67, 345, 6] mm, [-175, 345, 6] mm, [-175, 155, 6] mm,
+      [-212.1, 155, 6] mm, [-198.264, 134.1386] mm, { at = [3.11, 16] mm, r = wheel_roof_r, round = 0 },
+      { from = [-230.36, 16] mm, to = [-230.36, -1] mm, round = 0 },
+    ],
+  }
+  cut room_gear_clear = block { length = 50 mm, width = 112 mm, height = 315 mm }
+  cut room_gear_side = block { length = 50 mm, width = 115.4 mm, height = 238 mm }
+  cut room_right = extrude {
+    view = "front", length = inner_width,
+    outline = [
+      [170, -1] mm, [599.9719, -1] mm, { at = [315, -5] mm, r = gear_roof_r, round = 0 },
+      [408.4044, 264.2594] mm, [205.92, 334.5] mm, [205.92, 308, 5] mm,
+      [217, 308, 5] mm, [217, 192, 5] mm, [178.67, 192, 6] mm, [178.67, 204] mm, [170, 204] mm,
+    ],
+  }
+  join room_left on walls { left = 10 mm, front = wall, bottom = -1 mm }
+  join room_gear_clear on walls { left = 178.5 mm - x_left, back = wall, bottom = -1 mm }
+  join room_gear_side on walls { left = 178.5 mm - x_left, back = wall, bottom = -1 mm }
+  join room_right on walls { left = 170 mm - x_left, front = wall, bottom = -1 mm }
+
+  bonnet = extrude {
+    view = "left", length = 364.31 mm,
+    outline = [
+      [-137, 154] mm,
+      [-161, 154, 4] mm,
+      [-167, 160, 4] mm,
+      [-167 mm, z_top, 39.97 mm],
+      [167 mm, z_top, 39.97 mm],
+      [167, 160, 4] mm,
+      [161, 154, 4] mm,
+      [137, 154] mm,
+    ],
+  }
+  cut bonnet_room = extrude {
+    view = "left",
+    length = 304.14 mm,
+    outline = [[-156.5, 164, 6], [156.5, 164, 6], [156.5, 357.5, 29.5], [-156.5, 357.5, 29.5]] mm,
+  }
+  gusset_back = extrude {
+    view = "left",
+    length = 290 mm,
+    outline = [[-137, 154], [-117, 154], [-117, 110], [-145, 110, 6]] mm,
+  }
+  gusset_front = extrude {
+    view = "left",
+    length = 290 mm,
+    outline = [[117, 154], [137, 154], [145, 110, 6], [117, 110]] mm,
+  }
+  join bonnet on walls { left = 15.69 mm, centred = true, bottom = 154 mm }
+  join bonnet_room on walls { left = 65.36 mm, centred = true, bottom = 164 mm }
+  join gusset_back on walls { left = 45 mm, back = -26.8 mm, bottom = 110 mm }
+  join gusset_front on walls { left = 45 mm, front = -26.8 mm, bottom = 110 mm }
+
+  rim = block {
+    length = flange_x_right - flange_x_left,
+    width = flange_width,
+    height = 15.99 mm,
+    round = 40 mm,
+    corners = ["upright"],
+  }
+  join rim on walls { left = -43.64 mm, bottom = 0, centred = true }
+  rim_top_round = fillet { r = 5 mm, edges = ["rim.start rim.top", "rim.end rim.top"] }
+
+  boss2_back = extrude { view = "front", length = 51.5 mm, outline = b2_out }
+  boss2_front = extrude { view = "front", length = 51.5 mm, outline = b2_out }
+  boss3_back = extrude { view = "front", length = 51.5 mm, outline = b3_out }
+  boss3_front = extrude { view = "front", length = 51.5 mm, outline = b3_out }
+  join boss2_back on walls { left = 130.36 mm, back = -51.5 mm, bottom = 0 }
+  join boss2_front on walls { left = 130.36 mm, front = -51.5 mm, bottom = 0 }
+  join boss3_back on walls { left = 430.36 mm, back = -51.5 mm, bottom = 0 }
+  join boss3_front on walls { left = 430.36 mm, front = -51.5 mm, bottom = 0 }
+
+  lug2_back = extrude { view = "front", length = 42.0 mm, outline = l2_out }
+  lug2r_back = extrude { view = "front", length = 42.0 mm, outline = l2r_out }
+  lug2_front = extrude { view = "front", length = 42.0 mm, outline = l2_out }
+  lug2r_front = extrude { view = "front", length = 42.0 mm, outline = l2r_out }
+  lug3_back = extrude { view = "front", length = 42.0 mm, outline = l3_out }
+  lug3r_back = extrude { view = "front", length = 42.0 mm, outline = l3r_out }
+  lug3_front = extrude { view = "front", length = 42.0 mm, outline = l3_out }
+  lug3r_front = extrude { view = "front", length = 42.0 mm, outline = l3r_out }
+  join lug2_back on walls { left = 91.76 mm, back = -42.0 mm, bottom = 0 }
+  join lug2r_back on walls { left = 332.36 mm, back = -42.0 mm, bottom = 0 }
+  join lug2_front on walls { left = 91.76 mm, front = -42.0 mm, bottom = 0 }
+  join lug2r_front on walls { left = 332.36 mm, front = -42.0 mm, bottom = 0 }
+  join lug3_back on walls { left = 396.56 mm, back = -42.0 mm, bottom = 0 }
+  join lug3r_back on walls { left = 657.36 mm, back = -42.0 mm, bottom = 0 }
+  join lug3_front on walls { left = 396.56 mm, front = -42.0 mm, bottom = 0 }
+  join lug3r_front on walls { left = 657.36 mm, front = -42.0 mm, bottom = 0 }
+
+  cut bore2 = cylinder { d = boss2_bore @ H7, length = 372 mm }
+  cut bore3 = cylinder { d = boss3_bore @ H7, length = 372 mm }
+  join bore2 in boss2_front.front { centred = true, bottom = 0 }
+  join bore3 in boss3_front.front { centred = true, bottom = 0 }
+
+  m10_2 = tapped_hole { size = "M10", thread = 35 mm, depth = 41 mm }
+  m10_2b = tapped_hole { size = "M10", thread = 35 mm, depth = 41 mm }
+  m10_3 = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  m10_3c = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  m10_3b = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  m10_3bc = tapped_hole { size = "M12", thread = 28 mm, depth = 34 mm }
+  join m10_2 in boss2_front.front {
+    from = walls,
+    left = [240.36 mm - 63.64 mm, 240.36 mm + 63.64 mm],
+    bottom = 63.64 mm,
+  }
+  join m10_2b in boss2_back.back {
+    from = walls,
+    left = [240.36 mm - 63.64 mm, 240.36 mm + 63.64 mm],
+    bottom = 63.64 mm,
+  }
+  join m10_3 in boss3_front.front { from = walls, left = [555.36 mm - 96.99 mm, 555.36 mm + 96.99 mm], bottom = 56 mm }
+  join m10_3c in boss3_front.front { from = walls, left = 555.36 mm, bottom = 112 mm }
+  join m10_3b in boss3_back.back { from = walls, left = [555.36 mm - 96.99 mm, 555.36 mm + 96.99 mm], bottom = 56 mm }
+  join m10_3bc in boss3_back.back { from = walls, left = 555.36 mm, bottom = 112 mm }
+
+  shelf_front = extrude {
+    view = "front",
+    length = 12 mm,
+    outline = [[139.64, 134], [563.48, 134], [563.48, 154], [139.64, 154]] mm,
+  }
+  rib_top3 = block { length = 10 mm, width = 20 mm, height = 36 mm }
+  join shelf_front on walls { left = 139.64 mm - x_left, bottom = 134 mm, front = -12 mm }
+  join rib_top3 on walls { left = 550.36 mm, bottom = 118 mm, front = -20 mm }
+
+  cut worm_bore = cylinder { d = 160 mm @ H7, length = 70 mm }
+  worm_m8 = tapped_hole { size = "M8", thread = 22 mm, depth = 28 mm }
+  cut post_bore = cylinder { d = 90 mm @ H7, length = 29.0 mm }
+  cut post_end_bore = cylinder { d = 64 mm, length = 12.0 mm }
+  join worm_bore in walls.left { bottom = worm_z, front = wy }
+  join worm_m8 in bonnet.left {
+    from = walls,
+    bottom = [worm_z - 62.93 mm, worm_z + 62.93 mm],
+    front = [wy - 62.93 mm, wy + 62.93 mm],
+  }
+  join post_bore on walls { left = 178.5 mm - x_left, front = wy, bottom = worm_z }
+  join post_end_bore on walls { left = 207.4 mm - x_left, front = wy, bottom = worm_z }
+
+  cut win_cut = block { length = 100 mm, width = 22 mm, height = 120 mm }
+  win_pad = block {
+    length = 144 mm,
+    width = 12 mm,
+    height = 156 mm,
+    round = 3 mm,
+    corners = ["left top", "left bottom", "right top", "right bottom"],
+  }
+  win_pad_fil_b = extrude {
+    view = "left",
+    length = 130 mm,
+    outline = [[0, 0], [0, 3 mm], [-3, 3] mm, { at = [-3 mm, 0], r = 3 mm, hollow = true }],
+  }
+  win_pad_fil_t = extrude {
+    view = "left",
+    length = 130 mm,
+    outline = [[0, 0], [-3 mm, 0], { at = [-3, 3] mm, r = 3 mm, hollow = true }, [0, 3 mm]],
+  }
+  cut win_pad_cut = block { length = 100 mm, width = 14 mm, height = 120 mm }
+  win_holes = tapped_hole { size = "M6", thread = 14 mm, depth = 16 mm }
+  join win_cut in bonnet.back { left = 94.31 mm, bottom = 33 mm }
+  join win_pad on bonnet.back { left = 72.31 mm, bottom = 15 mm }
+  join win_pad_fil_b on bonnet.back { left = 79.31 mm, bottom = 12 mm }
+  join win_pad_fil_t on bonnet.back { left = 79.31 mm, bottom = 171 mm }
+  join win_pad_cut in win_pad.back { centred = true }
+  join win_holes in win_pad.back { left = [12, 132] mm, bottom = [14.5, 141.5] mm }
+
+  breather_boss = cylinder { d = 62.8 mm, length = 4.25 mm, view = "top", start_fillet = 3 mm }
+  cut breather_hole = cylinder { d = 27 mm, length = 24 mm, cad = { thread = { size = "M27", pitch = 2 mm } } }
+  join breather_boss on walls.top { left = 90.46 mm - x_left, back = mid_y - 83.99 mm }
+  join breather_hole in breather_boss.end
+
+  eye_l = extrude {
+    view = "left", length = 56 mm,
+    outline = [[-16 mm, 0], [16 mm, 0], {
+      at = [16, 6] mm,
+      r = 6 mm,
+      hollow = true,
+    }, [10, 6] mm, [10, 55.96, 4] mm, [-10, 55.96, 4] mm, [-10, 6] mm, { at = [-16, 6] mm, r = 6 mm, hollow = true }],
+  }
+  cut eye_l_trim_l = extrude {
+    view = "front", length = 24 mm,
+    outline = [[-202.5, 395.49] mm, [-201.5, 395.49] mm, {
+      at = [-173.5, 395.49] mm,
+      r = 28 mm,
+      hollow = true,
+    }, [-173.5, 423.49] mm, [-173.5, 424.5] mm, [-202.5, 424.5] mm],
+  }
+  cut eye_l_trim_r = extrude {
+    view = "front", length = 24 mm,
+    outline = [[-145.5, 395.49] mm, [-144.5, 395.49] mm, [-144.5, 424.5] mm, [-173.5, 424.5] mm, [-173.5, 423.49] mm, {
+      at = [-173.5, 395.49] mm,
+      r = 28 mm,
+      hollow = true,
+    }],
+  }
+  eye_l_hole = hole { d = 30 mm, depth = 36 mm }
+  join eye_l on walls { left = -201.5 mm - x_left, centred = true, bottom = 367.53 mm }
+  join eye_l_trim_l on walls { left = -202.5 mm - x_left, centred = true, bottom = 395.49 mm }
+  join eye_l_trim_r on walls { left = -173.5 mm - x_left, centred = true, bottom = 395.49 mm }
+  join eye_l_hole in eye_l.front { bottom = 27.96 mm, centred = true }
+
+  eye_r = extrude {
+    view = "front", length = 20 mm,
+    outline = [[429.20, 267.02] mm, [429.20, 220] mm, [556.88, 163.89] mm, [556.88, 238.99] mm, {
+      at = [528.88, 238.99] mm,
+      r = 28 mm,
+    }],
+  }
+  eye_r_hole = hole { d = 30 mm, depth = 24 mm }
+  join eye_r on walls { left = 429.20 mm - x_left, centred = true, bottom = 163.89 mm }
+  join eye_r_hole in eye_r.front { left = 99.68 mm, bottom = 75.10 mm }
+
+  lug_holes = hole { d = 18 mm, depth = 96 mm }
+  end_holes = hole { d = 18 mm, depth = 20 mm }
+  pin_hole_l = taper_hole { d = 8.4 mm, depth = 16 mm }
+  pin_hole_r = taper_hole { d = 8.4 mm, depth = 16 mm }
+  cut jack_hole = cylinder { d = 14 mm, length = 20 mm, cad = { thread = { size = "M14", pitch = 2 mm } } }
+  join lug_holes in rim.bottom {
+    from = walls,
+    left = [125.53, 355.19, 430.35, 680.38] mm,
+    front = [mid_y - 137 mm, mid_y + 137 mm],
+  }
+  join end_holes in rim.bottom { from = walls, left = [-21.74, 873.96] mm, front = [mid_y - 80 mm, mid_y + 80 mm] }
+  join pin_hole_l in rim.top { from = walls, left = -21.44 mm, front = mid_y + 132.5 mm }
+  join pin_hole_r in rim.top { from = walls, left = 873.76 mm, front = mid_y - 119.4 mm }
+  join jack_hole in rim.top { from = walls, left = -21.44 mm, front = mid_y }
+}
+
+part inspection_gasket {
+  name = "Inspection cover gasket"
+  material = "NBR"
+  body = block {
+    length = 136 mm,
+    width = 1.5 mm,
+    height = 150 mm,
+    round = 6 mm,
+    corners = ["left top", "left bottom", "right top", "right bottom"],
+  }
+  cut opening = block { length = 100 mm, width = 4 mm, height = 120 mm }
+  holes = hole { d = 6.6 mm, depth = 3 mm }
+  join opening in body.back { centred = true }
+  join holes in body.back { left = [8, 128] mm, bottom = [11.5, 138.5] mm }
+}
+
+part inspection_cover {
+  name = "Inspection cover"
+  material = "S235"
+  body = block {
+    length = 136 mm,
+    width = 5.7 mm,
+    height = 150 mm,
+    round = 6 mm,
+    corners = ["left top", "left bottom", "right top", "right bottom"],
+  }
+  holes = hole { d = 6.6 mm, depth = 8 mm }
+  join holes in body.back { left = [8, 128] mm, bottom = [11.5, 138.5] mm }
+}
+
+part breather_gasket {
+  name = "Breather gasket"
+  material = "NBR"
+  body = tube { d = 38.3 mm, bore = 27.0 mm, length = 1.0 mm }
+}
+
+part breather_body {
+  name = "Breather body"
+  material = "S235"
+  stem = cylinder {
+    d = 27 mm,
+    length = 14.5 mm,
+    start_chamfer = 1.5 mm,
+    cad = { thread = { size = "M27", pitch = 2 mm } },
+  }
+  relief = cylinder { d = 24 mm, length = 1 mm }
+  collar = cylinder { d = 36.3 mm, length = 5.6 mm, end_chamfer = 0.5 mm }
+  neck = cylinder { d = 25.0 mm, length = 13.0 mm, end_chamfer = 0.4 mm }
+  baffle_plate = cylinder { d = 22.0 mm, length = 1.5 mm, end_chamfer = 0.3 mm }
+  cut bore = cylinder { d = 15.3 mm, length = 34.1 mm }
+  join stem, relief, collar, neck, baffle_plate
+  join bore in stem.start { centred = true }
+}
+
+part vent_cap {
+  name = "Breather cap"
+  material = "S235"
+  head = cylinder { d = 36.3 mm, length = 6.0 mm, end_chamfer = 0.8 mm, cad = { knurl = "diamond" } }
+  skirt = tube { d = 32.3 mm, bore = 25.1 mm, length = 15.5 mm }
+  baffle = cylinder { d = 10.0 mm, length = 1.5 mm, end_chamfer = 0.5 mm }
+  cut vent_holes = cylinder { d = 3.0 mm, length = 34 mm }
+  join [skirt, baffle] on head.start { centred = true }
+  join vent_holes in skirt.side { at = 2.0 mm, around = [45, 135] deg }
+}
+
+part breather_plug {
+  name = "Breather"
+  material = "S235"
+  lower = breather_body {}
+  cap = vent_cap {}
+  join cap.head on lower.collar.end { centred = true, lift = 18.0 mm }
+}
+
+part oil_scraper {
+  name = "Oil scraper"
+  material = "NBR"
+  bends = true
+  body = block { length = 12.6 mm, width = 6.5 mm, height = 10 mm }
+}
+
+part drain_plug {
+  name = "Drain plug"
+  material = "S235"
+  cad = { whole = true }
+  body = cylinder {
+    d = 20 mm,
+    length = 14.1 mm,
+    view = "right",
+    start_chamfer = 1.5 mm,
+    cad = { thread = { size = "M20", pitch = 1.5 mm } },
+  }
+  undercut = cylinder { d = 17.5 mm, length = 2.5 mm, view = "right" }
+  flange = cylinder { d = 30 mm, length = 4.4 mm, view = "right" }
+  head = extrude { view = "right", length = 9 mm, outline = hex(21 mm), cad = { hex = 21 mm } }
+  join body, undercut, flange, head
+}
+
+part drain_gasket {
+  name = "Drain plug gasket"
+  material = "NBR"
+  body = tube { d = 30 mm, bore = 20 mm, length = 2.6 mm, view = "right" }
+}
+
+part dipstick {
+  name = "Dipstick"
+  material = "S235"
+  cad = { whole = true }
+  stem_tip = cylinder { d = 6 mm, length = 15.6 mm, view = "top", start_chamfer = 1.5 mm }
+  stem_gauge = cylinder { d = 6 mm, length = 22.5 mm, view = "top", cad = { knurl = "diamond" } }
+  stem_top = cylinder { d = 6 mm, length = 74.8 mm, view = "top" }
+  neck = cylinder { d = 12 mm, length = 11.0 mm, view = "top", cad = { thread = { size = "M12", pitch = 1.5 mm } } }
+  seal_washer = tube { d = 18 mm, bore = 12 mm, length = 1.2 mm, view = "top" }
+  collar = revolve {
+    view = "top",
+    outline = [[0, 0], [12.0, 0], [12.0, 8.5], [10.0, 6.0, 3], [5.0, 6.0, 3], [3.0, 8.0], [0, 8.0]] mm,
+  }
+  knob = cylinder {
+    d = 18 mm,
+    length = 6 mm,
+    view = "top",
+    start_chamfer = 0.45 mm,
+    end_chamfer = 0.9 mm,
+    cad = { knurl = "diamond" },
+  }
+  join stem_gauge on stem_tip.end { centred = true }
+  join stem_top on stem_gauge.end { centred = true }
+  join neck on stem_top.end { centred = true }
+  join seal_washer on neck.end { centred = true }
+  join collar on seal_washer.end { centred = true }
+  join knob on collar.end { centred = true }
+}

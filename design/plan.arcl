@@ -1,0 +1,92 @@
+arc 0.1.0
+
+export seal life = 20000 h
+export seal shock = 1.3
+export seal start_peak = 1.5
+export seal room_heat = 25
+export seal oil_heat = 90
+export seal housing_area = 1.7 m^2 measured "outside faces of base and lid in the 3D model, without the foot"
+export seal motor_power = 10.45 kW
+export seal motor_speed = 1460 rpm
+export seal belt_ratio = 1.66
+export seal belt_change = 5000 h
+export seal small_pulley = 200 mm
+export seal large_pulley = 315 mm
+export seal pulley_centre = 900 mm
+export seal belt_efficiency = 0.971
+export seal worm_efficiency = 0.7873
+export seal gear_efficiency = 0.9497
+export seal input_speed = motor_speed / belt_ratio
+
+export seal worm_module = 10 mm
+export seal worm_starts = 2
+export seal worm_q = 10
+export seal worm_play = 0.6 mm
+export seal wheel_teeth = 40
+export seal wheel_width = 90 mm
+export seal rim_metal = "CuSn10P"
+
+export seal gear_module = 5 mm
+export seal pinion_teeth = 29
+export seal gear_teeth = 92
+export seal input_torque = motor_power / motor_speed * (1 rad) * belt_ratio * belt_efficiency
+export seal wheel_torque = input_torque * wheel_teeth / worm_starts * worm_efficiency
+export seal output_torque = wheel_torque * gear_teeth / pinion_teeth * gear_efficiency
+export seal middle_speed = input_speed * worm_starts / wheel_teeth
+export seal output_speed = middle_speed * pinion_teeth / gear_teeth
+export seal gear_helix = 16.2 deg
+export seal pinion_width = 104.2 mm
+export seal gear_width = 99.2 mm
+export seal gear_steel = "42CrMo4"
+export seal gear_hardness = 300
+
+export seal worm_steel = "40Cr"
+export seal middle_steel = "C45"
+export seal output_steel = "C45"
+
+export seal worm_pair = "32310"
+export seal worm_far = "NU308"
+export seal middle_pair = "32216"
+export seal output_pair = "30222"
+
+export seal worm_end_d = 35 mm
+export seal worm_thread_d = 48 mm
+export seal worm_seat_d = 50 mm
+export seal worm_collar_d = 60 mm
+export seal worm_far_d = 40 mm
+export seal worm_root_d = 76 mm
+export seal worm_end_length = 70 mm
+export seal worm_key_length = 56 mm
+export seal worm_start_at = -352 mm
+export seal worm_pair_at = -199.2 mm
+export seal worm_thread_at = -255 mm
+export seal worm_seat_at = -238.2 mm
+export seal worm_shoulder_at = -137.34 mm
+export seal worm_far_at = 184.4 mm
+export seal worm_far_width = 23 mm
+export seal worm_far_shoulder_at = 162.54 mm
+
+export seal middle_seat_d = 80 mm
+export seal middle_wheel_d = 85 mm
+export seal middle_collar_d = 95 mm
+export seal middle_length = 317 mm
+export seal middle_pinion_at = 57 mm
+export seal middle_wheel_at = 171.2 mm
+export seal pinion_key_length = 90 mm
+export seal wheel_key_length = 84 mm
+
+export seal output_end_d = 100 mm
+export seal output_seat_d = 110 mm
+export seal output_gear_d = 120 mm
+export seal output_collar_d = 136 mm
+export seal output_step_at = 241.3 mm
+export seal output_first_at = 239.3 mm
+export seal output_last_at = 549 mm
+export seal output_gear_at = 298.3 mm
+export seal output_collar_at = 290.3 mm
+export seal output_end_key = 165 mm
+export seal output_end_key_at = 6 mm
+export seal output_gear_key = 160 mm
+
+export seal small_round = 1.5 mm
+export seal wide_round = 2 mm

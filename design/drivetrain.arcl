@@ -1,0 +1,864 @@
+arc 0.1.0
+
+use std/bearing
+use std/bolt
+use std/gear
+use std/locknut
+use std/ring
+use std/roller
+use ./plan
+
+type PositiveLen = length where self > 0
+
+part custom_flinger(
+  item_name: text,
+  bore: PositiveLen,
+  outer_d: PositiveLen,
+  flange_d: PositiveLen,
+  total_len: PositiveLen,
+  flange_at: length,
+  flange_len: PositiveLen,
+) {
+  about = "Stepped cast-iron oil flinger ring with annular labyrinth grooves"
+  name = item_name
+  material = "GG15"
+  let r_in = bore / 2, r_body = outer_d / 2, r_fl = flange_d / 2, g_d = 1.97 mm, b_ch = 1.5 mm
+  let f1 = flange_at, f2 = flange_at + flange_len, p = flange_len / 3, r_root = r_fl - g_d
+  let r_fil1 = if flange_at >= 2 mm { 1.5 mm } else { 0 }
+  let r_fil2 = if total_len - f2 >= 2 mm { 1.5 mm } else { 0 }
+
+  body = revolve {
+    outline = [
+      [0, r_in + b_ch], [b_ch, r_in], [total_len - b_ch, r_in], [total_len, r_in + b_ch], [total_len, r_body],
+      [f2, r_body, r_fil2], [f2, r_fl], [f1 + p * 2.5, r_root], [f1 + p * 2, r_fl],
+      [f1 + p * 1.5, r_root], [f1 + p, r_fl], [f1 + p * 0.5, r_root], [f1, r_fl], [f1, r_body, r_fil1], [0, r_body],
+    ],
+  }
+}
+
+part plain_sleeve(
+  item_name: text,
+  bore: PositiveLen,
+  d: PositiveLen,
+  length: PositiveLen,
+  mat = "GG15",
+) {
+  about = "Cylindrical spacer or seal sleeve with exact BOM name, material, and 2 mm shoulder-clearance chamfer"
+  name = item_name
+  material = mat
+  let r_in = bore / 2, r_out = d / 2, start_ch = 0.5 mm, end_ch = 0.5 mm, end_bore_ch = 2 mm
+  body = revolve {
+    outline = [
+      [0, r_in], [length - end_bore_ch, r_in], [length, r_in + end_bore_ch],
+      [length, r_out - end_ch], [length - end_ch, r_out], [start_ch, r_out], [0, r_out - start_ch],
+    ],
+  }
+}
+
+part bom_shim(
+  item_name: text,
+  bore: PositiveLen,
+  d: PositiveLen,
+  thick: PositiveLen,
+  pcd: PositiveLen,
+  bolts: number,
+  bolt_d: PositiveLen,
+  turn = 0 deg,
+) {
+  about = "Thin shim ring / gasket pack between bearing cover and housing/cartridge"
+  name = item_name
+  material = "C45"
+  ring = tube { d, bore, length = thick }
+  cut holes = cylinder { d = bolt_d, length = thick }
+  join holes on ring { at = 0, across = pcd / 2, around = turn, count = bolts }
+}
+
+part bom_seal(item_name: text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
+  about = "Rotary shaft lip seal (DIN 3760 / ISO 6194 Form A) with elastomer U-body and garter spring"
+  name = item_name
+  material = "NBR"
+  bends = true
+  let r_in = bore / 2, r_out = outside / 2, wall = r_out - r_in
+  let casing_t = max(min(wall * 0.24, 2.8 mm), min(0.9 mm, wall * 0.28))
+  let back_t = max(min(width * 0.26, 3.0 mm), min(1.0 mm, width * 0.30))
+  let spring_r = max(min(min(wall, width) * 0.125, 1.5 mm), min(0.45 mm, min(wall, width) * 0.14))
+  let gap_r = max(min(wall * 0.14, 1.8 mm), min(0.55 mm, wall * 0.20))
+  let lip_h = max(min(wall * 0.22, 2.4 mm), min(0.85 mm, wall * 0.26))
+  let r_case_in = r_out - casing_t, x_tip = width * 0.68
+  let x_seat_l = x_tip - spring_r * 1.05, x_seat_r = x_tip + spring_r * 1.05
+  let x_oil = min(width * 0.94, x_seat_r + spring_r * 0.65)
+  let y_seat = r_in + lip_h, y_oil = y_seat + spring_r * 0.45
+  let y_hinge = r_in + gap_r + lip_h * 0.95, spring_y = y_seat + spring_r
+  ring = revolve {
+    cad = { hatch = true },
+    outline = [
+      [0, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [x_oil, y_oil],
+      [x_seat_r, y_seat], [x_seat_l, y_seat], [back_t, y_hinge], [back_t, r_case_in],
+      [width, r_case_in], [width, r_out], [0, r_out],
+    ],
+  }
+  spring = revolve {
+    cad = { hatch = true },
+    outline = [
+      [0, spring_y - spring_r, spring_r], [2 * spring_r, spring_y - spring_r, spring_r],
+      [2 * spring_r, spring_y + spring_r, spring_r], [0, spring_y + spring_r, spring_r],
+    ],
+  }
+  join spring on ring { at = x_tip - spring_r }
+}
+
+part bom_bolt(item_name: text, size: text, length: PositiveLen, mat = "S235") {
+  about = "Hexagon flange bolt"
+  name = item_name
+  code = size
+  material = mat
+  table = thread_size { size }
+  head = table.head
+  body = bolt { size, length }
+}
+
+part bom_key(item_name: text, item_code: text, width: PositiveLen, height: PositiveLen, length: PositiveLen) {
+  about = "Parallel round-end key with exact drawn width/height/length"
+  name = item_name
+  code = item_code
+  material = "C45"
+  cad = { whole = true, tolerances = { height = "h9" } }
+  let r = width / 2
+  body = extrude {
+    cad = { tolerances = { height = "h9" } },
+    outline = [[0, -r, r], [length, -r, r], [length, r, r], [0, r, r]],
+    length = height,
+  }
+}
+
+part bom_keyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen) {
+  about = "Shaft keyway pocket matching exact width, depth, and length"
+
+  let r = width / 2
+  let depth_over = match width { ..=6 mm => 0.1 mm, ..=32 mm => 0.2 mm, _ => 0.3 mm }
+  cut pocket = extrude {
+    outline = [[0, -r, r], [length, -r, r], [length, r, r], [0, r, r]],
+    length = depth,
+    cad = { tolerances = { height = "N9", length = [depth_over, 0] } },
+  }
+}
+
+part bom_hub_keyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {
+  about = "Hub keyway slot along the bore axis"
+
+  let y = width / 2, z = bore / 2 + hub_depth
+  let depth_over = match width { ..=6 mm => 0.1 mm, ..=32 mm => 0.2 mm, _ => 0.3 mm }
+  cut pocket = extrude {
+    outline = [[y, 0], [-y, 0], [-y, -z], [y, -z]],
+    length = length,
+    cad = { tolerances = { width = "JS9", height = [depth_over, 0] } },
+  }
+}
+
+part bom_taper_bearing(item_name: text, size: text, bom_code: text) {
+  name = item_name
+  code = bom_code
+  material = "100Cr6"
+  brg = taper_bearing { size }
+}
+
+part bom_angular_bearing(item_name: text, size: text, bom_code: text) {
+  name = item_name
+  code = bom_code
+  material = "100Cr6"
+  brg = angular_bearing { size }
+}
+
+part bom_roller_bearing(item_name: text, size: text, bom_code: text) {
+  name = item_name
+  code = bom_code
+  material = "100Cr6"
+  brg = cylinder_bearing { size }
+}
+
+part bom_ball_bearing(item_name: text, size: text, bom_code: text) {
+  name = item_name
+  code = bom_code
+  material = "100Cr6"
+  brg = bearing { size }
+}
+
+part worm_thread_form {
+  about = "the cross section of the worm: straight flanks along the axis, with half the play taken off the thread"
+  starts = worm_starts
+  lead = pi * worm_module * worm_starts
+  let pitch_r = worm_module * worm_q / 2
+  let slope = tan(20 deg) / cos(atan(worm_starts / worm_q))
+  let half = pi * worm_module / 4 - worm_play / 4
+  let rows = [
+    { n = 0, r = worm_root_d / 2, side = -1 }, { n = 1, r = 42 mm, side = -1 }, { n = 2, r = 46 mm, side = -1 },
+    { n = 3, r = 50 mm, side = -1 }, { n = 4, r = 55 mm, side = -1 }, { n = 5, r = 60 mm, side = -1 },
+    { n = 6, r = 60 mm, side = -0.5 }, { n = 7, r = 60 mm, side = 0 }, { n = 8, r = 60 mm, side = 0.5 },
+    { n = 9, r = 60 mm, side = 1 }, { n = 10, r = 55 mm, side = 1 }, { n = 11, r = 50 mm, side = 1 },
+    { n = 12, r = 46 mm, side = 1 }, { n = 13, r = 42 mm, side = 1 }, { n = 14, r = worm_root_d / 2, side = 1 },
+  ]
+  let corners = [{
+    row = pick(rows, "n", i - 15 * floor(i / 15, 1)),
+    start = floor(i / 15, 1) * 360 deg / worm_starts,
+  } for i in 0..30]
+  section = [[
+    c.row.r * cos(c.start + c.row.side * (half + (pitch_r - c.row.r) * slope) / lead * 360 deg),
+    c.row.r * sin(c.start + c.row.side * (half + (pitch_r - c.row.r) * slope) / lead * 360 deg),
+  ] for c in corners]
+}
+
+part wheel_tooth_form {
+  about = "the cross section of the worm wheel: involute flanks up to the lips beside the throat, with half the play taken off"
+  let pitch_r = worm_module * wheel_teeth / 2
+  let press = atan(tan(20 deg) / cos(atan(worm_starts / worm_q)))
+  let base_r = pitch_r * cos(press)
+  let half = (pi * worm_module / 4 - worm_play / 4) / pitch_r + tan(press) - press / (1 rad)
+  let rows = [
+    { n = 0, r = 187.8 mm, side = -1 }, { n = 1, r = 190 mm, side = -1 }, { n = 2, r = 194 mm, side = -1 },
+    { n = 3, r = 198 mm, side = -1 }, { n = 4, r = 202 mm, side = -1 }, { n = 5, r = 206 mm, side = -1 },
+    { n = 6, r = 210 mm, side = -1 }, { n = 7, r = 214 mm, side = -1 }, { n = 8, r = 214 mm, side = 1 },
+    { n = 9, r = 210 mm, side = 1 }, { n = 10, r = 206 mm, side = 1 }, { n = 11, r = 202 mm, side = 1 },
+    { n = 12, r = 198 mm, side = 1 }, { n = 13, r = 194 mm, side = 1 }, { n = 14, r = 190 mm, side = 1 },
+    { n = 15, r = 187.8 mm, side = 1 },
+  ]
+  let corners = [{
+    row = pick(rows, "n", i - 16 * floor(i / 16, 1)),
+    tooth = floor(i / 16, 1) * 360 deg / wheel_teeth,
+  } for i in 0..640]
+  section = [[
+    c.row.r * cos(c.tooth + c.row.side * (half - tan(acos(base_r / c.row.r)) + acos(base_r / c.row.r) / (1 rad)) * 1 rad),
+    c.row.r * sin(c.tooth + c.row.side * (half - tan(acos(base_r / c.row.r)) + acos(base_r / c.row.r) / (1 rad)) * 1 rad),
+  ] for c in corners]
+}
+
+part worm_shaft_solid {
+  name = "Worm shaft"
+  code = "m10-z2-q10"
+  material = worm_steel
+  cad = { whole = true, kind = "turned" }
+
+  s_end = cylinder { d = worm_end_d @ k6, length = worm_thread_at - worm_start_at, start_chamfer = 2 mm, end_fillet = small_round }
+  s_thread = cylinder {
+    d = worm_thread_d,
+    length = worm_seat_at - worm_thread_at,
+    start_chamfer = 1 mm,
+    cad = { thread = { size = "M48", pitch = 1.5 mm } },
+  }
+  s_seat = cylinder { d = worm_seat_d @ k6, length = worm_shoulder_at - worm_seat_at, end_fillet = small_round }
+  s_collar_l = cylinder { d = worm_collar_d, length = -72 mm - worm_shoulder_at, end_fillet = 5 mm }
+  s_root_l = cylinder { d = worm_root_d, length = 5 mm }
+  s_core = cylinder { d = worm_root_d, length = 134 mm }
+  s_root_r = cylinder { d = worm_root_d, length = 5 mm }
+  s_collar_r = cylinder { d = worm_collar_d, length = 15 mm, start_fillet = 5 mm }
+  s_reach = cylinder { d = 50 mm, length = worm_far_shoulder_at - 87 mm, start_fillet = 4 mm }
+  s_far = cylinder {
+    d = worm_far_d @ k6,
+    length = 213 mm - worm_far_shoulder_at,
+    start_fillet = small_round,
+    end_chamfer = 2 mm,
+  }
+  join s_end, s_thread, s_seat, s_collar_l, s_root_l, s_core, s_root_r, s_collar_r, s_reach, s_far
+
+  form = worm_thread_form {}
+  thread = tube {
+    d = 120 mm,
+    bore = worm_root_d,
+    length = 134 mm,
+    start_chamfer = 5 mm,
+    end_chamfer = 5 mm,
+    mesh = { section = form.section, count = form.starts, twist = 134 mm / form.lead * 360 deg },
+    cad = { circles = [100 mm], slant = atan(2 / 10), kind = "worm" },
+  }
+  join thread on s_core
+  kw_in = bom_keyway { width = 10 mm, depth = 5 mm, length = worm_key_length }
+  join kw_in in s_end.side { at = 7 mm }
+  groove = tab_groove { d = worm_thread_d, length = worm_seat_at - worm_thread_at }
+  join groove in s_thread.side
+  clip_groove = circlip_groove { d = worm_far_d }
+  join clip_groove on s_far { at = worm_far_at + worm_far_width - worm_far_shoulder_at }
+}
+
+part worm_cartridge {
+  name = "Bearing cartridge"
+  material = "GG20"
+  body = tube { d = 200 mm, bore = 110 mm @ H7, length = 26 mm }
+  barrel = tube { d = 160 mm @ h7, bore = 110 mm @ H7, length = 68.62 mm }
+  lip = tube { d = 160 mm, bore = 92 mm, length = 13.94 mm, end_round = 5 mm }
+  reach = barrel.length + lip.length
+  join barrel on body.end { centred = true }
+  join lip on barrel.end { centred = true }
+  cut holes = cylinder { d = 9 mm, length = 26 mm }
+  join holes on body { at = 0, across = 89 mm, around = 45 deg, count = 4 }
+}
+
+part worm_open_cover {
+  name = "Open cover, input shaft"
+  material = "GG20"
+  body = revolve {
+    outline = [
+      [0, 31], [9, 31], [9, 25], [12, 25], [12, 45], [22.43, 45], [22.43, 100],
+      [12.43, 100, 3], [12.43, 52, 3.5], [0, 52, 3],
+    ] mm,
+  }
+  spigot = tube { d = 110 mm @ h7, bore = 90 mm, length = 11.12 mm }
+  cut holes = cylinder { d = 9 mm, length = 10 mm }
+  reach = spigot.length
+  join spigot on body { at = 22.43 mm }
+  join holes on body { at = 12.43 mm, across = 89 mm, around = 45 deg, count = 4 }
+}
+
+part worm_assembly {
+  about = "Input shaft along +X, measured from the middle of the worm"
+  let from = 0 mm - worm_start_at
+
+  shaft = worm_shaft_solid {}
+  key_in = bom_key {
+    item_name = "Key, input shaft",
+    item_code = "10x8x56",
+    width = 10 mm,
+    height = 8 mm,
+    length = worm_key_length,
+  }
+  sleeve = plain_sleeve {
+    item_name = "Sleeve, input shaft",
+    mat = "C45",
+    bore = worm_end_d,
+    d = 45 mm,
+    length = 27 mm,
+  }
+  lip = bom_seal { item_name = "Shaft seal, input", bore = 45 mm, outside = 62 mm, width = 8 mm }
+  cover = worm_open_cover {}
+  gasket_5 = bom_shim {
+    item_name = "Shim, input cover",
+    bore = 110 mm,
+    d = 200 mm,
+    thick = 1 mm,
+    pcd = 178 mm,
+    bolts = 4,
+    bolt_d = 9 mm,
+    turn = 45 deg,
+  }
+  cart = worm_cartridge {}
+  gasket_3 = bom_shim {
+    item_name = "Shim, bearing cartridge",
+    bore = 160 mm,
+    d = 200 mm,
+    thick = 0.9 mm,
+    pcd = 178 mm,
+    bolts = 4,
+    bolt_d = 9 mm,
+    turn = 45 deg,
+  }
+  bolts = bom_bolt { item_name = "Screw, input cover", size = "M8", length = 55 mm }
+  nut = lock_nut { d = worm_thread_d }
+  tab = tab_washer { d = worm_thread_d }
+  brg_l = bom_taper_bearing { item_name = "Tapered roller bearing, input", size = worm_pair, bom_code = worm_pair }
+  brg_r = bom_taper_bearing { item_name = "Tapered roller bearing, input", size = worm_pair, bom_code = worm_pair }
+  ring_4 = custom_flinger {
+    item_name = "Oil flinger, input, bearing side",
+    bore = worm_seat_d,
+    outer_d = 62 mm,
+    flange_d = 90.16 mm,
+    total_len = 21.86 mm,
+    flange_at = 9.29 mm,
+    flange_len = 6.94 mm,
+  }
+  ring_15 = custom_flinger {
+    item_name = "Oil flinger, input, far side",
+    bore = worm_far_d,
+    outer_d = 54 mm,
+    flange_d = 89.16 mm,
+    total_len = worm_far_at - worm_far_shoulder_at,
+    flange_at = 14.5 mm,
+    flange_len = 6.9 mm,
+  }
+  brg_far = bom_roller_bearing { item_name = "Cylindrical roller bearing, input", size = worm_far, bom_code = worm_far }
+  clip = circlip { d = worm_far_d }
+
+  join key_in in shaft.s_end.side { at = 7 mm, lift = 3 mm }
+  join sleeve on shaft.s_end { at = from - 282 mm }
+  join cover on shaft.s_end { at = from - 275 mm }
+  join lip on shaft.s_end { at = from - 274 mm }
+  join nut on shaft.s_end { at = from - 252.8 mm, flip = true }
+  join tab on shaft.s_end { at = from - 240.8 mm }
+  join gasket_5 on shaft.s_end { at = from - 252.57 mm }
+  join cart on shaft.s_end { at = from - 251.57 mm }
+  join gasket_3 on shaft.s_end { at = from - 225.57 mm }
+  join brg_l on shaft.s_end { at = from + worm_pair_at - 42.25 mm, flip = true }
+  join brg_r on shaft.s_end { at = from + worm_pair_at }
+  join ring_4 on shaft.s_end { at = from + worm_pair_at + 40 mm }
+  join bolts on cover.body { at = 12.43 mm - bolts.head, across = 89 mm, around = 45 deg, angle = -15 deg, count = 4 }
+  join ring_15 on shaft.s_end { at = from + worm_far_shoulder_at }
+  join brg_far on shaft.s_end { at = from + worm_far_at }
+  join clip on shaft.s_end { at = from + worm_far_at + worm_far_width }
+}
+
+part mid_shaft_solid {
+  name = "Middle shaft"
+  material = "C45"
+  cad = { whole = true, kind = "turned" }
+
+  s_brg_neg = cylinder { view = "front", d = middle_seat_d @ k6, length = 59 mm, start_chamfer = 2.5 mm }
+  s_pinion = cylinder { d = middle_wheel_d @ k6, length = 102.2 mm, end_fillet = wide_round }
+  s_collar = cylinder { d = middle_collar_d, length = 10 mm }
+  s_wheel = cylinder { d = middle_wheel_d @ k6, length = 88 mm, start_fillet = wide_round }
+  s_brg_pos = cylinder { d = middle_seat_d @ k6, length = 57.8 mm, end_chamfer = 2.5 mm }
+  join s_pinion on s_brg_neg.end
+  join s_collar on s_pinion.end
+  join s_wheel on s_collar.end
+  join s_brg_pos on s_wheel.end
+
+  kw_pinion = bom_keyway { width = 25 mm, depth = 9 mm, length = pinion_key_length }
+  kw_wheel = bom_keyway { width = 25 mm, depth = 9 mm, length = wheel_key_length }
+  join kw_pinion in s_pinion.side { at = 6 mm, around = 180 deg, count = 2 }
+  join kw_wheel in s_wheel.side { at = 2 mm, around = 180 deg, count = 2 }
+}
+
+part helical_pinion {
+  name = "Helical pinion"
+  code = "m5-z29-b16.2"
+  material = gear_steel
+  body = gear { module = gear_module, teeth = pinion_teeth, helix = gear_helix, width = pinion_width, bore = middle_wheel_d, chamfer = 2 mm }
+  slot = bom_hub_keyway { bore = 85 mm, width = 25 mm, hub_depth = 5.4 mm, length = 104.2 mm }
+  join slot on body.rim { around = 0 deg, count = 2 }
+}
+
+part wheel_rim {
+  name = "Worm wheel rim"
+  code = "m10-z40"
+  material = "CuSn10P"
+  module = worm_module
+  starts = worm_starts
+  q = worm_q
+  seal pressure_angle = 20 deg
+  seal shift = 0
+  seal pitch_d = 400 mm
+  seal throat_d = 420 mm
+  seal root_d = 376 mm
+  cad = { circles = [pitch_d], throat = 50 mm, kind = "worm wheel" }
+
+  let m = module, width = wheel_width, half_w = width / 2, d_out = 435 mm, centre = 255 mm, throat = 45 mm
+  lip_d = d_out
+  let out = centre - d_out / 2, half_t = sqrt(throat^2 - out^2), edge = 2.5 mm
+  let root_c = 250 mm, r_root = 62 mm, dr_root = sqrt(r_root^2 - half_w^2)
+  let r_root_side = root_c - dr_root, r_root_apex = root_c - r_root^2 / dr_root
+
+  check worm_centre: m * (q + wheel_teeth) / 2 == 250 mm
+
+  crown = revolve {
+    outline = [
+      [0, r_root_side], [half_w, r_root_apex, r_root], [width, r_root_side],
+      [width, 174 mm], [width - 10 mm, 174 mm], [width - 10 mm, 169 mm], [0, 169 mm],
+    ],
+  }
+  let lead_angle = atan(starts / q)
+  form = wheel_tooth_form {}
+  teeth = revolve {
+    cad = { hatch = false },
+    mesh = {
+      section = form.section,
+      count = wheel_teeth,
+      twist = 2 * width * tan(lead_angle) / pitch_d * 1 rad,
+    },
+    outline = [
+      [0, d_out / 2 - edge], [edge, d_out / 2], [half_w - half_t, d_out / 2],
+      [half_w, centre - throat^2 / out, throat], [half_w + half_t, d_out / 2],
+      [width - edge, d_out / 2], [width, d_out / 2 - edge],
+      [width, r_root_side], [half_w, r_root_apex, r_root], [0, r_root_side],
+    ],
+  }
+  join teeth on crown
+}
+
+part wheel_hub {
+  name = "Worm wheel hub"
+  material = "C45"
+  hub = revolve {
+    outline = [
+      [0, 40], [90, 40], [90, 74.9, 2], [73, 74.9, 8], [73, 160, 8], [90, 160],
+      [90, 174], [80, 174], [80, 169], [0, 169],
+      [0, 160], [17, 160, 8], [17, 74.9, 8], [0, 74.9, 2],
+    ] mm,
+  }
+  cut bore_cut = cylinder {
+    d = 85 mm @ H7,
+    length = 90 mm,
+    start_chamfer = 2 mm,
+    end_chamfer = 2 mm,
+    cad = { dims = ["d"] },
+  }
+  slot = bom_hub_keyway { bore = 85 mm, width = 25 mm, hub_depth = 5.4 mm, length = 90 mm }
+  cut light = cylinder { d = 26 mm, length = 56 mm, start_fillet = 4 mm, end_fillet = 4 mm }
+  join bore_cut in hub.start
+  join slot on hub { around = 0 deg, count = 2 }
+  join light on hub { at = 17 mm, across = 117.5 mm, around = 45 deg, count = 4 }
+}
+
+part built_wheel {
+  about = "Built worm wheel 30 (m=10, z2=40, d2=400, da2=420, d=435, width=90)"
+  name = "Worm wheel"
+  rim = wheel_rim {}
+  hub = wheel_hub {}
+  join hub on rim.crown
+}
+
+part mid_closed_cover(item_name: text) {
+  name = item_name
+  code = "66406"
+  material = "GG20"
+  body = revolve {
+    outline = [
+      [3.0, 0], [12.5, 0], [12.5, 58, 2], [15.0, 58], [15.0, 70], [13.0, 70],
+      [13.0, 110], [0, 110, 6], [0, 64, 1.0], [3.0, 64, 1.0],
+    ] mm,
+  }
+  spigot = tube { d = 140 mm @ h7, bore = 116 mm, length = 9.5 mm }
+  cut holes = cylinder { d = 11 mm, length = 13.0 mm }
+  reach = 2 mm + spigot.length
+  join spigot on body { at = 15.0 mm }
+  join holes on body { at = 0, across = 90 mm, around = 45 deg, count = 4 }
+}
+
+part mid_assembly {
+  about = "Shaft II (intermediate) sub-assembly along +Y; datum Y=0 at housing mid-plane (-158.5 mm from s_brg_neg start)"
+  datum_y = 158.5 mm
+
+  shaft = mid_shaft_solid {}
+  pinion = helical_pinion {}
+  wheel = built_wheel {}
+  key_p = bom_key {
+    item_name = "Key, helical pinion",
+    item_code = "25x14x90",
+    width = 25 mm,
+    height = 14 mm,
+    length = pinion_key_length,
+  }
+  key_p_two = bom_key {
+    item_name = "Key, helical pinion",
+    item_code = "25x14x90",
+    width = 25 mm,
+    height = 14 mm,
+    length = pinion_key_length,
+  }
+  key_w = bom_key {
+    item_name = "Key, worm wheel",
+    item_code = "25x14x84",
+    width = 25 mm,
+    height = 14 mm,
+    length = wheel_key_length,
+  }
+  key_w_two = bom_key {
+    item_name = "Key, worm wheel",
+    item_code = "25x14x84",
+    width = 25 mm,
+    height = 14 mm,
+    length = wheel_key_length,
+  }
+  brg_neg = bom_taper_bearing {
+    item_name = "Tapered roller bearing, middle shaft",
+    size = middle_pair,
+    bom_code = middle_pair,
+  }
+  brg_pos = bom_taper_bearing {
+    item_name = "Tapered roller bearing, middle shaft",
+    size = middle_pair,
+    bom_code = middle_pair,
+  }
+  flinger_neg = custom_flinger {
+    item_name = "Oil flinger, middle shaft, pinion side",
+    bore = 80 mm,
+    outer_d = 100 mm,
+    flange_d = 139.4 mm,
+    total_len = 21.75 mm,
+    flange_at = 11.45 mm,
+    flange_len = 7 mm,
+  }
+  flinger_pos = custom_flinger {
+    item_name = "Oil flinger, middle shaft, wheel side",
+    bore = 80 mm,
+    outer_d = 100 mm,
+    flange_d = 139.4 mm,
+    total_len = 20.55 mm,
+    flange_at = 2.2 mm,
+    flange_len = 6.9 mm,
+  }
+  cover_neg = mid_closed_cover { item_name = "Closed cover, middle shaft" }
+  cover_pos = mid_closed_cover { item_name = "Closed cover, middle shaft" }
+  shim_neg = bom_shim {
+    item_name = "Shim, middle shaft",
+    bore = 140 mm,
+    d = 220 mm,
+    thick = 1.5 mm,
+    pcd = 180 mm,
+    bolts = 4,
+    bolt_d = 11 mm,
+    turn = 45 deg,
+  }
+  shim_pos = bom_shim {
+    item_name = "Shim, middle shaft",
+    bore = 140 mm,
+    d = 220 mm,
+    thick = 1.5 mm,
+    pcd = 180 mm,
+    bolts = 4,
+    bolt_d = 11 mm,
+    turn = 45 deg,
+  }
+  bolts_neg = bom_bolt {
+    item_name = "Screw, middle shaft",
+    size = "M10",
+    length = 30 mm,
+    mat = "C45",
+  }
+  bolts_pos = bom_bolt {
+    item_name = "Screw, middle shaft",
+    size = "M10",
+    length = 30 mm,
+    mat = "C45",
+  }
+
+  join brg_neg on shaft.s_brg_neg { at = 0, flip = true }
+  join flinger_neg on shaft.s_brg_neg { at = 35.25 mm }
+  join pinion on shaft.s_brg_neg { at = middle_pinion_at }
+  join key_p in shaft.s_pinion.side { at = 6 mm, around = 180 deg, lift = 5 mm }
+  join key_p_two in shaft.s_pinion.side { at = 6 mm, around = 0 deg, lift = 5 mm }
+  join wheel on shaft.s_brg_neg { at = middle_wheel_at }
+  join key_w in shaft.s_wheel.side { at = 2 mm, around = 180 deg, lift = 5 mm }
+  join key_w_two in shaft.s_wheel.side { at = 2 mm, around = 0 deg, lift = 5 mm }
+  join flinger_pos on shaft.s_brg_neg { at = 261.2 mm }
+  join brg_pos on shaft.s_brg_neg { at = 281.75 mm }
+  join cover_neg on shaft.s_brg_neg { at = -24.5 mm }
+  join shim_neg on shaft.s_brg_neg { at = -11.5 mm }
+  join bolts_neg on cover_neg.body { at = 0 - bolts_neg.head, across = 90 mm, around = 45 deg, count = 4 }
+  join cover_pos on shaft.s_brg_neg { at = 317 mm, flip = true }
+  join shim_pos on shaft.s_brg_neg { at = 327 mm }
+  join bolts_pos on cover_pos.body { at = 0 - bolts_pos.head, across = 90 mm, around = 45 deg, count = 4 }
+}
+
+part out_shaft_solid {
+  name = "Output shaft"
+  material = "C45"
+  cad = { whole = true, kind = "turned" }
+
+  s_stub = cylinder {
+    view = "front",
+    d = output_end_d @ k6,
+    length = output_step_at,
+    start_chamfer = 2.5 mm,
+    end_fillet = wide_round,
+  }
+  s_brg_neg = cylinder { d = output_seat_d @ k6, length = output_collar_at - output_step_at, end_fillet = wide_round }
+  s_collar = cylinder { d = output_collar_d, length = output_gear_at - output_collar_at }
+  s_gear = cylinder { d = output_gear_d @ k6, length = 192.7 mm, start_fillet = wide_round }
+  s_brg_pos = cylinder { d = output_seat_d @ k6, length = 63.5 mm, end_chamfer = 2.5 mm }
+  join s_brg_neg on s_stub.end
+  join s_collar on s_brg_neg.end
+  join s_gear on s_collar.end
+  join s_brg_pos on s_gear.end
+
+  kw_out = bom_keyway { width = 28 mm, depth = 10 mm, length = output_end_key }
+  kw_gear = bom_keyway { width = 32 mm, depth = 11 mm, length = output_gear_key }
+  join kw_out in s_stub.side { at = output_end_key_at, around = 180 deg, count = 2 }
+  join kw_gear in s_gear.side { at = 18.4 mm, around = 180 deg }
+}
+
+part helical_gear {
+  name = "Helical gear"
+  code = "m5-z92-b-16.2"
+  material = gear_steel
+
+  module = gear_module
+  teeth = gear_teeth
+  helix = -gear_helix
+  seal pressure_angle = 20 deg
+  seal shift = 0
+  seal tooth_height = 2.25 * module
+  seal tooth_thickness = 7.854 mm
+
+  let m = module, z = teeth, beta = helix
+  pitch_d = m * z / cos(beta)
+  tip_d = pitch_d + 2 * m
+  let root_d = pitch_d - 2.5 * m
+  rim_width = gear_width
+  let rim_w = gear_width, hub_l = 194.7 mm, web_w = 60 mm, w0 = (rim_w - web_w) / 2, w1 = w0 + web_w
+  let r_hub_base = 90 mm, r_rim_base = 206.25 mm, r_root = root_d / 2
+  let dr_rim = w0 * tan(7 deg), dr_hub_neg = w0 * tan(7 deg), dr_hub_pos = (hub_l - w1) * tan(7 deg)
+  let ch = 2 mm, f_in = 8 mm, f_out = 4 mm
+
+  check gear_centre: m * (pinion_teeth + z) / (2 * cos(beta)) ~= 315 mm within 0.2%
+  check no_undercut: z >= 17 * cos(beta)^3
+
+  cad = { circles = [pitch_d], kind = "toothed" }
+  body = revolve {
+    outline = [
+      [0, 0], [hub_l, 0], [hub_l, r_hub_base - dr_hub_pos, f_out], [w1, r_hub_base, f_in],
+      [w1, r_rim_base, f_in], [rim_w, r_rim_base + dr_rim], [rim_w, r_root], [0, r_root],
+      [0, r_rim_base + dr_rim], [w0, r_rim_base, f_in], [w0, r_hub_base, f_in], [0, r_hub_base - dr_hub_neg, f_out],
+    ],
+  }
+  cut bore_cut = cylinder {
+    d = 120 mm @ H7,
+    length = hub_l,
+    start_chamfer = ch,
+    end_chamfer = ch,
+    cad = { dims = ["d"] },
+  }
+  crown = tube {
+    d = tip_d, bore = root_d, length = rim_w, start_chamfer = ch, end_chamfer = ch,
+    cad = { hatch = false, slant = beta, dims = ["d", "length"] },
+    mesh = { section = involute(m, z, 0, beta), count = z, twist = 2 * rim_w * tan(beta) / pitch_d * 1 rad },
+  }
+  cut light = cylinder { d = 40 mm, length = web_w, start_fillet = f_out, end_fillet = f_out }
+  slot = bom_hub_keyway { bore = 120 mm, width = 32 mm, hub_depth = 7.4 mm, length = hub_l }
+  join bore_cut in body.start
+  join [crown, slot] on body
+  join light on body { at = w0, across = 148 mm, around = 0 deg, count = 4 }
+}
+
+part out_open_cover {
+  name = "Open cover, output shaft"
+  material = "GG20"
+  body = revolve {
+    outline = [
+      [0, 55.5], [4.8, 55.5], [4.8, 70], [15.3, 70], [15.3, 55.5], [19.0, 55.5],
+      [19.0, 88, 5], [24.2, 88], [24.2, 100], [19.0, 100], [19.0, 124], [0, 124, 6],
+    ] mm,
+  }
+  spigot = tube { d = 200 mm @ h7, bore = 176 mm, length = 8.8 mm }
+  cut holes = cylinder { d = 13.5 mm, length = 19 mm }
+  reach = 5.2 mm + spigot.length
+  join spigot on body { at = 24.2 mm }
+  join holes on body { at = 0, across = 112 mm, around = 30 deg, count = 6 }
+}
+
+part out_closed_cover {
+  name = "Closed cover, output shaft"
+  material = "GG20"
+  body = revolve {
+    outline = [
+      [0, 0], [21.0, 0], [21.0, 78, 5], [27.0, 78], [27.0, 100], [21.0, 100],
+      [21.0, 124], [2.0, 124, 6], [2.0, 83, 0.5], [0, 83, 1],
+    ] mm,
+  }
+  spigot = tube { d = 200 mm @ h7, bore = 156 mm, length = 14.3 mm }
+  cut holes = cylinder { d = 13.5 mm, length = 19 mm }
+  reach = 6 mm + spigot.length
+  join spigot on body { at = 27.0 mm }
+  join holes on body { at = 2.0 mm, across = 112 mm, around = 30 deg, count = 6 }
+}
+
+part out_assembly {
+  about = "Shaft III (output) sub-assembly along +Y; measured from the housing mid-plane"
+  datum_y = 397.3 mm
+
+  shaft = out_shaft_solid {}
+  gear = helical_gear {}
+  key_out = bom_key {
+    item_name = "Key, output shaft",
+    item_code = "28x16x165",
+    width = 28 mm,
+    height = 16 mm,
+    length = output_end_key,
+  }
+  key_out_two = bom_key {
+    item_name = "Key, output shaft",
+    item_code = "28x16x165",
+    width = 28 mm,
+    height = 16 mm,
+    length = output_end_key,
+  }
+  key_gear = bom_key {
+    item_name = "Key, helical gear",
+    item_code = "32x18x160",
+    width = 32 mm,
+    height = 18 mm,
+    length = output_gear_key,
+  }
+  sleeve = plain_sleeve {
+    item_name = "Sleeve, output shaft",
+    mat = "GG15",
+    bore = 100.0 mm,
+    d = 110.0 mm,
+    length = 61 mm,
+  }
+  lip = bom_seal { item_name = "Shaft seal, output shaft", bore = 110 mm, outside = 140 mm, width = 10.5 mm }
+  brg_neg = bom_taper_bearing {
+    item_name = "Tapered roller bearing, output shaft",
+    size = output_pair,
+    bom_code = output_pair,
+  }
+  brg_pos = bom_taper_bearing {
+    item_name = "Tapered roller bearing, output shaft",
+    size = output_pair,
+    bom_code = output_pair,
+  }
+  flinger_neg = custom_flinger {
+    item_name = "Oil flinger, output shaft, coupling side",
+    bore = 110 mm,
+    outer_d = 134 mm,
+    flange_d = 199.2 mm,
+    total_len = 10 mm,
+    flange_at = 1.5 mm,
+    flange_len = 7 mm,
+  }
+  flinger_pos = custom_flinger {
+    item_name = "Oil flinger, output shaft, closed side",
+    bore = 110 mm,
+    outer_d = 134 mm,
+    flange_d = 199.2 mm,
+    total_len = 15 mm,
+    flange_at = 7.8 mm,
+    flange_len = 6.9 mm,
+  }
+  cover_neg = out_open_cover {}
+  cover_pos = out_closed_cover {}
+  shim_neg = bom_shim {
+    item_name = "Shim, output shaft",
+    bore = 200 mm,
+    d = 248 mm,
+    thick = 3.5 mm,
+    pcd = 224 mm,
+    bolts = 6,
+    bolt_d = 13.5 mm,
+    turn = 30 deg,
+  }
+  shim_pos = bom_shim {
+    item_name = "Shim, output shaft",
+    bore = 200 mm,
+    d = 248 mm,
+    thick = 3.5 mm,
+    pcd = 224 mm,
+    bolts = 6,
+    bolt_d = 13.5 mm,
+    turn = 30 deg,
+  }
+  bolts_neg = bom_bolt {
+    item_name = "Screw, output shaft",
+    size = "M12",
+    length = 40 mm,
+    mat = "C45",
+  }
+  bolts_pos = bom_bolt {
+    item_name = "Screw, output shaft",
+    size = "M12",
+    length = 40 mm,
+    mat = "C45",
+  }
+
+  join key_out in shaft.s_stub.side { at = output_end_key_at, around = 180 deg, lift = 6 mm }
+  join key_out_two in shaft.s_stub.side { at = output_end_key_at, around = 0 deg, lift = 6 mm }
+  join sleeve on shaft.s_stub { at = 180 mm }
+  join cover_neg on shaft.s_stub { at = 206.3 mm }
+  join shim_neg on shaft.s_stub { at = 225.3 mm }
+  join lip on shaft.s_stub { at = 211.1 mm }
+  join bolts_neg on cover_neg.body { at = 0 - bolts_neg.head, across = 112 mm, around = 30 deg, count = 6 }
+  join brg_neg on shaft.s_stub { at = output_first_at, flip = true }
+  join flinger_neg on shaft.s_stub { at = 280.3 mm }
+  join gear on shaft.s_stub { at = output_gear_at }
+  join key_gear in shaft.s_gear.side { at = 18.4 mm, around = 180 deg, lift = 7 mm }
+  join flinger_pos on shaft.s_stub { at = 493 mm }
+  join brg_pos on shaft.s_stub { at = 508 mm }
+  join cover_pos on shaft.s_stub { at = output_last_at, flip = true }
+  join shim_pos on shaft.s_stub { at = 565.8 mm }
+  join bolts_pos on cover_pos.body { at = 2.0 mm - bolts_pos.head, across = 112 mm, around = 30 deg, count = 6 }
+}

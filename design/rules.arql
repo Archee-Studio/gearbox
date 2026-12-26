@@ -1,0 +1,83 @@
+arc 0.1.0
+
+rule every_bearing_lasts {
+  for s in strength
+  for b in part
+  where b.of == "taper_bearing" or b.of == "cylinder_bearing" or b.of == "bearing" or b.of == "angular_bearing" or b.of == "spherical_bearing" or b.of == "thrust_bearing" or b.of == "crossed_bearing"
+  check count([1 for r in s.bearing_sums if r.path == b.path and r.size == b.size and r.life >= 20000 h]) == 1
+  say "must match: this bearing has no life sum for its own size, or it wears out before 20,000 hours"
+}
+
+rule gears_are_safe {
+  for g in gear_strength
+  check g.contact <= g.contact_limit and g.root <= g.root_limit
+  say "must match: the helical teeth pit or break"
+}
+
+rule worm_is_safe {
+  for w in worm_strength
+  check w.contact <= w.contact_limit and w.root <= w.root_limit and w.contact_peak <= w.contact_peak_limit and w.root_peak <= w.root_peak_limit
+  say "must match: the worm wheel wears out or its teeth break"
+}
+
+rule shafts_do_not_crack {
+  for s in shaft_fatigue
+  check s.factor >= 1.5
+  say "must match: a shaft section is below 1.5 against fatigue"
+}
+
+rule keys_hold {
+  for k in key_stress
+  check k.pressure <= k.pressure_limit and k.shear <= k.shear_limit
+  say "must match: a key is crushed or sheared"
+}
+
+rule pinion_covers_the_gear {
+  for p in helical_pinion
+  for g in helical_gear
+  check p.body.width >= g.rim_width
+  say "must match: the pinion must be at least as wide as the gear"
+}
+
+rule casting_walls_are_thick_enough {
+  for h in part
+  where h.of == "housing_base" or h.of == "housing_lid"
+  check h.wall_thickness >= 8 mm and h.floor_thickness >= 8 mm
+  say "must match: cast iron of this size needs a wall and a floor of 8 mm or more"
+}
+
+rule covers_are_centred {
+  for c in part
+  where c.of == "worm_cartridge" or c.of == "worm_open_cover" or c.of == "mid_closed_cover" or c.of == "out_open_cover" or c.of == "out_closed_cover"
+  check c.reach >= 10 mm
+  say "must match: a cover spigot shorter than 10 mm does not centre the cover"
+}
+
+rule gear_clears_the_housing {
+  for g in helical_gear
+  for b in housing_base
+  for l in housing_lid
+  check b.sump_depth - g.tip_d / 2 >= 8 mm and l.gear_room - g.tip_d / 2 >= 8 mm
+  say "must match: the output gear must stay 8 mm away from the housing"
+}
+
+rule wheel_clears_the_housing {
+  for w in wheel_rim
+  for b in housing_base
+  for l in housing_lid
+  check b.sump_depth - w.lip_d / 2 >= 8 mm and l.wheel_room - w.lip_d / 2 >= 8 mm
+  say "must match: the worm wheel must stay 8 mm away from the housing"
+}
+
+rule threads_hold_in_iron {
+  for h in tapped_hole
+  check h.thread >= 2 * h.d
+  say "must match: a thread in cast iron needs a depth of twice its diameter"
+}
+
+rule rings_are_not_paper {
+  for t in tube
+  where not t.cut
+  check (t.d - t.bore) / 2 >= 2 mm
+  say "must match: this ring is thinner than 2 mm"
+}
