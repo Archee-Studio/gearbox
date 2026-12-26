@@ -2,6 +2,8 @@
 
 A two-stage worm and helical gearbox, written in Arc. It takes 10.45 kW at 1,460 rpm from a motor through a belt, and turns a conveyor at about 14 rpm.
 
+We build the agents that build the machines that build the world, so that more people get to build and more places get the pump. Its part: show that a machine an agent designs can answer to the same tables as one a person designs, and say so in public when it doesn't.
+
 ## Where things are
 
 | Path | Holds |
@@ -12,6 +14,15 @@ A two-stage worm and helical gearbox, written in Arc. It takes 10.45 kW at 1,460
 | `docs/limits.md` | what is not checked, what is close to a limit, and the known faults |
 | `docs/release.md` | how a version goes out |
 | `.github/assets` | the pictures and the film in the README |
+
+## Around it
+
+| Repository | How it connects |
+| --- | --- |
+| arc | the language it is written in, and the command that checks and draws it |
+| [vellum](https://github.com/Archee-Studio/vellum) | will open and change its DWG and DXF drawings |
+| [linesman](https://github.com/Archee-Studio/linesman) | tests whether agents can draw work like this |
+| [archee-studio](https://github.com/Archee-Studio/archee-studio) | the app where a person and their agent make a machine like this |
 
 ## Rules
 
