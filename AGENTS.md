@@ -20,7 +20,7 @@ We build the agents that build the machines that build the world, so that more p
 | Repository | How it connects |
 | --- | --- |
 | arc | the language it is written in, and the command that checks and draws it |
-| [vellum](https://github.com/Archee-Studio/vellum) | will open and change its DWG and DXF drawings |
+| [cadaver](https://github.com/Archee-Studio/cadaver) | will open and change its DWG and DXF drawings |
 | [linesman](https://github.com/Archee-Studio/linesman) | tests whether agents can draw work like this |
 | [archee-studio](https://github.com/Archee-Studio/archee-studio) | the app where a person and their agent make a machine like this |
 
