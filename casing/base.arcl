@@ -105,7 +105,9 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let sump = drain_at - plug_d / 2
     let land = 3 * w
     land_width = 4.2 * w
-    let beside = (p.inner_width - land_width) / 2
+    let axis_y = half + p.axis_y
+    let near_long = axis_y - land_width / 2 - w
+    let far_long = p.body_width - w - axis_y - land_width / 2
     let roof_low = min(roof_left, roof_right)
     let lift = sump - w
     let slant = roof_low + abs(fall) * land - lift
@@ -113,15 +115,21 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let under_line = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step], [p.length - land, lift], [p.length, lift], [p.length, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, lift], [land, lift], [land + slant, step], [p.length, roof_right], [p.length, 0 mm]] }
     let soft = min(0.5 * w, 0.8 * roof_low)
     under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: under_line))
-    under_ends = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [beside, roof_low, soft], [beside, 0 mm]]))
+    under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, soft], [near_long, 0 mm]]))
+    under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [far_long, roof_low, soft], [far_long, 0 mm]]))
     join under on walls {
         left = 0 mm
         centred = true
         bottom = 0 mm
     }
-    join under_ends on walls {
+    join under_near on walls {
         left = if p.drain_right { p.length - land - slant } else { 0 mm }
-        front = [w, p.body_width - w - beside]
+        front = w
+        bottom = 0 mm
+    }
+    join under_far on walls {
+        left = if p.drain_right { p.length - land - slant } else { 0 mm }
+        front = axis_y + land_width / 2
         bottom = 0 mm
     }
     let tall = sink + 4 * w * abs(fall) + 0.3 mm
@@ -131,7 +139,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     well = cut(extrude(view: "front", length: land_width - 1.6 * w, cad: Cad { hidden: true }, outline: if p.drain_right { well_right } else { well_left }))
     join well on walls {
         left = if p.drain_right { p.length - w - well_long - tall } else { w }
-        centred = true
+        front = axis_y - land_width / 2 + 0.8 * w
         bottom = sump
     }
     let dip_to = seat_l - in_l - 1 mm
@@ -472,24 +480,34 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: 2 * w + out + 2 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
     join drain_boss on walls {
         left = if p.drain_right { p.length - 1 mm } else { -out }
-        centred = true
+        front = axis_y
         bottom = drain_at
     }
     join drain_foot on walls {
         left = if p.drain_right { p.length - 1 mm } else { -cove }
-        back = half
+        back = p.body_width - axis_y
         bottom = drain_at
     }
     join drain_hole on walls {
         left = if p.drain_right { p.length - 2 * w } else { -out - 2 mm }
-        centred = true
+        front = axis_y
         bottom = drain_at
     }
-    let stick = StickBoss(wall: w, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall)
+    let stick = StickBoss(wall: w, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall, bend: p.stick_bend)
     join stick.root on walls {
         left = stick.root_x - stick.root_half
-        centred = true
+        front = axis_y - 2 mm
         top = -p.stick_z - stick.root_z - stick.root_rise
+    }
+    let stick_past = stick.root_x + stick.boss_d / 2 * cos(p.stick_tilt) - w
+    let stick_low = p.stick_z - stick.long * cos(p.stick_tilt) - stick.boss_d / 2 * sin(p.stick_tilt)
+    let stick_rise = stick.boss_d * sin(p.stick_tilt) + stick_past / tan(p.stick_tilt)
+    let trimmed = stick_past > 0.1 mm
+    stick_trim = cut(if trimmed { block(length: stick_past + 0.1 mm, width: stick.boss_d + 1 mm, height: stick_rise + 0.1 mm) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    join stick_trim on walls {
+        left = if trimmed { w } else { mid }
+        front = if trimmed { axis_y - stick.boss_d / 2 - 0.5 mm } else { hide_y }
+        top = if trimmed { -stick_low - stick_rise } else { 2 * w }
     }
     pin_left = cut(if pinned { revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, p.pin_end], [p.rim_down, p.pin_split], [p.rim_down, 0 mm]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join pin_left on walls {

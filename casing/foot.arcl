@@ -14,8 +14,9 @@ pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: 
     require high >= bolt_d, "the foot is at least one bolt diameter thick"
     require out - bolt_y >= 1.2 * bolt_d, "the bolt stands clear of the edge of the foot"
     slab = extrude(view: "left", length: long, outline: [[-out, 0 mm], [-out, high, edge_round], [-neck, high], [-neck, high + line], [-side, high + line, wall_round], [-side, high + 2 * wall], [side, high + 2 * wall], [side, high + line, wall_round], [neck, high + line], [neck, high], [out, high, edge_round], [out, 0 mm]])
-    corners = fillet(r: edge_round - 0.01 mm, edges: ["slab.side1 slab.start", "slab.side1 slab.end", "slab.side11 slab.start", "slab.side11 slab.end"])
-    sole = if sole_round > 0 mm { fillet(r: sole_round, edges: ["slab.side12 slab.start", "slab.side12 slab.end"]) } else { fillet(r: 0.05 mm, edges: ["slab.side12 slab.start", "slab.side12 slab.end"]) }
+    let turned = sole_round > 0 mm
+    wider = if turned { fillet(r: sole_round, edges: ["slab.side12 slab.start", "slab.side12 slab.end"]) } else { fillet(r: edge_round - 0.01 mm, edges: ["slab.side1 slab.start", "slab.side1 slab.end", "slab.side11 slab.start", "slab.side11 slab.end"]) }
+    finer = if turned { fillet(r: min(edge_round, sole_round) - 0.1 mm, edges: ["slab.side1 slab.start", "slab.side1 slab.end", "slab.side11 slab.start", "slab.side11 slab.end"]) } else { fillet(r: 0.05 mm, edges: ["slab.side12 slab.start", "slab.side12 slab.end"]) }
     let q = min(0.6 * up, 0.3 * wall)
     let steep = [[0 mm, 0 mm], [0 mm, spot_d / 2 + 1 mm], [1 mm, spot_d / 2], [1.2 mm + up, spot_d / 2 - up - 0.2 mm], [1.2 mm + up, 0 mm]]
     let low = [[0 mm, 0 mm], [0 mm, spot_d / 2 + q], [1 mm, spot_d / 2 + q], [1 mm, spot_d / 2, q], [1.2 mm + up, spot_d / 2], [1.2 mm + up, 0 mm]]

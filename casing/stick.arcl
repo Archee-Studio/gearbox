@@ -2,15 +2,17 @@ use std.mcad.shape.{cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: Angle = 30 deg, thick: Ratio = 1.25) require out > 0 mm, "the seat of the dipstick stands outside the wall" {
-    about = "Round boss for the dipstick, tilted from the vertical and run through the wall; below its thread it is a hollow of even wall that opens into the room; the seat centre is out from the wall face"
+pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: Angle = 30 deg, thick: Ratio = 1.25, bend: Ratio = 0.6) require out > 0 mm, "the seat of the dipstick stands outside the wall" {
+    about = "The wall folded out to a slanted seat for the dipstick: a round boss outside and one chamber of even wall inside, open to the room, so that the stick hangs free; the seat centre is out from the wall face"
     let sn = sin(tilt)
     let cs = cos(tilt)
     boss_d = thread_d + 2 * thick * wall
     core_d = boss_d - 1.8 * wall
     thread_length = 1.2 * wall
-    long = (out + core_d / 2 * cs + 1.1 * wall) / sn
-    require core_d >= thread_d + 0.4 * wall, "the hollow is wider than the thread, so the stick hangs free"
+    let r = boss_d / 2
+    let c = core_d / 2
+    long = (out + c * cs + 1.1 * wall) / sn
+    require core_d >= thread_d + 0.4 * wall, "the chamber is wider than the thread, so the stick hangs free"
     let half = 2 mm
     root_x = long * sn - out
     root_z = -long * cs
@@ -18,25 +20,34 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     root_rise = half * sn
     root = extrude(view: "front", length: 4 mm, outline: [[-half * cs, -half * sn], [half * cs, half * sn], [half * cs, -half * sn]])
     tube = cylinder(d: boss_d, length: long, end_round: 0.45 * wall)
-    let r = boss_d / 2
-    blend = 1.6 * wall
-    let turn_r = r + blend
-    let fold = (r + out) / sn
-    let full = r - 0.002 mm
-    skirt = revolve(view: "front", sweep: tilt, outline: [[-r, blend, full], [-r, blend + 2 * r, full], [r, blend + 2 * r, full], [r, blend, full]])
-    core = cut(cylinder(d: core_d, length: long - thread_length + 1 mm))
-    thread = cut(cylinder(d: thread_d, length: thread_length, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
     join tube on root.side1 {
         centred = true
     }
+    blend = bend * wall
+    let turn_x = -blend * cos(0.5 * tilt)
+    let turn_z = -(r + blend + (turn_x + out) * cs) / sn
+    skirt = revolve(view: "front", sweep: tilt, outline: [[-r, blend, r], [-r, blend + r + 0.01 mm], [r, blend + r + 0.01 mm], [r, blend, r]])
     join skirt on root {
-        left = root_half - root_x - blend
+        left = root_half - root_x + turn_x
         centred = true
-        top = root_z + root_rise + fold * cs + turn_r * tan(tilt / 2)
+        top = root_z + root_rise - turn_z
     }
-    join core in tube.start {
+    let soft = 0.45 * wall
+    let xa = -out + thread_length * sn - c * cs
+    let za = -thread_length * cs - c * sn
+    let zb = za + (wall - xa) * sn / cs
+    let zc = za - (wall - xa) * cs / sn
+    let top_r = 0.6 * wall
+    let low_r = blend + wall
+    let top_in = top_r * tan((90 deg - tilt) / 2) + 0.05 mm
+    let low_in = low_r * tan(tilt / 2) + 0.05 mm
+    chamber = cut(extrude(view: "front", length: 1.6 * c, outline: [[xa, za, soft], [wall, zb, top_r], [wall, zb + top_in], [wall + 1 mm, zb + top_in], [wall + 1 mm, zc - low_in], [wall, zc - low_in], [wall, zc, low_r]]))
+    join chamber on root {
+        left = root_half - root_x + xa + soft * (cs + sn - 1)
         centred = true
+        top = root_z + root_rise - zb - top_in
     }
+    thread = cut(cylinder(d: thread_d, length: thread_length + 0.5 * wall, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
     join thread in tube.end {
         centred = true
     }
