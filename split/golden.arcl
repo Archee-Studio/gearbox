@@ -40,7 +40,7 @@ pub part SplitReducer() {
     }
     insp_gasket = WindowGasket(lid: lid)
     insp_cover = WindowCover(lid: lid, metal: "GX15-32")
-    breather = BreatherPlug()
+    breather = BreatherPlug(turn: 0 deg)
     insp_bolt = bolt(size: .M10, length: 25 mm)
     join insp_gasket on lid.pad.top {
         centred = true
@@ -53,7 +53,7 @@ pub part SplitReducer() {
         front = [10 mm, insp_cover.width - 10 mm]
         lift = insp_bolt.table.head
     }
-    join breather.lower.collar on insp_cover.body.top {
+    join breather.lower.foot on insp_cover.body.top {
         centred = true
     }
     d_gasket = DrainGasket(right: true)
@@ -143,9 +143,9 @@ pub part SplitReducer() {
         lift = jack_r.head + 9 mm
     }
     let start = p.boss_face + 2 * p.w
-    s1 = ShaftIAssembly(cfg: cfg, seat: holds.seat1, boss_face: p.boss_face)
-    s2 = ShaftIIAssembly(cfg: cfg, seat: holds.seat2, boss_face: p.boss_face)
-    s3 = ShaftIIIAssembly(cfg: cfg, seat: holds.seat3, boss_face: p.boss_face)
+    s1 = ShaftIAssembly(cfg: cfg, seat: holds.seat1, boss_face: p.boss_face, inner_half: p.inner_half)
+    s2 = ShaftIIAssembly(cfg: cfg, seat: holds.seat2, boss_face: p.boss_face, inner_half: p.inner_half)
+    s3 = ShaftIIIAssembly(cfg: cfg, seat: holds.seat3, boss_face: p.boss_face, inner_half: p.inner_half)
     join s1.shaft.s_rear on base.bore_a_back {
         at = start + 133.5 mm
         around = 180 deg

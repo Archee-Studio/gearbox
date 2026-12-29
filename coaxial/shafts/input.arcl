@@ -1,10 +1,18 @@
+use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
+
 use casing.cap.{SeatCap}
 
 use casing.plan.{Seat}
 
-use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilRing}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim}
+
+use std.mcad.bearings.rolling.{ball_bearing}
 
 use std.mcad.drives.gear.{gear}
+
+use std.mcad.fittings.{oil_ring}
+
+use std.mcad.seals.seal.{lip_seal}
 
 use std.mcad.shape.{cylinder}
 
@@ -44,20 +52,20 @@ pub part FastPinion() {
     join slot on body.rim
 }
 
-pub part ShaftIAssembly(seat: Seat, low: Length) {
-    about = "Shaft I sub-assembly along -Y from Y=+205 mm to Y=-76 mm; low is the distance from the outer bearing to the face of its boss"
+pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) {
+    about = "Shaft I sub-assembly along -Y from Y=+205 mm to Y=-76 mm; low is the distance from the outer bearing to the face of its boss, depth the length of its seat, middle the way from the inner bearing to the mouth of the middle seat"
     shaft = InputShaftSolid()
     pinion = FastPinion()
-    brg_l = BallBearingPart(item_name: "Ball bearing 307", code_name: "307")
-    brg_r = BallBearingPart(item_name: "Ball bearing 307", code_name: "307")
-    ring_l = OilRing(item_name: "Oil ring, shaft I", item_code: "OR-I-L", bore: 35 mm, outer_d: 79.2 mm, hub_d: 47 mm, length: 17 mm, disc_off: 7 mm)
-    ring_r = OilRing(item_name: "Oil ring, shaft I", item_code: "OR-I-R", bore: 35 mm, outer_d: 79.2 mm, hub_d: 47 mm, length: 30 mm, disc_off: 10 mm)
+    brg_l = ball_bearing(title: "Ball bearing 307", number: "307", d: bearing_bore_d("307"), outside: bearing_outer_d("307"), width: bearing_width("307"))
+    brg_r = ball_bearing(title: "Ball bearing 307", number: "307", d: bearing_bore_d("307"), outside: bearing_outer_d("307"), width: bearing_width("307"))
+    ring_l = oil_ring(title: "Oil ring, shaft I, outer", d: 35 mm, hub: 47 mm, seat: seat.bore, length: 17 mm, wall: depth - low - 21 mm)
+    ring_r = oil_ring(title: "Oil ring, shaft I, inner", d: 35 mm, hub: 47 mm, seat: seat.bore, length: 30 mm, wall: middle)
     key_in = BomKey(item_name: "Key, input pulley", item_code: "12x8x50", width: 12 mm, height: 8 mm, length: 50 mm)
     key_p1 = BomKey(item_name: "Key, fast pinion", item_code: "14x9x45", width: 14 mm, height: 9 mm, length: 45 mm)
     let shim_t = 1 mm
     let face = 132 mm - low
     cap_i = SeatCap(item_name: "Open cap, shaft I", seat: seat, metal: "GX 15-32", spigot: low + shim_t, shaft_d: 35 mm, seal_d: 65 mm, seal_w: 12 mm)
-    seal_i = BomSeal(item_name: "Oil seal, shaft I", item_code: "SEAL-35x65x12", bore: 35 mm, outside: 65 mm, width: 12 mm)
+    seal_i = lip_seal(title: "Oil seal, shaft I", d: 35 mm, outside: 65 mm, width: 12 mm)
     shim_i = BomShim(item_name: "Shim, shaft I", item_code: "SHIM-I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_i = BomBolt(item_name: "Screw, cap I", size: .M10, length: 30 mm)
     join key_in in shaft.s0.side {
@@ -73,9 +81,9 @@ pub part ShaftIAssembly(seat: Seat, low: Length) {
     join shim_i on shaft.s0 {
         at = face - shim_t
     }
-    join bolts_i on cap_i.body {
-        at = 0 mm - bolts_i.head
-        across = seat.pcd / 2
+    join bolts_i in cap_i.body.start {
+        lift = bolts_i.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }
@@ -93,7 +101,8 @@ pub part ShaftIAssembly(seat: Seat, low: Length) {
         lift = 5.5 mm
     }
     join ring_r on shaft.s0 {
-        at = 230 mm
+        at = 260 mm - ring_r.length
+        flip = true
     }
     join brg_r on shaft.s0 {
         at = 260 mm

@@ -6,24 +6,6 @@ use std.paper.sheet.{Cad, Tolerances}
 
 pub type PositiveLen = Length require self > 0 mm
 
-pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, flange_d: PositiveLen, total_len: PositiveLen, flange_at: Length, flange_len: PositiveLen) {
-    about = "Stepped cast-iron oil thrower collar with labyrinth grooves"
-    name = item_name
-    material = "GX15-32"
-    let r_in = bore / 2
-    let r_body = outer_d / 2
-    let r_fl = flange_d / 2
-    let b_ch = 1 mm
-    let f1 = flange_at
-    let f2 = flange_at + flange_len
-    let p = flange_len / 5
-    let r_root = r_fl - 1.6 mm
-    let r_fil1 = if flange_at >= 2 mm { 1.5 mm } else { 0 mm }
-    let r_fil2 = if total_len - f2 >= 2 mm { 1.5 mm } else { 0 mm }
-    require r_body > r_in && r_fl >= r_body, "oil flinger radii ordered"
-    body = revolve(outline: [[0 mm, r_in + b_ch], [b_ch, r_in], [total_len - b_ch, r_in], [total_len, r_in + b_ch], [total_len, r_body], [f2, r_body, r_fil2], [f2, r_fl], [f1 + p * 4.5, r_root], [f1 + p * 4, r_fl], [f1 + p * 3.5, r_root], [f1 + p * 3, r_fl], [f1 + p * 2.5, r_root], [f1 + p * 2, r_fl], [f1 + p * 1.5, r_root], [f1 + p, r_fl], [f1 + p * 0.5, r_root], [f1, r_fl], [f1, r_body, r_fil1], [0 mm, r_body]])
-}
-
 pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "GX15-32") {
     about = "Cylindrical spacer or seal sleeve"
     name = item_name
@@ -47,34 +29,6 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
         across = pcd / 2
         around = turn
         count = bolts
-    }
-}
-
-pub part BomSeal(item_name: Text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
-    about = "Rotary shaft lip seal (DIN 3760 Form A) with garter spring"
-    name = item_name
-    material = "NBR"
-    let r_in = bore / 2
-    let r_out = outside / 2
-    let wall = r_out - r_in
-    let case_t = max(min(wall * 0.24, 2.8 mm), min(0.9 mm, wall * 0.28))
-    let back_t = max(min(width * 0.26, 3.0 mm), min(1.0 mm, width * 0.30))
-    let sr = max(min(min(wall, width) * 0.125, 1.5 mm), min(0.45 mm, min(wall, width) * 0.14))
-    let gap_r = max(min(wall * 0.14, 1.8 mm), min(0.55 mm, wall * 0.20))
-    let lip_h = max(min(wall * 0.22, 2.4 mm), min(0.85 mm, wall * 0.26))
-    let r_ci = r_out - case_t
-    let x_tip = width * 0.68
-    let x_sl = x_tip - sr * 1.05
-    let x_sr = x_tip + sr * 1.05
-    let x_oil = min(width * 0.94, x_sr + sr * 0.65)
-    let y_seat = r_in + lip_h
-    let y_oil = y_seat + sr * 0.45
-    let y_h = r_in + gap_r + lip_h * 0.95
-    let sy = y_seat + sr
-    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [x_oil, y_oil], [x_sr, y_seat], [x_sl, y_seat], [back_t, y_h], [back_t, r_ci], [width, r_ci], [width, r_out], [0 mm, r_out]])
-    spring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, sy - sr, sr], [2 * sr, sy - sr, sr], [2 * sr, sy + sr, sr], [0 mm, sy + sr, sr]])
-    join spring on ring {
-        at = x_tip - sr
     }
 }
 
@@ -110,40 +64,6 @@ pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: Positive
     let y = width / 2
     let z = bore / 2 + hub_depth
     pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.02 mm, -0.02 mm], height: [0.2 mm, 0 mm] } }))
-}
-
-pub part BallBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, corner: Length = 1.5 mm) {
-    about = "Deep-groove ball bearing (SKF 6406)"
-    name = item_name
-    code = code_name
-    material = "100Cr6"
-    cad = Cad { carries: "both" }
-    let low = d / 2
-    let high = od / 2
-    let wall = high - low
-    let mid = (low + high) / 2
-    let ball = 0.32 * wall
-    let b = w / 2
-    let ring = 0.3 * wall
-    let half = 0.25 * wall
-    let deep = 0.511 * wall
-    let r_s = min(min(corner, ring * 0.4), b * 0.4)
-    let r_land = min(min(corner * 0.5, ring * 0.25), (b - half) * 0.4)
-    let side = b - ball
-    let cage_x0 = 0.25 * side
-    let cage_len = 0.6 * side
-    let cage_t = 0.06 * wall
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring, r_land], [b + half, low + ring], [b, mid - deep, ball], [b - half, low + ring], [0 mm, low + ring, r_land]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring, r_land], [b - half, high - ring], [b, mid + deep, ball], [b + half, high - ring], [w, high - ring, r_land], [w, high, r_s], [0 mm, high, r_s]])
-    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[b - ball, mid - ball, ball], [b + ball, mid - ball, ball], [b + ball, mid + ball, ball], [b - ball, mid + ball, ball]])
-    cage = revolve(cad: Cad { hatch: false, dims: false }, outline: [[0 mm, mid - cage_t / 2], [cage_len, mid - cage_t / 2], [cage_len, mid + cage_t / 2], [0 mm, mid + cage_t / 2]])
-    join outer on inner
-    join balls on inner {
-        at = b - ball
-    }
-    join cage on inner {
-        at = [cage_x0, w - cage_x0 - cage_len]
-    }
 }
 
 pub part AngularBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, contact: Angle = 25 deg, corner: Length = 1.5 mm) {

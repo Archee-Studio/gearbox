@@ -55,7 +55,7 @@ pub part BevelHelicalReducer() {
         front = [10 mm, insp_cover.width - 10 mm]
         lift = insp_bolt.table.head
     }
-    join breather.lower.collar on insp_cover.body.top {
+    join breather.lower.foot on insp_cover.body.top {
         centred = true
     }
     d_gasket = DrainGasket()
@@ -180,8 +180,8 @@ pub part BevelHelicalReducer() {
     let start3 = g.s3_y_start + apex
     let bore_half = p.boss_face + 2 * p.w
     shaft1 = ShaftIAssembly(cfg: cfg, end: holds.input, face: p.end.face - holds.axis - g.s1_x_start)
-    shaft2 = ShaftIIAssembly(cfg: cfg, seat: holds.seat2, low: p.boss_face + start2, high: p.boss_face - start2 - 253.5 mm)
-    shaft3 = ShaftIIIAssembly(cfg: cfg, seat: holds.seat3, low: p.boss_face + start3, high: p.boss_face - start3 - 264.5 mm)
+    shaft2 = ShaftIIAssembly(cfg: cfg, seat: holds.seat2, low: p.boss_face + start2, high: p.boss_face - start2 - 253.5 mm, depth: p.boss_face - p.inner_half)
+    shaft3 = ShaftIIIAssembly(cfg: cfg, seat: holds.seat3, low: p.boss_face + start3, high: p.boss_face - start3 - 264.5 mm, depth: p.boss_face - p.inner_half)
     join shaft2.shaft.s_brg1 on base.bore_b_back {
         at = bore_half - start2 - g.s2_brg1_l
         around = 180 deg

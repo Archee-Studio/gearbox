@@ -2,9 +2,11 @@ use casing.cap.{SeatCap}
 
 use casing.plan.{Seat}
 
-use common.{AngularBallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilRing}
+use common.{AngularBallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim}
 
 use std.mcad.drives.gear.{gear}
+
+use std.mcad.fittings.{oil_ring}
 
 use std.mcad.shape.{Teeth, cylinder, involute, revolve, tube}
 
@@ -85,15 +87,15 @@ pub part SlowPinion() {
     join slot on body.rim
 }
 
-pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length) {
-    about = "Shaft II sub-assembly along -Y from Y=+78 mm to Y=-293 mm; low and high are the distances from each bearing to the face of its boss"
+pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
+    about = "Shaft II sub-assembly along -Y from Y=+78 mm to Y=-293 mm; low and high are the distances from each bearing to the face of its boss, depth the length of its seat"
     shaft = MidShaftSolid()
     w2 = FastWheelMesh()
     p3 = SlowPinion()
     brg_l = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211")
     brg_r = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211")
-    ring_l = OilRing(item_name: "Oil ring, shaft II", item_code: "OR-II-L", bore: 55 mm, outer_d: 99.2 mm, hub_d: 67 mm, length: 22 mm, disc_off: 12 mm)
-    ring_r = OilRing(item_name: "Oil ring, shaft II", item_code: "OR-II-R", bore: 55 mm, outer_d: 99.2 mm, hub_d: 67 mm, length: 35 mm, disc_off: 8 mm)
+    ring_l = oil_ring(title: "Oil ring, shaft II, wheel side", d: 55 mm, hub: 67 mm, seat: seat.bore, length: 22 mm, wall: depth - low - 21 mm)
+    ring_r = oil_ring(title: "Oil ring, shaft II, pinion side", d: 55 mm, hub: 67 mm, seat: seat.bore, length: 35 mm, wall: depth - high - 21 mm)
     key_w2 = BomKey(item_name: "Key, fast wheel", item_code: "18x11x63", width: 18 mm, height: 11 mm, length: 63 mm)
     key_p3 = BomKey(item_name: "Key, slow pinion", item_code: "18x11x80", width: 18 mm, height: 11 mm, length: 80 mm)
     let shim_t = 1 mm
@@ -111,9 +113,9 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length) {
     join shim_l on shaft.s0 {
         at = face_l - shim_t
     }
-    join bolts_l on cap_l.body {
-        at = 0 mm - bolts_l.head
-        across = seat.pcd / 2
+    join bolts_l in cap_l.body.start {
+        lift = bolts_l.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }
@@ -138,7 +140,8 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length) {
         lift = 7 mm
     }
     join ring_r on shaft.s0 {
-        at = 315 mm
+        at = 350 mm - ring_r.length
+        flip = true
     }
     join brg_r on shaft.s0 {
         at = 350 mm
@@ -150,9 +153,9 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length) {
     join shim_r on shaft.s0 {
         at = face_r
     }
-    join bolts_r on cap_r.body {
-        at = 0 mm - bolts_r.head
-        across = seat.pcd / 2
+    join bolts_r in cap_r.body.start {
+        lift = bolts_r.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }

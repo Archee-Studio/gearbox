@@ -8,60 +8,6 @@ use std.mcad.shape.{cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad, Tolerances}
 
-pub part OilRing(item_name: Text, item_code: Text, bore: PositiveLen, outer_d: PositiveLen, hub_d: PositiveLen, length: PositiveLen, disc_off: Length, disc_t: Length = 6 mm) {
-    about = "Steel oil slinger ring with 3 annular labyrinth teeth"
-    name = item_name
-    code = item_code
-    material = "CT3"
-    let r_in = bore / 2
-    let r_out = outer_d / 2
-    let r_hub = hub_d / 2
-    let td = 1.732 mm
-    let r_root = r_out - td
-    let d1 = max(0 mm, min(disc_off, length - disc_t))
-    let d2 = d1 + disc_t
-    let p = disc_t / 3
-    let ch = 1 mm
-    body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [length - ch, r_in], [length, r_in + ch], [length, r_hub], [d2, r_hub], [d2, r_out], [d1 + p * 2.5, r_root], [d1 + p * 2, r_out], [d1 + p * 1.5, r_root], [d1 + p, r_out], [d1 + p * 0.5, r_root], [d1, r_out], [d1, r_hub], [0 mm, r_hub]])
-}
-
-pub part BallBearingPart(item_name: Text, code_name: Text, corner: Length = 2.0 mm) {
-    about = "Deep groove ball bearing solid with rounded raceways and torus balls"
-    name = item_name
-    code = code_name
-    material = "CT3"
-    cad = Cad { carries: "both" }
-    let low = bearing_bore_d(code_name) / 2
-    let high = bearing_outer_d(code_name) / 2
-    let w = bearing_width(code_name)
-    let wall = high - low
-    let mid = (low + high) / 2
-    let ball = 0.32 * wall
-    let b = w / 2
-    let ring = 0.3 * wall
-    let half = 0.25 * wall
-    let deep = 0.511 * wall
-    let r_s = min(min(corner, ring * 0.4), b * 0.4)
-    let r_land = min(min(corner * 0.5, ring * 0.25), (b - half) * 0.4)
-    let side = b - ball
-    let cage_x0 = 0.25 * side
-    let cage_len = 0.6 * side
-    let cage_t = 0.06 * wall
-    let cage_r0 = mid - cage_t / 2
-    let cage_r1 = mid + cage_t / 2
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring, r_land], [b + half, low + ring], [b, mid - deep, ball], [b - half, low + ring], [0 mm, low + ring, r_land]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring, r_land], [b - half, high - ring], [b, mid + deep, ball], [b + half, high - ring], [w, high - ring, r_land], [w, high, r_s], [0 mm, high, r_s]])
-    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[b - ball, mid - ball, ball], [b + ball, mid - ball, ball], [b + ball, mid + ball, ball], [b - ball, mid + ball, ball]])
-    cage = revolve(cad: Cad { hatch: false, dims: false }, outline: [[0 mm, cage_r0], [cage_len, cage_r0], [cage_len, cage_r1], [0 mm, cage_r1]])
-    join outer on inner
-    join balls on inner {
-        at = b - ball
-    }
-    join cage on inner {
-        at = [cage_x0, w - cage_x0 - cage_len]
-    }
-}
-
 pub part AngularBallBearingPart(item_name: Text, code_name: Text, corner: Length = 2.0 mm, contact: Angle = 26 deg) {
     about = "Single-row angular contact ball bearing 46211 with rounded raceways and torus balls"
     name = item_name
@@ -104,35 +50,6 @@ pub part BomShim(item_name: Text, item_code: Text, bore: PositiveLen, d: Positiv
         across = pcd / 2
         around = turn
         count = bolts
-    }
-}
-
-pub part BomSeal(item_name: Text, item_code: Text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
-    about = "DIN 3760 Form A rotary shaft lip seal with garter spring clearance"
-    name = item_name
-    code = item_code
-    material = "NBR"
-    let r_in = bore / 2
-    let r_out = outside / 2
-    let wall = r_out - r_in
-    let casing_t = max(min(wall * 0.22, 2.5 mm), min(0.9 mm, wall * 0.26))
-    let back_t = max(min(width * 0.24, 2.8 mm), min(1.0 mm, width * 0.28))
-    let spring_r = max(min(min(wall, width) * 0.10, 1.15 mm), min(0.45 mm, min(wall, width) * 0.12))
-    let gap_r = max(min(wall * 0.14, 1.8 mm), min(0.55 mm, wall * 0.20))
-    let lip_h = max(min(wall * 0.20, 2.4 mm), min(0.85 mm, wall * 0.25))
-    let r_case_in = r_out - casing_t
-    let x_tip = width * 0.60
-    let x_seat_l = x_tip - spring_r * 1.55
-    let x_seat_r = x_tip + spring_r * 1.55
-    let x_oil = min(width * 0.92, x_seat_r + spring_r * 0.7)
-    let y_seat = r_in + lip_h
-    let y_oil = y_seat + spring_r * 0.65
-    let y_hinge = r_in + gap_r + lip_h * 1.75
-    let spring_y = y_seat + spring_r * 1.85
-    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [x_oil, y_oil], [x_seat_r, y_seat], [x_seat_l, y_seat], [back_t, y_hinge], [back_t, r_case_in], [width, r_case_in], [width, r_out], [0 mm, r_out]])
-    spring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, spring_y - spring_r, spring_r], [2 * spring_r, spring_y - spring_r, spring_r], [2 * spring_r, spring_y + spring_r, spring_r], [0 mm, spring_y + spring_r, spring_r]])
-    join spring on ring {
-        at = x_tip - spring_r
     }
 }
 

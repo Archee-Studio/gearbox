@@ -2,13 +2,19 @@ use casing.cap.{SeatCap}
 
 use casing.plan.{EndSeat, Seat}
 
-use common.{AngularBearingPart, BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, TaperBearingPart}
+use common.{AngularBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, PlainSleeve, TaperBearingPart}
 
 use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec, KeySpec}
+
+use std.mcad.bearings.rolling.{ball_bearing}
 
 use std.mcad.drives.gear.{gear}
 
 use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.fittings.{oil_ring}
+
+use std.mcad.seals.seal.{lip_seal}
 
 use std.mcad.shape.{block, cylinder, involute, revolve, Teeth, tube}
 
@@ -232,14 +238,14 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     pinion = BevelPinion(bevel: cfg.bevel)
     key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x${cfg.keys.pinion1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.pinion1)
     key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x${cfg.keys.stub1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.stub1)
-    flinger = OilFlinger(item_name: "Oil thrower, shaft I", bore: 28 mm, outer_d: 46 mm, flange_d: 89 mm, total_len: 18 mm, flange_at: 9 mm, flange_len: 8.5 mm)
-    brg_in = BallBearingPart(item_name: "Deep groove ball bearing, shaft I", code_name: "6406", d: 30 mm, od: bore, w: 23 mm)
-    brg_out = BallBearingPart(item_name: "Deep groove ball bearing, shaft I", code_name: "6406", d: 30 mm, od: bore, w: 23 mm)
+    flinger = oil_ring(title: "Oil ring, shaft I", metal: "GX15-32", d: 28 mm, hub: 46 mm, seat: bore, length: 18 mm, wall: 76 mm - cart_start)
+    brg_in = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
+    brg_out = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
     cart = ShaftICartridge(od: end.bore, bore: bore, side: end.side, length: face + shim_t + plate - cart_start, thick: plate, bolt_off: end.cap_bolt)
     shim_cart = SquareShim(side: end.side, bore: end.bore, thick: shim_t, bolt_off: end.cap_bolt)
     shim_cap = SquareShim(side: end.side, bore: bore, thick: shim_t, bolt_off: end.cap_bolt)
     cap = ShaftIOpenCap(side: end.side, bore: bore, spigot: spigot, thick: 11 mm, bolt_off: end.cap_bolt)
-    lip = BomSeal(item_name: "Lip seal, shaft I", bore: 28 mm, outside: 40 mm, width: 7 mm)
+    lip = lip_seal(title: "Lip seal, shaft I", d: 28 mm, outside: 40 mm, width: 7 mm)
     bolts = BomBolt(item_name: "Cartridge bolt M10", size: .M10, length: 40 mm)
     join pinion on shaft.s_pinion {
         at = -1.37 mm
@@ -249,7 +255,8 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
         lift = 3 mm
     }
     join flinger on shaft.s_pinion {
-        at = 58 mm
+        at = 76 mm - flinger.length
+        flip = true
     }
     join brg_in on shaft.s_pinion {
         at = 76 mm
@@ -313,8 +320,8 @@ pub part ShaftIISolid() {
     }
 }
 
-pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length) {
-    about = "Intermediate shaft; low and high are the distances from each bearing to the face of its boss"
+pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length, depth: Length) {
+    about = "Intermediate shaft; low and high are the distances from each bearing to the face of its boss, depth the length of its seat"
     shaft = ShaftIISolid()
     wheel = BevelWheel(bevel: cfg.bevel)
     pinion = HelicalPinion(helical: cfg.helical)
@@ -322,8 +329,8 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
     key_hel = BomKey(item_name: "Key, helical pinion", item_code: "14x9x${cfg.keys.helical2 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.helical2)
     brg1 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: seat.bore, t: 19 mm, b: 19 mm, c: 14.5 mm)
     brg2 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: seat.bore, t: 19 mm, b: 19 mm, c: 14.5 mm)
-    flinger1 = OilFlinger(item_name: "Oil thrower, shaft II lower", bore: 45 mm, outer_d: 57 mm, flange_d: seat.bore - 0.5 mm, total_len: 33 mm, flange_at: 8 mm, flange_len: 8 mm)
-    flinger2 = OilFlinger(item_name: "Oil thrower, shaft II upper", bore: 43 mm, outer_d: 55 mm, flange_d: seat.bore - 0.5 mm, total_len: 26 mm, flange_at: 10 mm, flange_len: 8 mm)
+    flinger1 = oil_ring(title: "Oil ring, shaft II lower", metal: "GX15-32", d: 45 mm, hub: 57 mm, seat: seat.bore, length: 35 mm, wall: depth - low - 19 mm)
+    flinger2 = oil_ring(title: "Oil ring, shaft II upper", metal: "GX15-32", d: 43 mm, hub: 55 mm, seat: seat.bore, length: 27 mm, wall: depth - high - 19 mm)
     let shim_t = 1.5 mm
     cover1 = SeatCap(item_name: "Closed cover, shaft II", seat: seat, metal: "GX15-32", spigot: low + shim_t)
     cover2 = SeatCap(item_name: "Closed cover, shaft II, rear", seat: seat, metal: "GX15-32", spigot: high + shim_t)
@@ -336,7 +343,7 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
         flip = true
     }
     join flinger1 on shaft.s_brg1 {
-        at = 20 mm
+        at = 19 mm
     }
     join wheel on shaft.s_brg1 {
         at = 54.0 mm
@@ -353,7 +360,8 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
         lift = 3.5 mm
     }
     join flinger2 on shaft.s_brg1 {
-        at = 207.5 mm
+        at = 234.5 mm - flinger2.length
+        flip = true
     }
     join brg2 on shaft.s_brg1 {
         at = 234.5 mm
@@ -371,15 +379,15 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
     join shim2 on shaft.s_brg1 {
         at = 253.5 mm + high
     }
-    join bolts1 on cover1.body {
-        at = -bolts1.head
-        across = seat.pcd / 2
+    join bolts1 in cover1.body.start {
+        lift = bolts1.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }
-    join bolts2 on cover2.body {
-        at = -bolts2.head
-        across = seat.pcd / 2
+    join bolts2 in cover2.body.start {
+        lift = bolts2.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }
@@ -415,18 +423,18 @@ pub part ShaftIIISolid() {
     }
 }
 
-pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length) {
-    about = "Output shaft; low and high are the distances from each bearing to the face of its boss"
+pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length, depth: Length) {
+    about = "Output shaft; low and high are the distances from each bearing to the face of its boss, depth the length of its seat"
     shaft = ShaftIIISolid()
     wheel = HelicalWheel(helical: cfg.helical)
     key_hel = BomKey(item_name: "Key, helical wheel", item_code: "22x14x${cfg.keys.helical3 / (1 mm)}", width: 22 mm, height: 14 mm, length: cfg.keys.helical3)
     key_stub = BomKey(item_name: "Key, output coupling", item_code: "14x9x${cfg.keys.stub3 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.stub3)
     brg1 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: seat.bore, w: 22 mm)
     brg2 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: seat.bore, w: 22 mm)
-    flinger1 = OilFlinger(item_name: "Oil thrower, shaft III lower", bore: 64 mm, outer_d: 88 mm, flange_d: seat.bore - 1 mm, total_len: 33 mm, flange_at: 8 mm, flange_len: 9 mm)
-    flinger2 = OilFlinger(item_name: "Oil thrower, shaft III upper", bore: 62 mm, outer_d: 88 mm, flange_d: seat.bore - 1 mm, total_len: 33 mm, flange_at: 16 mm, flange_len: 9 mm)
+    flinger1 = oil_ring(title: "Oil ring, shaft III lower", metal: "GX15-32", d: 64 mm, hub: 88 mm, seat: seat.bore, length: 35 mm, wall: depth - low - 22 mm)
+    flinger2 = oil_ring(title: "Oil ring, shaft III upper", metal: "GX15-32", d: 62 mm, hub: 88 mm, seat: seat.bore, length: 34 mm, wall: depth - high - 22 mm)
     sleeve = PlainSleeve(item_name: "Spacer bushing, shaft III", bore: 50 mm, d: 60 mm, length: 33.5 mm)
-    lip = BomSeal(item_name: "Lip seal, shaft III", bore: 60 mm, outside: 78 mm, width: 7.6 mm)
+    lip = lip_seal(title: "Lip seal, shaft III", d: 60 mm, outside: 78 mm, width: 7.6 mm)
     let shim_t = 1.5 mm
     cover1 = SeatCap(item_name: "Closed cover, shaft III", seat: seat, metal: "GX15-32", spigot: low + shim_t)
     cover2 = SeatCap(item_name: "Open cover, shaft III", seat: seat, metal: "GX15-32", spigot: high + shim_t, shaft_d: 60 mm, seal_d: 78 mm, seal_w: 7.6 mm)
@@ -439,7 +447,7 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
         flip = true
     }
     join flinger1 on shaft.s_brg1 {
-        at = 23 mm
+        at = 22 mm
     }
     join wheel on shaft.s_brg1 {
         at = 145.0 mm
@@ -449,7 +457,8 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
         lift = 5 mm
     }
     join flinger2 on shaft.s_brg1 {
-        at = 208.5 mm
+        at = 242.5 mm - flinger2.length
+        flip = true
     }
     join brg2 on shaft.s_brg1 {
         at = 242.5 mm
@@ -473,15 +482,15 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
     join shim2 on shaft.s_brg1 {
         at = 264.5 mm + high
     }
-    join bolts1 on cover1.body {
-        at = -bolts1.head
-        across = seat.pcd / 2
+    join bolts1 in cover1.body.start {
+        lift = bolts1.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }
-    join bolts2 on cover2.body {
-        at = -bolts2.head
-        across = seat.pcd / 2
+    join bolts2 in cover2.body.start {
+        lift = bolts2.head
+        r = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
     }

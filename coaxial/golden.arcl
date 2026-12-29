@@ -58,7 +58,7 @@ pub part CoaxialReducer() {
         front = [10 mm, insp_cover.width - 10 mm]
         lift = insp_bolt.table.head
     }
-    join breather.lower.collar on insp_cover.body.top {
+    join breather.lower.foot on insp_cover.body.top {
         centred = true
     }
     d_gasket = DrainGasket()
@@ -155,9 +155,10 @@ pub part CoaxialReducer() {
         lift = 1 mm
     }
     let start = p.boss_face + 2 * p.w
-    shaft_i = ShaftIAssembly(seat: holds.seat1, low: p.boss_face - 73 mm + mid_y)
-    shaft_ii = ShaftIIAssembly(seat: holds.seat2, low: p.boss_face - 78 mm + mid_y, high: p.boss_face - 293 mm - mid_y)
-    shaft_iii = ShaftIIIAssembly(seat: holds.seat3, high: p.boss_face - 300 mm - mid_y)
+    let depth = p.boss_face - p.inner_half
+    shaft_i = ShaftIAssembly(seat: holds.seat1, low: p.boss_face - 73 mm + mid_y, depth: depth, middle: 55 mm + duty.middle_y_l + 5.6 mm)
+    shaft_ii = ShaftIIAssembly(seat: holds.seat2, low: p.boss_face - 78 mm + mid_y, high: p.boss_face - 293 mm - mid_y, depth: depth)
+    shaft_iii = ShaftIIIAssembly(seat: holds.seat3, high: p.boss_face - 300 mm - mid_y, depth: depth, middle: -duty.middle_y_r - 120 mm)
     mid_support = MiddleSupportAssembly(seat: holds.middle)
     join shaft_i.shaft.s0 on base.bore_b_back {
         at = start - 205 mm + mid_y

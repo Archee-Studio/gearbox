@@ -1,32 +1,14 @@
-use specs.{bearing_bore_d, bearing_outer_d, bearing_width}
-
 use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
 
 use std.mcad.fasteners.nut.{NutSize, nut}
 
 use std.mcad.fasteners.washer.{WasherSize, spring_washer}
 
-use std.mcad.shape.{cylinder, extrude, revolve, tube}
+use std.mcad.shape.{cylinder, extrude, tube}
 
 use std.paper.sheet.{Cad, Tolerances}
 
 pub type PositiveLen = Length require self > 0 mm
-
-pub part OilRing(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, hub_d: PositiveLen, length: PositiveLen, disc_off: Length, disc_t: Length = 6 mm) {
-    about = "Steel oil slinger ring with three sharp teeth that run close to the seat bore"
-    name = item_name
-    material = "CT3"
-    let r_in = bore / 2
-    let r_out = outer_d / 2
-    let r_hub = hub_d / 2
-    let r_root = r_out - 1.732 mm
-    let d1 = disc_off
-    let d2 = d1 + disc_t
-    let p = disc_t / 3
-    let ch = 1 mm
-    require d2 < length && r_root > r_hub, "the toothed disc stands on the hub"
-    body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [length - ch, r_in], [length, r_in + ch], [length, r_hub], [d2, r_hub], [d2, r_out], [d1 + p * 2.5, r_root], [d1 + p * 2, r_out], [d1 + p * 1.5, r_root], [d1 + p, r_out], [d1 + p * 0.5, r_root], [d1, r_out], [d1, r_hub], [0 mm, r_hub]])
-}
 
 pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "CT3") {
     about = "Cylindrical spacer sleeve"
@@ -52,35 +34,6 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
     }
 }
 
-pub part BomSeal(item_name: Text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
-    about = "Rotary shaft lip seal (DIN 3760 Form A) with garter spring"
-    name = item_name
-    material = "NBR"
-    density = 1200 kg/m^3
-    let r_in = bore / 2
-    let r_out = outside / 2
-    let wall = r_out - r_in
-    let case_t = max(min(wall * 0.24, 2.8 mm), min(0.9 mm, wall * 0.28))
-    let back_t = max(min(width * 0.26, 3.0 mm), min(1.0 mm, width * 0.30))
-    let sr = max(min(min(wall, width) * 0.125, 1.5 mm), min(0.45 mm, min(wall, width) * 0.14))
-    let gap_r = max(min(wall * 0.14, 1.8 mm), min(0.55 mm, wall * 0.20))
-    let lip_h = max(min(wall * 0.22, 2.4 mm), min(0.85 mm, wall * 0.26))
-    let r_ci = r_out - case_t
-    let x_tip = width * 0.68
-    let x_sl = x_tip - sr * 1.05
-    let x_sr = x_tip + sr * 1.05
-    let x_oil = min(width * 0.94, x_sr + sr * 0.65)
-    let y_seat = r_in + lip_h
-    let y_oil = y_seat + sr * 0.45
-    let y_h = r_in + gap_r + lip_h * 0.95
-    let sy = y_seat + sr
-    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [x_oil, y_oil], [x_sr, y_seat], [x_sl, y_seat], [back_t, y_h], [back_t, r_ci], [width, r_ci], [width, r_out], [0 mm, r_out]])
-    spring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, sy - sr, sr], [2 * sr, sy - sr, sr], [2 * sr, sy + sr, sr], [0 mm, sy + sr, sr]])
-    join spring on ring {
-        at = x_tip - sr
-    }
-}
-
 pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45") {
     about = "Parallel round-end key"
     name = item_name
@@ -103,63 +56,6 @@ pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: Positive
     let y = width / 2
     let z = bore / 2 + hub_depth
     pocket = cut(extrude(outline: [[-y, 0 mm], [y, 0 mm], [y, z], [-y, z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.021 mm, -0.021 mm], height: [0.2 mm, 0 mm] } }))
-}
-
-pub part BallBearingPart(item_name: Text, code_name: Text) {
-    about = "Single-row deep-groove ball bearing"
-    name = item_name
-    code = code_name
-    material = "100Cr6"
-    cad = Cad { carries: "both" }
-    let low = bearing_bore_d(code_name) / 2
-    let high = bearing_outer_d(code_name) / 2
-    let w = bearing_width(code_name)
-    let wall = high - low
-    let mid = (low + high) / 2
-    let ball = 0.32 * wall
-    let b = w / 2
-    let ring = 0.3 * wall
-    let half = 0.25 * wall
-    let deep = 0.511 * wall
-    let r_s = min(min(1.2 mm, ring * 0.4), b * 0.4)
-    let r_land = min(min(0.6 mm, ring * 0.25), (b - half) * 0.4)
-    let side = b - ball
-    let cage_x0 = 0.25 * side
-    let cage_len = 0.6 * side
-    let cage_t = 0.06 * wall
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring, r_land], [b + half, low + ring], [b, mid - deep, ball], [b - half, low + ring], [0 mm, low + ring, r_land]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring, r_land], [b - half, high - ring], [b, mid + deep, ball], [b + half, high - ring], [w, high - ring, r_land], [w, high, r_s], [0 mm, high, r_s]])
-    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[b - ball, mid - ball, ball], [b + ball, mid - ball, ball], [b + ball, mid + ball, ball], [b - ball, mid + ball, ball]])
-    cage = revolve(cad: Cad { hatch: false, dims: false }, outline: [[0 mm, mid - cage_t / 2], [cage_len, mid - cage_t / 2], [cage_len, mid + cage_t / 2], [0 mm, mid + cage_t / 2]])
-    join outer on inner
-    join balls on inner {
-        at = b - ball
-    }
-    join cage on inner {
-        at = [cage_x0, w - cage_x0 - cage_len]
-    }
-}
-
-pub part CylRollerBearingPart(item_name: Text, code_name: Text) {
-    about = "Single-row cylindrical roller bearing (floating outer ring)"
-    name = item_name
-    code = code_name
-    material = "100Cr6"
-    cad = Cad { carries: "radial" }
-    let r_in = bearing_bore_d(code_name) / 2
-    let r_out = bearing_outer_d(code_name) / 2
-    let w = bearing_width(code_name)
-    let wall = r_out - r_in
-    let ring = 0.28 * wall
-    let r_s = min(1.2 mm, ring * 0.35)
-    let r_c = min(0.4 mm, w * 0.04)
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, r_in, r_s], [w, r_in, r_s], [w, r_in + ring, r_c], [0 mm, r_in + ring, r_c]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, r_out - ring, r_c], [w, r_out - ring, r_c], [w, r_out, r_s], [0 mm, r_out, r_s]])
-    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "cylinder" }, outline: [[0.2 * w, r_in + ring, r_c], [0.8 * w, r_in + ring, r_c], [0.8 * w, r_out - ring, r_c], [0.2 * w, r_out - ring, r_c]])
-    join outer on inner
-    join rollers on inner {
-        at = 0.2 * w
-    }
 }
 
 pub part CirclipPart(item_name: Text, d: PositiveLen, od: PositiveLen, thick: PositiveLen = 1.75 mm) {

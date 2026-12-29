@@ -50,43 +50,69 @@ pub part WindowCover(lid: CasingLid, metal: Text) {
     }
 }
 
-pub part BreatherBody() {
-    about = "Threaded M27 breather stem with an open bore"
+pub part BreatherBody(turn: Angle) {
+    about = "Breather stem: M27 below its hexagon foot, a neck above it for the cap, and an open bore; turn is the turn of the foot about its axis"
     name = "Breather body"
     material = "CT3"
     stem = cylinder(d: 27 mm, length: 14.5 mm, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } })
-    collar = cylinder(d: 36 mm, length: 6 mm, end_chamfer: 0.5 mm)
-    neck = cylinder(d: 24 mm, length: 13 mm, end_chamfer: 0.4 mm)
-    bore = cut(cylinder(d: 15 mm, length: 33.5 mm))
-    join stem, collar, neck
+    foot = extrude(outline: hex(32 mm), length: 6 mm, cad: Cad { hex: 32 mm })
+    groove = cylinder(d: 21 mm, length: 2.5 mm)
+    neck = cylinder(d: 24 mm, length: 8.5 mm, end_chamfer: 0.5 mm, cad: Cad { thread: Thread { size: "M24", pitch: 1.5 mm } })
+    bore = cut(cylinder(d: 15 mm, length: 31.5 mm))
+    join foot on stem.end {
+        centred = true
+        angle = turn
+    }
+    join groove on foot.end {
+        centred = true
+    }
+    join neck on groove.end {
+        centred = true
+    }
     join bore in stem.start {
         centred = true
     }
 }
 
+pub part BreatherFilter() {
+    about = "Wire gauze between the stem and the cap that keeps dust out"
+    name = "Breather filter"
+    material = "Brass gauze"
+    body = tube(d: 23.8 mm, bore: 1 mm, length: 1 mm)
+}
+
 pub part BreatherCap() {
-    about = "Knurled breather cap with four vent holes under its rim"
+    about = "Knurled breather cap: six vent holes under its rim lead into the room above the filter"
     name = "Breather cap"
     material = "CT3"
     head = cylinder(d: 36 mm, length: 6 mm, end_chamfer: 0.8 mm, cad: Cad { knurl: "diamond" })
-    skirt = tube(d: 32 mm, bore: 24.1 mm, length: 15.5 mm)
+    skirt = cylinder(d: 32 mm, length: 15.5 mm)
+    room = cut(cylinder(d: 18 mm, length: 17.5 mm))
+    mouth = cut(cylinder(d: 24 mm, length: 9.5 mm))
     vents = cut(cylinder(d: 3 mm, length: 34 mm))
     join skirt on head.start {
         centred = true
     }
+    join room, mouth in skirt.end {
+        centred = true
+    }
     join vents in skirt.side {
-        at = 2 mm
-        around = [45, 135] deg
+        at = 2.5 mm
+        around = [30, 90, 150] deg
     }
 }
 
-pub part BreatherPlug() {
-    about = "Breather: threaded body and vented cap"
+pub part BreatherPlug(turn: Angle = 30 deg) {
+    about = "Breather: stem, filter and vented cap"
     name = "Breather"
     material = "CT3"
-    lower = BreatherBody()
+    lower = BreatherBody(turn: turn)
+    filter = BreatherFilter()
     cap = BreatherCap()
-    join cap.head on lower.collar.end {
+    join filter on lower.neck.end {
+        centred = true
+    }
+    join cap.head on lower.foot.end {
         centred = true
         lift = 18 mm
     }
@@ -101,7 +127,11 @@ pub part DrainPlug(right: Bool = false) {
     body = cylinder(d: 20 mm, length: 22 mm, view: side, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } })
     flange = cylinder(d: 30 mm, length: 4 mm, view: side)
     head = extrude(view: side, length: 10 mm, outline: hex(21 mm), cad: Cad { hex: 21 mm })
-    join body, flange, head
+    join body, flange
+    join head on flange.end {
+        centred = true
+        angle = 30 deg
+    }
 }
 
 pub part DrainGasket(right: Bool = false) {
@@ -128,6 +158,10 @@ pub part Dipstick(p: CasingPlan) {
     seal_washer = tube(d: 18 mm, bore: 12 mm, length: 1.2 mm, view: "top")
     collar = revolve(view: "top", outline: [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8.5 mm], [10 mm, 6 mm, 3 mm], [5 mm, 6 mm, 3 mm], [3 mm, 8 mm], [0 mm, 8 mm]])
     knob = cylinder(d: 20 mm, length: 7 mm, view: "top", start_chamfer: 0.5 mm, end_chamfer: 1 mm, cad: Cad { knurl: "diamond" })
+    nib = cylinder(d: 8 mm, length: 2.5 mm, view: "top", end_round: 2 mm)
+    join nib on knob.end {
+        centred = true
+    }
     join stem_gauge on stem_tip.end {
         centred = true
     }
