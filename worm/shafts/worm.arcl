@@ -87,7 +87,7 @@ pub part WormOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, s
     let tip = flange_len + spigot
     require spigot >= 10 mm, "input cover spigot reach must be at least 10 mm"
     require r_seal < shy && room < shy, "input seal outer diameter must clear the cover bore"
-    body = revolve(outline: [[2 mm, r_seal], [seal_w, r_seal], [seal_w, r_shaft], [floor, r_shaft], [floor, room - 0.6 mm, 3 mm], [tip, room + 0.9 mm], [tip, shy], [tip - relief, shy, 1.9 mm], [tip - relief, r_bore - 0.02 mm], [flange_len + relief, r_bore - 0.02 mm], [flange_len + relief, shy, 1.9 mm], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 5 mm], [0 mm, r_bore + 8 mm], [2 mm, r_bore + 8 mm]])
+    body = revolve(outline: [[2 mm, r_seal], [seal_w, r_seal], [seal_w, r_shaft], [floor, r_shaft], [floor, room - 0.6 mm, 3 mm], [tip, room + 0.9 mm], [tip, shy], [tip - relief, shy, 1.9 mm], [tip - relief, r_bore - 0.02 mm], [flange_len + relief, r_bore - 0.02 mm], [flange_len + relief, shy, 1.9 mm], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 5 mm], [0 mm, r_bore + 10 mm], [2 mm, r_bore + 10 mm]])
     land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
     join land on body {
