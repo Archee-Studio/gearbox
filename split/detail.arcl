@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.shape.{cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad, Detail, Dim, Mark, Row, Style, Table, Title, Tolerances}
@@ -30,10 +28,10 @@ pub part OutputSpurWheel() {
     let fil = 3 mm
     let draft = 4 deg
     let dr = web_recess * tan(draft)
-    invariant web_t == 30 mm, "web thickness is 30 mm"
-    invariant root_d - 2 * r_rim >= 5 * module, "rim clears tooth roots"
-    invariant hole_pcd - hole_d > 2 * r_hub + 12 mm, "lightening holes clear hub"
-    invariant 2 * r_rim > hole_pcd + hole_d + 12 mm, "lightening holes clear rim"
+    require web_t == 30 mm, "web thickness is 30 mm"
+    require root_d - 2 * r_rim >= 5 * module, "rim clears tooth roots"
+    require hole_pcd - hole_d > 2 * r_hub + 12 mm, "lightening holes clear hub"
+    require 2 * r_rim > hole_pcd + hole_d + 12 mm, "lightening holes clear rim"
     blank = revolve(outline: [[0 mm, 0 mm], [rim_w, 0 mm], [rim_w, r_hub - dr, ch], [rim_w - web_recess, r_hub, fil], [rim_w - web_recess, r_rim - dr, fil], [rim_w, r_rim], [rim_w, r_root], [0 mm, r_root], [0 mm, r_rim], [web_recess, r_rim - dr, fil], [web_recess, r_hub, fil], [0 mm, r_hub - dr, ch]], cad: Cad { dims: ["outline", "bore", "chamfer", "fillet"] })
     crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { hatch: false, tolerances: Tolerances { d: [0 mm, -0.072 mm] }, dims: ["d", "length", "chamfer"] })
     light_holes = cut(cylinder(d: hole_d, length: web_t, start_fillet: fil, end_fillet: fil, cad: Cad { dims: ["d"] }))

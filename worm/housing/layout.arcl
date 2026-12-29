@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.bearings.{bearing_outer_d}
 
 use calc.drive.{ToothPair, WormPair}
@@ -124,13 +122,13 @@ pub part HousingLayout(worm_pair: WormPair, tooth_pair: ToothPair, worm_line: Wo
     out_join_at = output_line.centre + out_off
     let w_x = if housing.worm_join_x > 0 mm { housing.worm_join_x } else { boss2_x }
     worm_join_at = w_x - worm_line.worm_centre
-    invariant wall >= 8 mm, "cast iron housing wall must be at least 8 mm"
-    invariant body_width == inner_width + 2 * wall, "housing width must match inner width plus two walls"
-    invariant (boss2_od - boss2_bore) / 2 >= 30 mm, "middle bearing boss wall must be at least 30 mm"
-    invariant (boss3_od - boss3_bore) / 2 >= 24.999 mm, "output bearing boss wall must be at least 25 mm"
-    invariant sump_depth - gear_r >= 8 mm && gear_room - gear_r >= 8 mm, "output gear must clear housing by at least 8 mm"
-    invariant sump_depth - wheel_r >= 8 mm && wheel_room - wheel_r >= 8 mm, "worm wheel must clear housing by at least 8 mm"
-    invariant tooth_pair.centre > (boss2_od + boss3_od) / 2, "bearing bosses must not overlap"
-    invariant z_top > worm_z + worm_pair.worm_tip_d / 2 + 3 * wall, "lid must clear worm top"
-    invariant oil_low < oil_high && oil_low > z_foot_top && oil_high < 0 mm, "oil bath band must stay inside sump"
+    require wall >= 8 mm, "cast iron housing wall must be at least 8 mm"
+    require body_width == inner_width + 2 * wall, "housing width must match inner width plus two walls"
+    require (boss2_od - boss2_bore) / 2 >= 30 mm, "middle bearing boss wall must be at least 30 mm"
+    require (boss3_od - boss3_bore) / 2 >= 24.999 mm, "output bearing boss wall must be at least 25 mm"
+    require sump_depth - gear_r >= 8 mm && gear_room - gear_r >= 8 mm, "output gear must clear housing by at least 8 mm"
+    require sump_depth - wheel_r >= 8 mm && wheel_room - wheel_r >= 8 mm, "worm wheel must clear housing by at least 8 mm"
+    require tooth_pair.centre > (boss2_od + boss3_od) / 2, "bearing bosses must not overlap"
+    require z_top > worm_z + worm_pair.worm_tip_d / 2 + 3 * wall, "lid must clear worm top"
+    require oil_low < oil_high && oil_low > z_foot_top && oil_high < 0 mm, "oil bath band must stay inside sump"
 }

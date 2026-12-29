@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.fasteners.hole.{hole}
 
 use std.mcad.shape.{block, cylinder, extrude, hex, revolve, tube}
@@ -12,7 +10,7 @@ pub part InspectionGasket(opening_w: Length = 100 mm, opening_h: Length = 120 mm
     material = "NBR"
     let total_len = opening_w + 2 * margin_x
     let total_h = opening_h + 2 * margin_y
-    invariant opening_w > 0 mm && opening_h > 0 mm && thick > 0 mm, "inspection gasket positive"
+    require opening_w > 0 mm && opening_h > 0 mm && thick > 0 mm, "inspection gasket positive"
     body = block(length: total_len, width: thick, height: total_h, round: corner_r, corners: ["left top", "left bottom", "right top", "right bottom"])
     opening = cut(block(length: opening_w, width: 2 * thick + 1 mm, height: opening_h))
     holes = hole(d: bolt_hole_d, depth: 2 * thick)
@@ -31,7 +29,7 @@ pub part InspectionCover(opening_w: Length = 100 mm, opening_h: Length = 120 mm,
     material = "S235"
     let total_len = opening_w + 2 * margin_x
     let total_h = opening_h + 2 * margin_y
-    invariant opening_w > 0 mm && opening_h > 0 mm && thick > 0 mm, "inspection cover positive"
+    require opening_w > 0 mm && opening_h > 0 mm && thick > 0 mm, "inspection cover positive"
     body = block(length: total_len, width: thick, height: total_h, round: corner_r, corners: ["left top", "left bottom", "right top", "right bottom"])
     holes = hole(d: bolt_hole_d, depth: thick + 2.3 mm)
     join holes in body.back {
@@ -44,7 +42,7 @@ pub part BreatherGasket(thread_d: Length = 27 mm, od: Length = 38.3 mm, thick: L
     about = "NBR sealing gasket under breather plug"
     name = "Breather gasket"
     material = "NBR"
-    invariant (od - thread_d) / 2 >= 2 mm, "breather gasket ring thickness"
+    require (od - thread_d) / 2 >= 2 mm, "breather gasket ring thickness"
     body = tube(d: od, bore: thread_d, length: thick)
 }
 
@@ -68,7 +66,7 @@ pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_
     about = "Knurled breather vent cap"
     name = "Breather cap"
     material = "S235"
-    invariant (skirt_d - skirt_bore) / 2 >= 2 mm, "breather skirt ring thickness"
+    require (skirt_d - skirt_bore) / 2 >= 2 mm, "breather skirt ring thickness"
     head = cylinder(d: collar_d, length: head_len, end_chamfer: 0.8 mm, cad: Cad { knurl: "diamond" })
     skirt = tube(d: skirt_d, bore: skirt_bore, length: skirt_len)
     baffle = cylinder(d: 10 mm, length: 1.5 mm, end_chamfer: 0.5 mm)
@@ -117,7 +115,7 @@ pub part DrainGasket(thread_d: Length = 20 mm, od: Length = 30 mm, thick: Length
     about = "NBR drain plug gasket"
     name = "Drain plug gasket"
     material = "NBR"
-    invariant (od - thread_d) / 2 >= 2 mm, "drain gasket ring thickness"
+    require (od - thread_d) / 2 >= 2 mm, "drain gasket ring thickness"
     body = tube(d: od, bore: thread_d, length: thick, view: "right")
 }
 
@@ -126,7 +124,7 @@ pub part Dipstick(thread_d: Length = 12 mm, pitch: Length = 1.5 mm, stem_d: Leng
     name = "Dipstick"
     material = "S235"
     cad = Cad { whole: true }
-    invariant (washer_d - thread_d) / 2 >= 2 mm, "dipstick washer ring thickness"
+    require (washer_d - thread_d) / 2 >= 2 mm, "dipstick washer ring thickness"
     stem_tip = cylinder(d: stem_d, length: tip_len, view: "top", start_chamfer: 0.25 * stem_d)
     stem_gauge = cylinder(d: stem_d, length: gauge_len, view: "top", cad: Cad { knurl: "diamond" })
     stem_top = cylinder(d: stem_d, length: top_len, view: "top")

@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.drive.{Drive, ToothPair, WormPair}
 
 use calc.duty.{Duty}
@@ -26,9 +24,9 @@ pub part VBeltCheck(power: Power, speed: AngularVelocity, small_d: Length, large
     needed = power / (one_belt * 0.78)
     shaft_load = 1.815 * pull
     ok = velocity <= 30 m/s && wrap >= 120 deg && needed <= belt_count
-    invariant !enforce || velocity <= 30 m/s, "V-belt speed exceeds profile limit"
-    invariant !enforce || wrap >= 120 deg, "V-belt wrap angle is below 120 deg"
-    invariant !enforce || needed <= belt_count, "V-belt capacity is too low for motor power"
+    require !enforce || velocity <= 30 m/s, "V-belt speed exceeds profile limit"
+    require !enforce || wrap >= 120 deg, "V-belt wrap angle is below 120 deg"
+    require !enforce || needed <= belt_count, "V-belt capacity is too low for motor power"
 }
 
 pub part WormStrength(pair: WormPair, torque: Torque, input_speed: AngularVelocity, hours: Time, peak: Ratio, enforce: Bool = true) {
@@ -55,11 +53,11 @@ pub part WormStrength(pair: WormPair, torque: Torque, input_speed: AngularVeloci
     root_peak = root * peak
     root_peak_limit = 160 MPa
     ok = sliding <= 15 m/s && contact <= contact_limit && root <= root_limit && contact_peak <= contact_peak_limit && root_peak <= root_peak_limit
-    invariant !enforce || sliding <= 15 m/s, "worm sliding velocity exceeds CuSn10P limit"
-    invariant !enforce || contact <= contact_limit, "worm wheel flank pitting stress exceeds limit"
-    invariant !enforce || root <= root_limit, "worm wheel tooth-root stress exceeds limit"
-    invariant !enforce || contact_peak <= contact_peak_limit, "worm wheel peak contact stress exceeds limit"
-    invariant !enforce || root_peak <= root_peak_limit, "worm wheel peak root stress exceeds limit"
+    require !enforce || sliding <= 15 m/s, "worm sliding velocity exceeds CuSn10P limit"
+    require !enforce || contact <= contact_limit, "worm wheel flank pitting stress exceeds limit"
+    require !enforce || root <= root_limit, "worm wheel tooth-root stress exceeds limit"
+    require !enforce || contact_peak <= contact_peak_limit, "worm wheel peak contact stress exceeds limit"
+    require !enforce || root_peak <= root_peak_limit, "worm wheel peak root stress exceeds limit"
 }
 
 pub part OilHeat(loss: Power, area: Area, room: Ratio, limit: Ratio, cooling: Ratio = 16.25, enforce: Bool = true) {
@@ -67,7 +65,7 @@ pub part OilHeat(loss: Power, area: Area, room: Ratio, limit: Ratio, cooling: Ra
     oil = room + (loss / (1 W)) / (cooling * (area / (1 m^2)))
     least_area = (loss / (1 W)) / (cooling * (limit - room)) * 1 m^2
     ok = oil <= limit
-    invariant !enforce || oil <= limit, "steady-state oil temperature exceeds housing limit"
+    require !enforce || oil <= limit, "steady-state oil temperature exceeds housing limit"
 }
 
 pub fn gear_contact_limit(steel: Text, hardness: Ratio) -> Stress {
@@ -106,8 +104,8 @@ pub part HelicalGearStrength(pair: ToothPair, torque: Torque, shock: Ratio, stee
     root = ft * shock * 3.8731 * 0.772 / (b * m * 1.4545)
     root_limit = gear_root_limit(steel, hardness)
     ok = contact <= contact_limit && root <= root_limit
-    invariant !enforce || contact <= contact_limit, "helical gear contact stress causes pitting"
-    invariant !enforce || root <= root_limit, "helical gear root stress breaks teeth"
+    require !enforce || contact <= contact_limit, "helical gear contact stress causes pitting"
+    require !enforce || root <= root_limit, "helical gear root stress breaks teeth"
 }
 
 pub part CouplingCheck(torque: Torque, machine_factor: Ratio = 1.56, rated: Torque = 10000 Nm, outside: Length = 270 mm, enforce: Bool = true) {
@@ -115,7 +113,7 @@ pub part CouplingCheck(torque: Torque, machine_factor: Ratio = 1.56, rated: Torq
     needed = torque * machine_factor
     side = 0.3 * 2 * torque * (1 rad) / (0.75 * outside)
     ok = needed <= rated
-    invariant !enforce || needed <= rated, "output coupling is overloaded"
+    require !enforce || needed <= rated, "output coupling is overloaded"
 }
 
 pub fn step_notch_bend(d: Length, wide: Length, radius: Length, tensile: Stress) -> Ratio {
@@ -145,7 +143,7 @@ pub part ShaftFatigue(place: Text, d: Length, moment: Torque, torque: Torque, te
     let s_t = (0.58 * 0.62 * tensile) / max(mean, 0.001 MPa)
     factor = (s_b * s_t) / sqrt(s_b ^ 2 + s_t ^ 2)
     ok = factor >= safety
-    invariant !enforce || factor >= safety, "shaft section fatigue factor is below 1.5"
+    require !enforce || factor >= safety, "shaft section fatigue factor is below 1.5"
 }
 
 pub part ReducerStrength(duty: Duty, drive: Drive, worm_pair: WormPair, tooth_pair: ToothPair, worm_line: WormLine, middle_line: MiddleLine, output_line: OutputLine, worm_loads: WormLoads, middle_loads: MiddleLoads, output_loads: OutputLoads, choices: Choices, housing_area: Area = 1.7 m^2, enforce: Bool = true) {

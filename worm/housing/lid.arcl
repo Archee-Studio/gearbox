@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use housing.hardware.{HousingHardware}
 
 use housing.layout.{HousingLayout}
@@ -45,8 +43,8 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     floor_thickness = w
     gear_room = layout.gear_room
     wheel_room = layout.wheel_room
-    invariant wall_thickness >= 8 mm && floor_thickness >= 8 mm, "lid walls and roof must be at least 8 mm"
-    invariant zt > wz + layout.worm_bore_d / 2 + w, "lid height must clear worm bore"
+    require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "lid walls and roof must be at least 8 mm"
+    require zt > wz + layout.worm_bore_d / 2 + w, "lid height must clear worm bore"
     let rl = min(6 mm, 0.6 * w)
     let tp = 0.35 * w
     let l2i = b2o / 2 - 1.8 * w

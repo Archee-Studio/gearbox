@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use specs.{PositiveLen, bearing_bore, bearing_od, bearing_w}
 
 use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
@@ -96,7 +94,7 @@ pub part BomShim(item_name: Text, item_code: Text, bore: PositiveLen, d: Positiv
     name = item_name
     code = item_code
     material = "CT3"
-    invariant (d - bore) / 2 >= 2 mm, "shim ring radial width >= 2 mm"
+    require (d - bore) / 2 >= 2 mm, "shim ring radial width >= 2 mm"
     ring = tube(d: d, bore: bore, length: thick)
     holes = cut(cylinder(d: bolt_d, length: thick))
     join holes on ring {
@@ -186,7 +184,7 @@ pub part OpenBearingCap(item_name: Text, item_code: Text, bearing_od: PositiveLe
     let seal_end_x = seal_x + seal_w
     let spigot_x = max(flange_t, seal_end_x + 2 mm)
     let spigot_tail = max(4 mm, spigot_len - (spigot_x - flange_t))
-    invariant r_seal_od < r_bore, "seal pocket clears cap bore"
+    require r_seal_od < r_bore, "seal pocket clears cap bore"
     body = revolve(outline: [[0 mm, r_seal_bore], [seal_x, r_seal_bore], [seal_x, r_seal_od], [seal_end_x, r_seal_od], [seal_end_x, r_seal_bore], [spigot_x, r_seal_bore], [spigot_x, r_neck], [spigot_x, r_bore], [flange_t, r_bore], [flange_t, r_flange], [0 mm, r_flange, 4 mm]])
     spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_tail)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_t + 1 mm))

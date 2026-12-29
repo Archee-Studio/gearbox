@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.duty.{Duty}
 
 use choices.{Choices, FitChoices, GearChoices, LayoutChoices, LossChoices, MaterialChoices, MiddleShaftChoices, OutputShaftChoices, SheetChoices, WormShaftChoices}

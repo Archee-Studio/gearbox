@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.bearings.{bearing_outer_d, bearing_width}
 
 use calc.drive.{WormPair}
@@ -51,8 +49,8 @@ pub part WormCartridge(bearing_od: Length, barrel_d: Length, flange_d: Length, a
     material = "GG20"
     let lip_bore = bearing_od - lip_bore_gap
     reach = barrel_len + lip_len
-    invariant reach >= 10 mm, "worm cartridge spigot reach must be at least 10 mm"
-    invariant (barrel_d - bearing_od) / 2 >= 2 mm && (bearing_od - lip_bore) / 2 >= 2 mm, "cartridge rings must be at least 2 mm thick"
+    require reach >= 10 mm, "worm cartridge spigot reach must be at least 10 mm"
+    require (barrel_d - bearing_od) / 2 >= 2 mm && (bearing_od - lip_bore) / 2 >= 2 mm, "cartridge rings must be at least 2 mm thick"
     body = tube(d: flange_d, bore: bearing_od @ H7, length: body_len)
     barrel = tube(d: barrel_d @ h7, bore: bearing_od @ H7, length: barrel_len)
     lip = tube(d: barrel_d, bore: lip_bore, length: lip_len, end_round: 5 mm)
@@ -92,7 +90,7 @@ pub part WormOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, s
     let x_grv_l = body_len + 1 mm
     let eff_spigot_len = max(2 mm, spigot_len - (pocket_w - 8 mm))
     reach = eff_spigot_len
-    invariant r_seal_od < r_groove, "input seal outer diameter must clear the cover bore"
+    require r_seal_od < r_groove, "input seal outer diameter must clear the cover bore"
     body = revolve(outline: [[0 mm, r_seal_bore], [flange_len, r_seal_bore], [flange_len, r_seal_od], [x_seal_end, r_seal_od], [x_seal_end, r_seal_bore], [x_neck_l, r_seal_bore], [x_neck_l, r_neck_l, 3.5 mm], [x_spigot, r_neck_r], [x_spigot, r_bore], [x_grv_r, r_bore], [x_grv_r, r_groove, 2 mm], [x_grv_l, r_groove], [x_grv_l, r_bore], [body_len, r_bore], [body_len, r_flange], [flange_len, r_flange, 3 mm], [flange_len, r_boss, 3.5 mm], [0 mm, r_boss, 3 mm]])
     spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: eff_spigot_len)
     relief_r = cut(revolve(outline: [[4.65 mm, r_groove, 2 mm], [11.2 mm, r_groove], [11.2 mm, r_bore + 1 mm], [4.65 mm, r_bore + 1 mm]]))

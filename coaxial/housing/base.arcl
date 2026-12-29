@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.fasteners.hole.{hole, tapped_hole}
 
 use std.mcad.shape.{Arc, block, cylinder, extrude, fillet}
@@ -33,7 +31,7 @@ pub part HousingBase() {
     let mid_off = 350.5 mm
     wall_thickness = w
     floor_thickness = z_floor - z_bot
-    invariant wall_thickness >= 10 mm && floor_thickness >= 20 mm, "casting walls and sump floor meet minimum"
+    require wall_thickness >= 10 mm && floor_thickness >= 20 mm, "casting walls and sump floor meet minimum"
     walls = extrude(view: "front", length: bw, outline: [[x_l, 0 mm], [x_l, z_foot_top], [x_r, z_foot_top], [x_r, 0 mm]])
     room_core = cut(block(length: inner_w, width: iw, height: -z_floor + 2 mm, round: 10 mm, corners: ["upright"]))
     join room_core on walls {

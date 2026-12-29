@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.bearings.{BearingLifeSum, FacingPair, PressureCentre, bearing_width}
 
 use calc.drive.{Drive, ToothPair, WormPair}
@@ -79,8 +77,8 @@ pub part WormLoads(pair: WormPair, drive: Drive, line: WormLine, duty: Duty, cho
     moment = max(mesh_beam.moment, back_beam.moment) + pick.belt_pull * belt_arm / (1 rad)
     fixed_life = BearingLifeSum(place: "worm thrust bearing", size: pick.fixed_bearing, speed: drive.worm_speed, radial: fixed_radial, axial: forces.worm_axial, hours: duty.life, shock: duty.shock, enforce: enforce)
     far_life = BearingLifeSum(place: "worm far bearing", size: pick.far_bearing, speed: drive.worm_speed, radial: far_radial, axial: 0 N, hours: duty.life, shock: duty.shock, enforce: enforce)
-    invariant !enforce || fixed_life.life >= duty.life, "worm thrust bearing must reach required life"
-    invariant !enforce || far_life.life >= duty.life, "worm far bearing must reach required life"
+    require !enforce || fixed_life.life >= duty.life, "worm thrust bearing must reach required life"
+    require !enforce || far_life.life >= duty.life, "worm far bearing must reach required life"
 }
 
 pub part MiddleLoads(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, line: MiddleLine, duty: Duty, choices: Choices, enforce: Bool = true) {
@@ -100,7 +98,7 @@ pub part MiddleLoads(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, l
     second_radial = max(beam_one.right, beam_other.right)
     moment = max(beam_one.moment, beam_other.moment)
     life = FacingPair(place: "middle shaft bearings", size: pick.bearing, speed: drive.wheel_speed, first: first_radial, second: second_radial, axial: gear_forces.axial + worm_forces.wheel_axial, hours: duty.life, shock: duty.shock, enforce: enforce)
-    invariant !enforce || life.min_life >= duty.life, "middle shaft bearings must reach required life"
+    require !enforce || life.min_life >= duty.life, "middle shaft bearings must reach required life"
 }
 
 pub part OutputLoads(pair: ToothPair, drive: Drive, line: OutputLine, duty: Duty, choices: Choices, enforce: Bool = true) {
@@ -119,5 +117,5 @@ pub part OutputLoads(pair: ToothPair, drive: Drive, line: OutputLine, duty: Duty
     second_radial = max(beam_one.right, beam_other.right) + pick.coupling_pull * coupling_arm / span
     moment = max(beam_one.moment, beam_other.moment) + pick.coupling_pull * coupling_arm / (1 rad)
     life = FacingPair(place: "output shaft bearings", size: pick.bearing, speed: drive.output_speed, first: first_radial, second: second_radial, axial: gear_forces.axial, hours: duty.life, shock: duty.shock, enforce: enforce)
-    invariant !enforce || life.min_life >= duty.life, "output shaft bearings must reach required life"
+    require !enforce || life.min_life >= duty.life, "output shaft bearings must reach required life"
 }

@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use common.{BomHubKeyway}
 
 use specs.{BevelStageSpec}
@@ -30,7 +28,7 @@ pub part BevelWheelDetail(bevel: BevelStageSpec = BevelStageSpec()) {
     let bore_d = 50.0 mm
     let ch = 2.0 mm
     let fil = 5.0 mm
-    invariant hub_l == 70 mm && r_hub == 32 mm && bore_d == 50 mm, "golden A3 bevel wheel hub and bore match"
+    require hub_l == 70 mm && r_hub == 32 mm && bore_d == 50 mm, "golden A3 bevel wheel hub and bore match"
     blank = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, r_hub], [41.61 mm, r_hub, fil], [41.61 mm, 141.95 mm], [22.43 mm, 198.54 mm], [22.29 mm, r_hub, fil], [0 mm, r_hub]])
     teeth_ring = revolve(cad: Cad { hatch: false, dims: ["d", "length"], tolerances: Tolerances { d: [0 mm, -0.063 mm] } }, outline: [[41.97 mm, 141.95 mm], [47.7 mm, 143.87 mm], [30.81 mm, 201.22 mm], [22.43 mm, 198.54 mm]])
     bore_cut = cut(cylinder(d: bore_d, length: hub_l, start_chamfer: ch, end_chamfer: ch, cad: Cad { tolerances: Tolerances { d: [0.025 mm, 0 mm], length: [0.1 mm, -0.1 mm] } }))

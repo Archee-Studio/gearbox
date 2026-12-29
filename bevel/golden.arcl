@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use housing.{BevelHousingBase, BevelHousingLid, BreatherPlug, Dipstick, DrainGasket, DrainPlug, InspectionCover, InspectionGasket}
 
 use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}

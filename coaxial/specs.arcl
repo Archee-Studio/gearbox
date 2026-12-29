@@ -1,6 +1,4 @@
-arcl 0.1.0
-
-pub type PositiveLen = Length where self > 0 mm
+pub type PositiveLen = Length require self > 0 mm
 
 pub part CoaxialSpec() {
     about = "Golden 1:1 specification for the two-stage coaxial helical gearbox (a_w = 250 mm, u = 16)"
@@ -109,49 +107,49 @@ pub part CoaxialSpec() {
     eye_x_r = 189.5 mm
     eye_bore = 35 mm
     eye_od = 70 mm
-    invariant abs(aw_fast - 250 mm) < 0.05 mm, "fast stage center distance matches 250 mm"
-    invariant abs(aw_slow - 250 mm) < 0.05 mm, "slow stage center distance matches 250 mm"
-    invariant abs(aw_fast - aw_slow) < 0.001 mm, "coaxial center distance lock"
-    invariant total_ratio == 16.0, "total reducer ratio is 16"
-    invariant abs((flange_x_r - flange_x_l) - flange_outer_w) < 0.001 mm, "flange outer width 795 mm"
-    invariant abs((foot_x_r - foot_x_l) - foot_len_x) < 0.001 mm, "foot length 705 mm"
-    invariant abs((foot_y_l - foot_y_r) - foot_w_y) < 0.001 mm, "foot width 474 mm"
+    require abs(aw_fast - 250 mm) < 0.05 mm, "fast stage center distance matches 250 mm"
+    require abs(aw_slow - 250 mm) < 0.05 mm, "slow stage center distance matches 250 mm"
+    require abs(aw_fast - aw_slow) < 0.001 mm, "coaxial center distance lock"
+    require total_ratio == 16.0, "total reducer ratio is 16"
+    require abs((flange_x_r - flange_x_l) - flange_outer_w) < 0.001 mm, "flange outer width 795 mm"
+    require abs((foot_x_r - foot_x_l) - foot_len_x) < 0.001 mm, "foot length 705 mm"
+    require abs((foot_y_l - foot_y_r) - foot_w_y) < 0.001 mm, "foot width 474 mm"
 }
 
-pub fn bearing_bore(code: Text) -> Length ensures result > 0 mm { if code == "307" { 35 mm } else if code == "46211" { 55 mm } else if code == "217" { 85 mm } else { 0 mm } }
+pub fn bearing_bore(code: Text) -> Length require result > 0 mm { if code == "307" { 35 mm } else if code == "46211" { 55 mm } else if code == "217" { 85 mm } else { 0 mm } }
 
-pub fn bearing_od(code: Text) -> Length ensures result > 0 mm { if code == "307" { 80 mm } else if code == "46211" { 100 mm } else if code == "217" { 150 mm } else { 0 mm } }
+pub fn bearing_od(code: Text) -> Length require result > 0 mm { if code == "307" { 80 mm } else if code == "46211" { 100 mm } else if code == "217" { 150 mm } else { 0 mm } }
 
-pub fn bearing_w(code: Text) -> Length ensures result > 0 mm { if code == "307" { 21 mm } else if code == "46211" { 21 mm } else if code == "217" { 28 mm } else { 0 mm } }
+pub fn bearing_w(code: Text) -> Length require result > 0 mm { if code == "307" { 21 mm } else if code == "46211" { 21 mm } else if code == "217" { 28 mm } else { 0 mm } }
 
-pub fn bearing_dyn_c(code: Text) -> Force ensures result > 0 N { if code == "307" { 33.4 kN } else if code == "46211" { 49.0 kN } else if code == "217" { 83.2 kN } else { 0 N } }
+pub fn bearing_dyn_c(code: Text) -> Force require result > 0 N { if code == "307" { 33.4 kN } else if code == "46211" { 49.0 kN } else if code == "217" { 83.2 kN } else { 0 N } }
 
-pub fn bearing_stat_c0(code: Text) -> Force ensures result > 0 N { if code == "307" { 19.3 kN } else if code == "46211" { 40.0 kN } else if code == "217" { 64.0 kN } else { 0 N } }
+pub fn bearing_stat_c0(code: Text) -> Force require result > 0 N { if code == "307" { 19.3 kN } else if code == "46211" { 40.0 kN } else if code == "217" { 64.0 kN } else { 0 N } }
 
-pub fn bearing_life_hours(dyn_c: Force, radial: Force, axial: Force, speed: AngularVelocity) -> Time requires dyn_c > 0 N && radial >= 0 N && axial >= 0 N && speed > 0 rpm, "positive bearing load inputs" {
+pub fn bearing_life_hours(dyn_c: Force, radial: Force, axial: Force, speed: AngularVelocity) -> Time require dyn_c > 0 N && radial >= 0 N && axial >= 0 N && speed > 0 rpm, "positive bearing load inputs" {
     let equiv = max(radial, 0.56 * radial + 1.5 * axial)
     let p_eff = max(equiv, 1 N)
     let l10_rev = (dyn_c / p_eff) ^ 3 * 1_000_000
     l10_rev / (speed / (1 rpm) * 60) * 1 h
 }
 
-pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress requires torque >= 0 Nm && shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key inputs" {
+pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress require torque >= 0 Nm && shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key inputs" {
     let f_t = 2 * torque * (1 rad) / shaft_d
     let eff_len = max(1 mm, key_len)
     f_t / (eff_len * 0.5 * key_h)
 }
 
-pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_w: Length, key_len: Length) -> Stress requires torque >= 0 Nm && shaft_d > 0 mm && key_w > 0 mm && key_len > 0 mm, "positive key inputs" {
+pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_w: Length, key_len: Length) -> Stress require torque >= 0 Nm && shaft_d > 0 mm && key_w > 0 mm && key_len > 0 mm, "positive key inputs" {
     let f_t = 2 * torque * (1 rad) / shaft_d
     let eff_len = max(1 mm, key_len)
     f_t / (eff_len * key_w)
 }
 
-pub fn gear_ft(torque: Torque, pitch_d: Length) -> Force requires torque >= 0 Nm && pitch_d > 0 mm, "positive gear inputs" { 2 * torque * (1 rad) / pitch_d }
+pub fn gear_ft(torque: Torque, pitch_d: Length) -> Force require torque >= 0 Nm && pitch_d > 0 mm, "positive gear inputs" { 2 * torque * (1 rad) / pitch_d }
 
-pub fn gear_fr(ft: Force, beta: Angle) -> Force requires ft >= 0 N, "non-negative tangential load" { ft * tan(20 deg) / cos(beta) }
+pub fn gear_fr(ft: Force, beta: Angle) -> Force require ft >= 0 N, "non-negative tangential load" { ft * tan(20 deg) / cos(beta) }
 
-pub fn gear_fa(ft: Force, beta: Angle) -> Force requires ft >= 0 N, "non-negative tangential load" { ft * tan(beta) }
+pub fn gear_fa(ft: Force, beta: Angle) -> Force require ft >= 0 N, "non-negative tangential load" { ft * tan(beta) }
 
 pub part BearingCheck(label: Text, code: Text, speed: AngularVelocity, radial: Force, axial: Force, min_hours: Time = 10000 h, enforce: Bool = true) {
     about = "ISO 281 dynamic bearing life verification"
@@ -161,7 +159,7 @@ pub part BearingCheck(label: Text, code: Text, speed: AngularVelocity, radial: F
     c_dyn = bearing_dyn_c(code)
     life = bearing_life_hours(c_dyn, radial, axial, speed)
     ok = life >= min_hours
-    invariant !enforce || ok, "${label} (${code}) L10h life below target"
+    require !enforce || ok, "${label} (${code}) L10h life below target"
 }
 
 pub part KeyCheck(label: Text, torque: Torque, shaft_d: Length, width: Length, height: Length, length: Length, allow_crush: Stress = 120 MPa, allow_shear: Stress = 80 MPa, enforce: Bool = true) {
@@ -169,5 +167,5 @@ pub part KeyCheck(label: Text, torque: Torque, shaft_d: Length, width: Length, h
     crush = key_crush_stress(torque, shaft_d, height, length)
     shear = key_shear_stress(torque, shaft_d, width, length)
     ok = crush <= allow_crush && shear <= allow_shear
-    invariant !enforce || ok, "${label} key stress exceeds allowable"
+    require !enforce || ok, "${label} key stress exceeds allowable"
 }

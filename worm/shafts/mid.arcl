@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.bearings.{bearing_outer_d, bearing_width}
 
 use calc.drive.{ToothPair, WormPair}
@@ -128,7 +126,7 @@ pub part WheelHub(pair: WormPair, key: KeySeat, choices: Choices) {
     let light_fil = min(4 mm, web_len * 0.25)
     let hub_fil = min(2 mm, (r_hub - bore / 2) * 0.25)
     let web_fil = min(8 mm, web_recess * 0.48)
-    invariant r_web - r_hub > light_d + 10 mm, "lightening holes clear the hub and rim"
+    require r_web - r_hub > light_d + 10 mm, "lightening holes clear the hub and rim"
     hub = revolve(outline: [[0 mm, bore / 2 - 2.5 mm], [w, bore / 2 - 2.5 mm], [w, r_hub, hub_fil], [web, r_hub, web_fil], [web, r_web, web_fil], [w, r_web], [w, r_rim], [mid + lock_hw, r_rim], [mid + lock_hw, r_rim - lock_step], [mid, r_rim - lock_depth], [mid - lock_hw, r_rim - lock_step], [mid - lock_hw, r_rim], [0 mm, r_rim], [0 mm, r_web], [web_recess, r_web, web_fil], [web_recess, r_hub, web_fil], [0 mm, r_hub, hub_fil]])
     bore_cut = cut(cylinder(d: bore @ H7, length: w, start_chamfer: 2 mm, end_chamfer: 2 mm, cad: Cad { dims: ["d"] }))
     slot = BomHubKeyway(bore: bore, width: key.width, hub_depth: key.hub_depth, length: w)
@@ -165,7 +163,7 @@ pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, a
     let r_flange = flange_d / 2
     let spigot_bore = bearing_od - 24 mm
     reach = (spigot_x - flange_len) + spigot_len
-    invariant reach >= 10 mm, "middle cover spigot reach must be at least 10 mm"
+    require reach >= 10 mm, "middle cover spigot reach must be at least 10 mm"
     body = revolve(outline: [[3 mm, 0 mm], [12.5 mm, 0 mm], [12.5 mm, r_spigot_in, 2 mm], [spigot_x, r_spigot_in], [spigot_x, r_bore], [flange_len, r_bore], [flange_len, r_flange], [0 mm, r_flange, 6 mm], [0 mm, r_recess, 1 mm], [3 mm, r_recess, 1 mm]])
     spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_len)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
@@ -203,7 +201,7 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     let flinger_neg_at = min(max(pick.left_gap - 10.3 mm, 2 mm), max(2 mm, pick.left_gap - flinger_neg_len - 2 mm))
     let flinger_pos_len = min(6.9 mm, max(3 mm, pick.right_gap - 6 mm))
     let flinger_pos_at = min(2.2 mm, max(0 mm, pick.right_gap - flinger_pos_len - 2 mm))
-    invariant line.end >= 2 * brg_w, "shaft II must fit both bearings"
+    require line.end >= 2 * brg_w, "shaft II must fit both bearings"
     datum_y = line.centre
     shaft = MidShaftSolid(line: line, choices: choices)
     pinion = HelicalPinion(pair: tooth_pair, key: line.pinion_key, choices: choices)

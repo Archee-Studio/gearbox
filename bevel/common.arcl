@@ -1,12 +1,10 @@
-arcl 0.1.0
-
 use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
 
 use std.mcad.shape.{cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad, Tolerances}
 
-pub type PositiveLen = Length where self > 0 mm
+pub type PositiveLen = Length require self > 0 mm
 
 pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, flange_d: PositiveLen, total_len: PositiveLen, flange_at: Length, flange_len: PositiveLen) {
     about = "Stepped cast-iron oil thrower collar"
@@ -18,7 +16,7 @@ pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, fl
     let f1 = flange_at
     let f2 = flange_at + flange_len
     let ch = 1 mm
-    invariant r_body > r_in && r_fl >= r_body, "oil flinger radii ordered"
+    require r_body > r_in && r_fl >= r_body, "oil flinger radii ordered"
     body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [total_len - ch, r_in], [total_len, r_in + ch], [total_len, r_body], [f2, r_body], [f2, r_fl], [f1, r_fl], [f1, r_body], [0 mm, r_body]])
 }
 
@@ -29,7 +27,7 @@ pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length:
     let r_in = bore / 2
     let r_out = d / 2
     let ch = 0.5 mm
-    invariant (d - bore) / 2 >= 2 mm, "sleeve wall thickness must be at least 2 mm"
+    require (d - bore) / 2 >= 2 mm, "sleeve wall thickness must be at least 2 mm"
     body = revolve(outline: [[0 mm, r_in], [length - 1 mm, r_in], [length, r_in + 1 mm], [length, r_out - ch], [length - ch, r_out], [ch, r_out], [0 mm, r_out - ch]])
 }
 
@@ -37,7 +35,7 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
     about = "Steel adjustment shim pack under bearing cover"
     name = item_name
     material = "Sheet steel"
-    invariant (d - bore) / 2 >= 2 mm, "shim ring radial width must be at least 2 mm"
+    require (d - bore) / 2 >= 2 mm, "shim ring radial width must be at least 2 mm"
     ring = tube(d: d, bore: bore, length: thick)
     holes = cut(cylinder(d: bolt_d, length: thick))
     join holes on ring {

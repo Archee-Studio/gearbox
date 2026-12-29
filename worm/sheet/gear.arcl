@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.drive.{ToothPair}
 
 use std.mcad.fasteners.key.{key_for, key_hub_depth, key_of_width, key_width}
@@ -40,10 +38,10 @@ pub part DrivenGear(pair: ToothPair, shift: Count = 0, rim_width: Length = 99.2 
     let kw_size = if kw_w > 0 mm { key_of_width(kw_w) } else { key_for(bore_eff) }
     let kw_w_eff = if kw_w > 0 mm { kw_w } else { key_width(kw_size) }
     let kw_z = (if kw_depth_total > 0 mm { kw_depth_total } else { bore_eff + key_hub_depth(kw_size) }) - bore_eff / 2
-    invariant web_t >= 20 mm, "web_thickness"
-    invariant hole_pcd_eff - hole_d_eff > 2 * r_hub_web + 16 mm, "bore_clear"
-    invariant rim_id_eff > hole_pcd_eff + hole_d_eff + 20 mm, "rim_clear"
-    invariant root_d - rim_id_eff >= 5 * module, "the rim under the teeth is thinner than 2.5 modules"
+    require web_t >= 20 mm, "web_thickness"
+    require hole_pcd_eff - hole_d_eff > 2 * r_hub_web + 16 mm, "bore_clear"
+    require rim_id_eff > hole_pcd_eff + hole_d_eff + 20 mm, "rim_clear"
+    require root_d - rim_id_eff >= 5 * module, "the rim under the teeth is thinner than 2.5 modules"
     blank = revolve(outline: [[0 mm, 0 mm], [hub_len_eff, 0 mm], [hub_len_eff, r_hub_r, end_fillet_r], [web_x1, r_hub_web, fillet_r], [web_x1, r_rim_web, fillet_r], [hub_len_eff, r_rim_out], [hub_len_eff, r_root], [rim_x0, r_root], [rim_x0, r_rim_out], [web_x0, r_rim_web, fillet_r], [web_x0, r_hub_web, fillet_r], [0 mm, r_hub_l, end_fillet_r]])
     crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: chamfer, end_chamfer: chamfer, cad: Cad { hatch: false, slant: helix, tolerances: Tolerances { d: [0 mm, -0.1 mm] }, dims: ["d", "length", "chamfer"] })
     light_holes = cut(cylinder(d: hole_d_eff, length: web_t, start_fillet: end_fillet_r, end_fillet: end_fillet_r, cad: Cad { dims: ["d"] }))

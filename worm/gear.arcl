@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use golden.{ConveyorSpec}
 
 use calc.drive.{Drive, ToothPair}

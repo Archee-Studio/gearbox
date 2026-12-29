@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use specs.{HousingSpec}
 
 use std.mcad.fasteners.hole.{hole}
@@ -24,7 +22,7 @@ pub part BevelHousingBase(h: HousingSpec) {
     let z_recess = z_bot + h.foot_recess
     wall_thickness = w
     floor_thickness = w
-    invariant wall_thickness >= 8 mm && floor_thickness >= 8 mm, "base casting thickness at least 8 mm"
+    require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "base casting thickness at least 8 mm"
     walls = extrude(view: "front", length: bw, outline: [[x0, 0 mm], [x0, z_foot_top, 12 mm], [x1, z_foot_top, 12 mm], [x1, 0 mm]])
     room = cut(block(length: body_l - 2 * w, width: iw, height: -z_foot_top - w + 1 mm, round: 10 mm, corners: ["upright"]))
     join room on walls {
@@ -134,7 +132,7 @@ pub part BevelHousingLid(h: HousingSpec) {
     let body_l = x1 - x0
     let z_top = h.crown_h - h.split_h
     wall_thickness = w
-    invariant wall_thickness >= 8 mm, "lid wall thickness at least 8 mm"
+    require wall_thickness >= 8 mm, "lid wall thickness at least 8 mm"
     walls = extrude(view: "front", length: bw, outline: [[x0, 0 mm], [x1, 0 mm], [x1, z_top - 40 mm, 30 mm], [x1 - 60 mm, z_top, 25 mm], [x0 + 60 mm, z_top, 25 mm], [x0, z_top - 40 mm, 30 mm]])
     room = cut(block(length: body_l - 2 * w, width: iw, height: z_top - w + 1 mm, round: 10 mm, corners: ["upright"]))
     join room on walls {

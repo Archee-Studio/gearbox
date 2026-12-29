@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.drives.bevel.{bevel_axial_force, bevel_gear_cone_angle, bevel_max_face_width, bevel_mean_cone_distance, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_radial_force, bevel_speed_ratio, bevel_tangential_force, bevel_tip_dia}
 
 pub part DutySpec() {
@@ -48,9 +46,9 @@ pub part DutySpec() {
     u_helical_nom = 2.54
     u_gearbox_nom = 8.00
     u_total_nom = 17.636
-    invariant total_hours == 37248, "service life must equal 37,248 hours"
-    invariant abs(eta_total - 0.8587) < 0.002, "overall drive efficiency matches 0.8587"
-    invariant motor_power_rated >= req_motor_power, "selected motor power exceeds requirement"
+    require total_hours == 37248, "service life must equal 37,248 hours"
+    require abs(eta_total - 0.8587) < 0.002, "overall drive efficiency matches 0.8587"
+    require motor_power_rated >= req_motor_power, "selected motor power exceeds requirement"
 }
 
 pub part BevelStageSpec(m_e: Length = 4 mm, z1: Count = 32, z2: Count = 100, face_width: Length = 59.85 mm, alpha: Angle = 20 deg, torque_i: Torque = 127.26 Nm) {
@@ -106,10 +104,10 @@ pub part BevelStageSpec(m_e: Length = 4 mm, z1: Count = 32, z2: Count = 100, fac
     sigma_h_lim = 433.6 MPa
     sigma_f = 95.4 MPa
     sigma_f_lim = 257.1 MPa
-    invariant abs(delta1 + delta2 - 90 deg) < 0.001 deg, "bevel pitch cones must sum to 90 deg"
-    invariant b <= b_max, "bevel face width must not exceed Re / 3"
-    invariant d_ae1 > d_e1 && d_e1 > d_m1 && d_ae2 > d_e2 && d_e2 > d_m2, "bevel diameters ordered"
-    invariant sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "bevel stage passes contact and bending limits"
+    require abs(delta1 + delta2 - 90 deg) < 0.001 deg, "bevel pitch cones must sum to 90 deg"
+    require b <= b_max, "bevel face width must not exceed Re / 3"
+    require d_ae1 > d_e1 && d_e1 > d_m1 && d_ae2 > d_e2 && d_e2 > d_m2, "bevel diameters ordered"
+    require sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "bevel stage passes contact and bending limits"
 }
 
 pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137, beta: Angle = 17.254 deg, centre: Length = 250 mm, b3: Length = 67.5 mm, b4: Length = 62.5 mm, torque_ii: Torque = 384.59 Nm) {
@@ -146,9 +144,9 @@ pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137,
     sigma_h_lim = 450.3 MPa
     sigma_f = 135.3 MPa
     sigma_f_lim = 236.6 MPa
-    invariant abs(a_calc - a_w) < 0.05 mm, "helical pitch diameters match 250 mm centre distance"
-    invariant width_pinion > width_wheel, "helical pinion is wider than wheel"
-    invariant sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "helical stage passes contact and bending limits"
+    require abs(a_calc - a_w) < 0.05 mm, "helical pitch diameters match 250 mm centre distance"
+    require width_pinion > width_wheel, "helical pinion is wider than wheel"
+    require sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "helical stage passes contact and bending limits"
 }
 
 pub part BearingSpec() {
@@ -176,8 +174,8 @@ pub part BearingSpec() {
     b3_c0 = 50.0 kN
     b3_alpha = 40 deg
     b3_span = 242.5 mm
-    invariant b1_od > b1_d && b2_od > b2_d && b3_od > b3_d, "bearing outer diameters exceed bores"
-    invariant b1_w > 0 mm && b2_w > 0 mm && b3_w > 0 mm, "bearing widths positive"
+    require b1_od > b1_d && b2_od > b2_d && b3_od > b3_d, "bearing outer diameters exceed bores"
+    require b1_w > 0 mm && b2_w > 0 mm && b3_w > 0 mm, "bearing widths positive"
 }
 
 pub part ShaftLineSpec() {
@@ -244,9 +242,9 @@ pub part ShaftLineSpec() {
     s3_len = s3_brg1_l + s3_sp1_l + s3_tr_l + s3_loc_l + s3_hel_l + s3_sp2_l + s3_brg2_l + s3_stub_l
     s3_cover_od = 155 mm
     s3_cover_pcd = 130 mm
-    invariant abs(s1_len - 244.5 mm) < 0.01 mm, "shaft I length equals 244.5 mm"
-    invariant abs(s2_len - 253.5 mm) < 0.01 mm, "shaft II length equals 253.5 mm"
-    invariant abs(s3_len - 414.5 mm) < 0.01 mm, "shaft III length equals 414.5 mm"
+    require abs(s1_len - 244.5 mm) < 0.01 mm, "shaft I length equals 244.5 mm"
+    require abs(s2_len - 253.5 mm) < 0.01 mm, "shaft II length equals 253.5 mm"
+    require abs(s3_len - 414.5 mm) < 0.01 mm, "shaft III length equals 414.5 mm"
 }
 
 pub part HousingSpec() {
@@ -300,10 +298,10 @@ pub part HousingSpec() {
     lift_bore_d = 30 mm
     cart_boss_x0 = 471.0 mm
     cart_boss_x1 = 505.93 mm
-    invariant outer_w == 209 mm, "housing outer body width equals 209 mm"
-    invariant oil_min_h < oil_max_h, "oil level band ordered"
-    invariant overall_h > breather_top_h - 1 mm, "overall height matches breather crown"
-    invariant wall >= 8 mm, "casting wall meets minimum thickness"
+    require outer_w == 209 mm, "housing outer body width equals 209 mm"
+    require oil_min_h < oil_max_h, "oil level band ordered"
+    require overall_h > breather_top_h - 1 mm, "overall height matches breather crown"
+    require wall >= 8 mm, "casting wall meets minimum thickness"
 }
 
 pub part GearboxSpec() {
@@ -315,5 +313,5 @@ pub part GearboxSpec() {
     shafts = ShaftLineSpec()
     housing = HousingSpec()
     total_ratio = bevel.ratio * helical.ratio
-    invariant abs(total_ratio - 7.928) < 0.01, "actual gearbox ratio equals 7.928"
+    require abs(total_ratio - 7.928) < 0.01, "actual gearbox ratio equals 7.928"
 }

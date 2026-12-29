@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use specs.{SplitSpec}
 
 use std.mcad.fasteners.hole.{hole}
@@ -29,7 +27,7 @@ pub part HousingBase(cfg: SplitSpec) {
     let bp = 27 mm
     wall_thickness = w
     floor_thickness = z_fl - z_bot
-    invariant wall_thickness >= 8 mm && floor_thickness >= 8 mm, "casting wall and floor thickness at least 8 mm"
+    require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "casting wall and floor thickness at least 8 mm"
     walls = extrude(view: "front", length: bw, outline: [[xl, 0 mm], [xl, z_ft], [xr, z_ft], [xr, 0 mm]])
     room = cut(block(length: body_l - 2 * w, width: iw, height: -z_fl + 1 mm, round: 6 mm, corners: ["upright"]))
     join room on walls {
@@ -163,7 +161,7 @@ pub part HousingLid(cfg: SplitSpec) {
     let zt = cfg.z_deck
     let bp = 27 mm
     wall_thickness = w
-    invariant wall_thickness >= 8 mm, "lid wall thickness at least 8 mm"
+    require wall_thickness >= 8 mm, "lid wall thickness at least 8 mm"
     walls = extrude(view: "front", length: bw, outline: [[xl, 0 mm], [xr, 0 mm], [xr, 123 mm, 24 mm], [xl, 123 mm, 24 mm]])
     room = cut(extrude(view: "front", length: iw, outline: [[xl + w, -1 mm], [xr - w, -1 mm], [xr - w, 123 mm - w, 16 mm], [xl + w, 123 mm - w, 16 mm]]))
     join room on walls {

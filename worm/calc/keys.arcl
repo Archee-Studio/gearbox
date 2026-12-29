@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.fasteners.key.{key_for, key_of_width, key_section, key_stock}
 
 pub part KeySeat(place: Text, shaft_d: Length, hub: Length, setback: Length, torque: Torque, hub_material: Text = "steel", keys: Count = 1, given_width: Length = 0 mm, given_length: Length = 0 mm, given_at: Length = -1 mm, enforce: Bool = true) {
@@ -20,9 +18,9 @@ pub part KeySeat(place: Text, shaft_d: Length, hub: Length, setback: Length, tor
     pressure_limit = if hub_material == "iron" { 53.3333 MPa } else { 100 MPa }
     shear_limit = if hub_material == "iron" { 32 MPa } else { 60 MPa }
     ok = length <= hub && working > 0 mm && pressure <= pressure_limit && shear <= shear_limit
-    invariant !enforce || keys == 1 || keys == 2, "keys must be 1 or 2"
-    invariant !enforce || length <= hub, "a key is longer than its hub"
-    invariant !enforce || working > 0 mm, "a key is too short for its rounded ends"
-    invariant !enforce || pressure <= pressure_limit, "key crushing pressure exceeds allowable limit"
-    invariant !enforce || shear <= shear_limit, "key shear stress exceeds allowable limit"
+    require !enforce || keys == 1 || keys == 2, "keys must be 1 or 2"
+    require !enforce || length <= hub, "a key is longer than its hub"
+    require !enforce || working > 0 mm, "a key is too short for its rounded ends"
+    require !enforce || pressure <= pressure_limit, "key crushing pressure exceeds allowable limit"
+    require !enforce || shear <= shear_limit, "key shear stress exceeds allowable limit"
 }

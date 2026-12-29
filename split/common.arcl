@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use specs.{bearing_bore_d, bearing_outer_d, bearing_width}
 
 use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
@@ -12,7 +10,7 @@ use std.mcad.shape.{cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad, Tolerances}
 
-pub type PositiveLen = Length where self > 0 mm
+pub type PositiveLen = Length require self > 0 mm
 
 pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, total_len: PositiveLen, flange_d: PositiveLen, mat: Text = "CT3") {
     about = "Stepped steel oil slinger ring"
@@ -32,7 +30,7 @@ pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length:
     name = item_name
     material = mat
     let ch = 0.5 mm
-    invariant (d - bore) / 2 >= 2 mm, "sleeve wall must be at least 2 mm"
+    require (d - bore) / 2 >= 2 mm, "sleeve wall must be at least 2 mm"
     body = tube(d: d, bore: bore, length: length, start_chamfer: ch, end_chamfer: ch)
 }
 
@@ -40,7 +38,7 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
     about = "Bearing adjustment shim ring"
     name = item_name
     material = "C45"
-    invariant (d - bore) / 2 >= 2 mm, "shim ring wall must be at least 2 mm"
+    require (d - bore) / 2 >= 2 mm, "shim ring wall must be at least 2 mm"
     ring = tube(d: d, bore: bore, length: thick)
     holes = cut(cylinder(d: bolt_d, length: thick))
     join holes on ring {
@@ -165,7 +163,7 @@ pub part CirclipPart(item_name: Text, d: PositiveLen, od: PositiveLen, thick: Po
     about = "Spring retaining circlip"
     name = item_name
     material = "CT3"
-    invariant (od - d) / 2 >= 2 mm, "circlip radial wall must be at least 2 mm"
+    require (od - d) / 2 >= 2 mm, "circlip radial wall must be at least 2 mm"
     body = tube(d: od, bore: d, length: thick)
 }
 

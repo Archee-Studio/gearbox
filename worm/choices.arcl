@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.fits.{ShaftFit}
 
 use housing.hardware.{HardwareChoices}
@@ -10,45 +8,45 @@ use std.paper.sheet.{Open}
 
 pub part GearChoices(motor_speed: AngularVelocity, belt_ratio: Ratio, worm_ratio: Ratio, worm_starts: Count, worm_module: Length, worm_q: Ratio, centre: Length, module: Length, pinion_teeth: Count = 0, gear_teeth: Count = 0, helix: Angle = 0 deg, width: Length, pinion_width: Length = 0 mm, wheel_width: Length = 0 mm, wheel_outside_d: Length = 0 mm, worm_length: Length = 0 mm, small_pulley: Length = 200 mm, large_pulley: Length = 315 mm, pulley_centre: Length = 900 mm, belt_count: Count = 4, gear_hand: Text = "left") {
     about = "Drive and gear tooth choices; tooth counts, helix and derived widths left at 0 are computed from standards"
-    invariant motor_speed > 0 rpm, "give motor_speed"
-    invariant belt_ratio > 0, "give belt_ratio"
-    invariant worm_ratio > 0, "give worm_ratio"
-    invariant worm_starts > 0, "give worm_starts"
-    invariant worm_module > 0 mm, "give worm_module"
-    invariant worm_q > 0, "give worm_q"
-    invariant centre > 0 mm, "give centre"
-    invariant module > 0 mm, "give module"
-    invariant width > 0 mm, "give width"
-    invariant gear_hand == "left" || gear_hand == "right", "choose gear_hand, left or right"
+    require motor_speed > 0 rpm, "give motor_speed"
+    require belt_ratio > 0, "give belt_ratio"
+    require worm_ratio > 0, "give worm_ratio"
+    require worm_starts > 0, "give worm_starts"
+    require worm_module > 0 mm, "give worm_module"
+    require worm_q > 0, "give worm_q"
+    require centre > 0 mm, "give centre"
+    require module > 0 mm, "give module"
+    require width > 0 mm, "give width"
+    require gear_hand == "left" || gear_hand == "right", "choose gear_hand, left or right"
 }
 
 pub part LossChoices(belt: Ratio, worm: Ratio, helical: Ratio, bearings: Ratio, coupling: Ratio) {
     about = "Efficiency factor of each stage"
-    invariant belt > 0 && belt <= 1, "belt efficiency must be in (0, 1]"
-    invariant worm > 0 && worm <= 1, "worm efficiency must be in (0, 1]"
-    invariant helical > 0 && helical <= 1, "helical efficiency must be in (0, 1]"
-    invariant bearings > 0 && bearings <= 1, "bearing efficiency must be in (0, 1]"
-    invariant coupling > 0 && coupling <= 1, "coupling efficiency must be in (0, 1]"
+    require belt > 0 && belt <= 1, "belt efficiency must be in (0, 1]"
+    require worm > 0 && worm <= 1, "worm efficiency must be in (0, 1]"
+    require helical > 0 && helical <= 1, "helical efficiency must be in (0, 1]"
+    require bearings > 0 && bearings <= 1, "bearing efficiency must be in (0, 1]"
+    require coupling > 0 && coupling <= 1, "coupling efficiency must be in (0, 1]"
 }
 
 pub part WormShaftChoices(end_d: Length, end_length: Length, sleeve_length: Length, seat_d: Length, far_seat_d: Length, step_d: Length, shoulder_d: Length, inset: Length, ring_length: Length, left_step: Length, left_shoulder: Length, right_shoulder: Length, right_step: Length, far_play: Length, tail: Length, fixed_bearing: Text, far_bearing: Text, belt_pull: Force, key_length: Length = 0 mm, key_at: Length = -1 mm) {
     about = "Shaft I dimensions and bearing choices; fixed_bearing holds thrust and far_bearing floats"
-    invariant end_d > 0 mm && seat_d > 0 mm && far_seat_d > 0 mm && step_d > 0 mm && shoulder_d > 0 mm, "positive worm shaft diameters"
-    invariant end_d < seat_d && seat_d <= shoulder_d, "worm shaft must step up from driven end to seat and shoulder"
-    invariant belt_pull >= 0 N, "belt pull must be non-negative"
+    require end_d > 0 mm && seat_d > 0 mm && far_seat_d > 0 mm && step_d > 0 mm && shoulder_d > 0 mm, "positive worm shaft diameters"
+    require end_d < seat_d && seat_d <= shoulder_d, "worm shaft must step up from driven end to seat and shoulder"
+    require belt_pull >= 0 N, "belt pull must be non-negative"
 }
 
 pub part MiddleShaftChoices(seat_d: Length, gear_seat_d: Length, collar_d: Length, collar_length: Length, left_gap: Length, right_gap: Length, bearing: Text, key_width: Length = 0 mm, pinion_key: Length = 0 mm, pinion_key_at: Length = -1 mm, pinion_keys: Count = 1, wheel_key: Length = 0 mm, wheel_key_at: Length = -1 mm, wheel_keys: Count = 1) {
     about = "Shaft II dimensions, bearing choice and single or dual key configuration"
-    invariant seat_d > 0 mm && gear_seat_d > 0 mm && collar_d > 0 mm, "positive middle shaft diameters"
-    invariant seat_d < gear_seat_d && gear_seat_d < collar_d, "middle shaft must step up from seat to gear to collar"
+    require seat_d > 0 mm && gear_seat_d > 0 mm && collar_d > 0 mm, "positive middle shaft diameters"
+    require seat_d < gear_seat_d && gear_seat_d < collar_d, "middle shaft must step up from seat to gear to collar"
 }
 
 pub part OutputShaftChoices(end_d: Length, end_length: Length, sleeve_length: Length, seat_d: Length, gear_seat_d: Length, collar_d: Length, hub_length: Length, left_gap: Length, right_gap: Length, tail: Length, bearing: Text, coupling_pull: Force, end_key: Length = 0 mm, end_key_at: Length = -1 mm, end_keys: Count = 1, gear_key: Length = 0 mm, gear_key_at: Length = -1 mm, gear_keys: Count = 1) {
     about = "Shaft III dimensions, bearing choice, coupling pull and single or dual key configuration"
-    invariant end_d > 0 mm && seat_d > 0 mm && gear_seat_d > 0 mm && collar_d > 0 mm, "positive output shaft diameters"
-    invariant end_d < seat_d && seat_d < gear_seat_d, "output shaft must step up from coupling end to seat to gear"
-    invariant coupling_pull >= 0 N, "coupling pull must be non-negative"
+    require end_d > 0 mm && seat_d > 0 mm && gear_seat_d > 0 mm && collar_d > 0 mm, "positive output shaft diameters"
+    require end_d < seat_d && seat_d < gear_seat_d, "output shaft must step up from coupling end to seat to gear"
+    require coupling_pull >= 0 N, "coupling pull must be non-negative"
 }
 
 pub part FitChoices(bearing: ShaftFit, hub: ShaftFit, end: ShaftFit) {
@@ -57,12 +55,12 @@ pub part FitChoices(bearing: ShaftFit, hub: ShaftFit, end: ShaftFit) {
 
 pub part MaterialChoices(worm_shaft: Text, shafts: Text, gears: Text, keys: Text, wheel_rim: Text, wheel_hub: Text, gear_hardness: Ratio = 300, worm_tensile: Stress = 800 MPa, middle_tensile: Stress = 630 MPa, output_tensile: Stress = 560 MPa) {
     about = "Materials and baseline strengths of shafts, gears, keys and built worm wheel"
-    invariant worm_shaft != "" && shafts != "" && gears != "" && keys != "" && wheel_rim != "" && wheel_hub != "", "give all materials"
+    require worm_shaft != "" && shafts != "" && gears != "" && keys != "" && wheel_rim != "" && wheel_hub != "", "give all materials"
 }
 
 pub part LayoutChoices(worm_on_top: Bool = true, input_left: Bool = true, output_front: Bool = true, pinion_first: Bool = true) {
     about = "Spatial orientation of the three shafts in the reducer housing"
-    invariant worm_on_top && input_left && output_front && pinion_first, "this housing supports the standard three-shaft layout"
+    require worm_on_top && input_left && output_front && pinion_first, "this housing supports the standard three-shaft layout"
 }
 
 pub part ReportedData(power_motor: Text = "", power_i: Text = "", power_ii: Text = "", power_iii: Text = "", power_out: Text = "", torque_motor: Text = "", torque_i: Text = "", torque_ii: Text = "", torque_iii: Text = "", torque_out: Text = "") {
@@ -71,7 +69,7 @@ pub part ReportedData(power_motor: Text = "", power_i: Text = "", power_ii: Text
 
 pub part SheetChoices(sheet: Text = "A0", scale: Ratio = 0.5, views: List<Text> = ["front", "left", "section"], open: List<Open> = [], reported: ReportedData = ReportedData()) {
     about = "Drawing sheet size, scale, views and optional cutaways"
-    invariant sheet != "" && scale > 0, "give valid sheet and scale"
+    require sheet != "" && scale > 0, "give valid sheet and scale"
 }
 
 pub part Choices(gears: GearChoices, losses: LossChoices, worm_shaft: WormShaftChoices, middle_shaft: MiddleShaftChoices, output_shaft: OutputShaftChoices, fits: FitChoices, materials: MaterialChoices, layout: LayoutChoices = LayoutChoices(), housing: HousingChoices = HousingChoices(), hardware: HardwareChoices = HardwareChoices(), sheet: SheetChoices = SheetChoices()) {

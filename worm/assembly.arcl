@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.drive.{Drive, ToothPair, WormPair}
 
 use calc.duty.{Duty}
@@ -63,8 +61,8 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         left = 0
         front = -7.5 mm
     }
-    invariant layout.oil_low < layout.oil_high, "oil bath band ordered"
-    invariant layout.body_width > 0 mm && layout.boss3_x > layout.boss2_x, "housing span valid"
+    require layout.oil_low < layout.oil_high, "oil bath band ordered"
+    require layout.body_width > 0 mm && layout.boss3_x > layout.boss2_x, "housing span valid"
     let lug_x0 = layout.lug_bolt_x[0]
     let lug_x1 = layout.lug_bolt_x[1]
     let lug_x2 = layout.lug_bolt_x[2]

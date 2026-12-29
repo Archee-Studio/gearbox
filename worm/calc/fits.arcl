@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 pub enum ShaftFit {
     H6
     H7

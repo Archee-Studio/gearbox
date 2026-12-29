@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use common.{AngularBearingPart, BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, TaperBearingPart}
 
 use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec}
@@ -109,7 +107,7 @@ pub part HelicalWheel(helical: HelicalStageSpec) {
     let w1 = w0 + web_t
     let ch = 2 mm
     let fil = 5 mm
-    invariant r_root - r_rim_in >= 2.5 * module, "rim thickness clears 2.5 modules"
+    require r_root - r_rim_in >= 2.5 * module, "rim thickness clears 2.5 modules"
     cad = Cad { circles: [pitch_d], kind: "toothed" }
     blank = revolve(outline: [[0 mm, 0 mm], [rim_w, 0 mm], [rim_w, r_hub], [w1, r_hub, fil], [w1, r_rim_in, fil], [rim_w, r_rim_in], [rim_w, r_root], [0 mm, r_root], [0 mm, r_rim_in], [w0, r_rim_in, fil], [w0, r_hub, fil], [0 mm, r_hub]])
     bore_cut = cut(cylinder(d: bore @ H7, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { dims: ["d"] }))

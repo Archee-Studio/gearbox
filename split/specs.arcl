@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 pub fn bearing_bore_d(code: Text) -> Length {
     if code == "6305" { 25 mm } else if code == "N 208 ECP" { 40 mm } else if code == "6210" { 50 mm } else { 0 mm }
 }
@@ -20,18 +18,18 @@ pub fn bearing_p_exp(code: Text) -> Ratio {
     if code == "N 208 ECP" { 10.0 / 3.0 } else { 3.0 }
 }
 
-pub fn bearing_life_hours(code: Text, radial: Force, speed: AngularVelocity) -> Ratio requires radial > 0 N && speed > 0 rpm, "positive bearing load and speed" {
+pub fn bearing_life_hours(code: Text, radial: Force, speed: AngularVelocity) -> Ratio require radial > 0 N && speed > 0 rpm, "positive bearing load and speed" {
     let c_n = bearing_c_kn(code) * 1000 N
     let p = bearing_p_exp(code)
     let n_rpm = speed / (1 rpm)
     (1000000.0 / (60.0 * n_rpm)) * ((c_n / radial) ^ p)
 }
 
-pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_b: Length, key_len: Length) -> Stress requires shaft_d > 0 mm && key_b > 0 mm && key_len > 0 mm, "positive key geometry" {
+pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_b: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_b > 0 mm && key_len > 0 mm, "positive key geometry" {
     (2 * torque * 1 rad) / (shaft_d * key_b * key_len)
 }
 
-pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress requires shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key geometry" {
+pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key geometry" {
     (4 * torque * 1 rad) / (shaft_d * key_h * key_len)
 }
 
@@ -160,14 +158,14 @@ pub part SplitSpec(motor_power_in: Power = 11.0 kW, hs_left_helix: Angle = 37.62
     jack_r_y = 126.5 mm
     foot_bolt_x = [-53.5 mm, 367.5 mm]
     foot_bolt_y = [-137.5 mm, 137.5 mm]
-    invariant abs(a_w1 - aw1_target) < 0.05 mm, "HS center distance matches 125 mm"
-    invariant abs(a_w2 - aw2_target) < 0.05 mm, "LS center distance matches 160 mm"
-    invariant abs(fa1_net) < 0.1 N, "split opposite-hand HS axial thrust must cancel"
-    invariant (hs_y - b1 / 2) > b3 / 2, "HS pinions clear LS pinion"
-    invariant (hs_y - b2 / 2) - b3 / 2 >= 15 mm, "15 mm axial gap between HS driven and LS pinion"
-    invariant inner_half - (hs_y + b2 / 2) >= 19.9 mm, "20 mm gear-to-wall clearance"
-    invariant z_bot + 20 mm <= -da4 / 2 - 20 mm, "20 mm wheel-to-floor clearance"
-    invariant oil_low < oil_high, "oil bath band ordered"
-    invariant abs(envelope_l - 582 mm) < 0.1 mm, "overall housing length is 582 mm"
-    invariant abs(envelope_h - 329 mm) < 0.1 mm, "overall housing height is 329 mm"
+    require abs(a_w1 - aw1_target) < 0.05 mm, "HS center distance matches 125 mm"
+    require abs(a_w2 - aw2_target) < 0.05 mm, "LS center distance matches 160 mm"
+    require abs(fa1_net) < 0.1 N, "split opposite-hand HS axial thrust must cancel"
+    require (hs_y - b1 / 2) > b3 / 2, "HS pinions clear LS pinion"
+    require (hs_y - b2 / 2) - b3 / 2 >= 15 mm, "15 mm axial gap between HS driven and LS pinion"
+    require inner_half - (hs_y + b2 / 2) >= 19.9 mm, "20 mm gear-to-wall clearance"
+    require z_bot + 20 mm <= -da4 / 2 - 20 mm, "20 mm wheel-to-floor clearance"
+    require oil_low < oil_high, "oil bath band ordered"
+    require abs(envelope_l - 582 mm) < 0.1 mm, "overall housing length is 582 mm"
+    require abs(envelope_h - 329 mm) < 0.1 mm, "overall housing height is 329 mm"
 }

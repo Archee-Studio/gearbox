@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use common.{BomBolt}
 
 use housing.base.{HousingBase}

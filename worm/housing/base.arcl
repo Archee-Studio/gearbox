@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use housing.hardware.{HousingHardware}
 
 use housing.layout.{HousingLayout}
@@ -40,10 +38,10 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     wall_thickness = w
     floor_thickness = max(w, z_recess - z_bot - 1 mm)
     sump_depth = layout.sump_depth
-    invariant wall_thickness >= 8 mm && floor_thickness >= 8 mm, "casting walls and floor must be at least 8 mm"
-    invariant bw == iw + 2 * w, "wall_sym"
-    invariant (b2_od - b2_bore) / 2 >= 30 mm, "boss_wall2"
-    invariant (b3_od - b3_bore) / 2 >= 24.999 mm, "boss_wall3"
+    require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "casting walls and floor must be at least 8 mm"
+    require bw == iw + 2 * w, "wall_sym"
+    require (b2_od - b2_bore) / 2 >= 30 mm, "boss_wall2"
+    require (b3_od - b3_bore) / 2 >= 24.999 mm, "boss_wall3"
     let r_lug = min(6 mm, 0.6 * w)
     let taper = 0.35 * w
     let l2_x_in = b2_od / 2 - 1.8 * w

@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.paper.sheet.{Row, Split, Table}
 
 pub fn assembly_notes() -> List<Text> { [

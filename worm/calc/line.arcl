@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.bearings.{bearing_bore_d, bearing_width}
 
 use calc.drive.{Drive, ToothPair, WormPair}
@@ -30,9 +28,9 @@ pub part WormLine(pair: WormPair, drive: Drive, choices: Choices) {
     end = far_start + far_width + pick.tail
     key = KeySeat(place: "belt pulley", shaft_d: pick.end_d, hub: pick.end_length, setback: 0 mm, torque: drive.worm_torque, hub_material: "iron", keys: 1, given_length: pick.key_length, given_at: pick.key_at)
     twist = drive.worm_torque * (1 rad) / (0.2 * pick.end_d ^ 3)
-    invariant bearing_bore_d(pick.fixed_bearing) == pick.seat_d, "the worm thrust bearing bore does not match seat_d"
-    invariant bearing_bore_d(pick.far_bearing) == pick.far_seat_d, "the worm far bearing bore does not match far_seat_d"
-    invariant twist <= shaft_twist_limit(), "the end of the worm shaft is too thin for its torque"
+    require bearing_bore_d(pick.fixed_bearing) == pick.seat_d, "the worm thrust bearing bore does not match seat_d"
+    require bearing_bore_d(pick.far_bearing) == pick.far_seat_d, "the worm far bearing bore does not match far_seat_d"
+    require twist <= shaft_twist_limit(), "the end of the worm shaft is too thin for its torque"
 }
 
 pub part MiddleLine(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, choices: Choices) {
@@ -51,8 +49,8 @@ pub part MiddleLine(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, ch
     pinion_key = KeySeat(place: "pinion", shaft_d: pick.gear_seat_d, hub: tooth_pair.pinion_width, setback: setback(), torque: drive.middle_torque, hub_material: "steel", keys: pick.pinion_keys, given_width: pick.key_width, given_length: pick.pinion_key, given_at: pick.pinion_key_at)
     wheel_key = KeySeat(place: "worm wheel", shaft_d: pick.gear_seat_d, hub: worm_pair.wheel_width, setback: 0 mm, torque: drive.middle_torque, hub_material: "steel", keys: pick.wheel_keys, given_width: pick.key_width, given_length: pick.wheel_key, given_at: pick.wheel_key_at)
     twist = drive.middle_torque * (1 rad) / (0.2 * pick.gear_seat_d ^ 3)
-    invariant bearing_bore_d(pick.bearing) == pick.seat_d, "the bearings of the middle shaft do not fit its seat_d"
-    invariant twist <= shaft_twist_limit(), "the middle shaft is too thin for its torque"
+    require bearing_bore_d(pick.bearing) == pick.seat_d, "the bearings of the middle shaft do not fit its seat_d"
+    require twist <= shaft_twist_limit(), "the middle shaft is too thin for its torque"
 }
 
 pub part OutputLine(pair: ToothPair, middle: MiddleLine, drive: Drive, choices: Choices) {
@@ -70,6 +68,6 @@ pub part OutputLine(pair: ToothPair, middle: MiddleLine, drive: Drive, choices: 
     end_key = KeySeat(place: "coupling", shaft_d: pick.end_d, hub: pick.end_length, setback: 0 mm, torque: drive.output_torque, hub_material: "steel", keys: pick.end_keys, given_length: pick.end_key, given_at: pick.end_key_at)
     gear_key = KeySeat(place: "driven gear", shaft_d: pick.gear_seat_d, hub: pick.hub_length, setback: setback(), torque: drive.output_torque, hub_material: "steel", keys: pick.gear_keys, given_length: pick.gear_key, given_at: pick.gear_key_at)
     twist = drive.output_torque * (1 rad) / (0.2 * pick.end_d ^ 3)
-    invariant bearing_bore_d(pick.bearing) == pick.seat_d, "the bearings of the output shaft do not fit its seat_d"
-    invariant twist <= shaft_twist_limit(), "the end of the output shaft is too thin for its torque"
+    require bearing_bore_d(pick.bearing) == pick.seat_d, "the bearings of the output shaft do not fit its seat_d"
+    require twist <= shaft_twist_limit(), "the end of the output shaft is too thin for its torque"
 }

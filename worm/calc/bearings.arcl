@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.bearings.bearing.{bearing_l10h}
 
 pub fn bearing_kind(code: Text) -> Text { match code {
@@ -206,8 +204,8 @@ pub part BearingLifeSum(place: Text, size: Text, speed: AngularVelocity, radial:
     life = if c > 0 N && load > 0 N && speed > 0 rpm { bearing_l10h(c, load, speed, p_exp) } else { 0 h }
     life_hours = life / (1 h)
     ok = bearing_kind(size) != "unknown" && life >= hours
-    invariant !enforce || bearing_kind(size) != "unknown", "unknown bearing code"
-    invariant !enforce || life >= hours, "bearing wears out before required hours"
+    require !enforce || bearing_kind(size) != "unknown", "unknown bearing code"
+    require !enforce || life >= hours, "bearing wears out before required hours"
 }
 
 pub part BearingPairAxial(first: Text, first_radial: Force, second_radial: Force, axial: Force) {

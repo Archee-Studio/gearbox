@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.shape.{cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad, Detail, Dim, Mark, Row, Style, Table, Title, Tolerances}
@@ -36,10 +34,10 @@ pub part FastDrivenGear() {
     let hole_d = 50 mm
     let kw_w = 18 mm
     let kw_z = 36.9 mm
-    invariant web_t == 13.5 mm, "web thickness matches golden A3"
-    invariant hole_pcd - hole_d > 2 * r_hub_web + 16 mm, "lightening holes clear hub"
-    invariant rim_id > hole_pcd + hole_d + 20 mm, "lightening holes clear rim"
-    invariant root_d - rim_id >= 5 * module, "rim wall >= 2.5 modules"
+    require web_t == 13.5 mm, "web thickness matches golden A3"
+    require hole_pcd - hole_d > 2 * r_hub_web + 16 mm, "lightening holes clear hub"
+    require rim_id > hole_pcd + hole_d + 20 mm, "lightening holes clear rim"
+    require root_d - rim_id >= 5 * module, "rim wall >= 2.5 modules"
     blank = revolve(cad: Cad { dims: ["d", "length"] }, outline: [[0 mm, 0 mm], [hub_len, 0 mm], [hub_len, r_hub, 2.5 mm], [web_x1, r_hub_web, 3 mm], [web_x1, r_rim_web, 3 mm], [rim_x1, r_rim, 2 mm], [rim_x1, r_root], [rim_x0, r_root], [rim_x0, r_rim, 2 mm], [web_x0, r_rim_web, 3 mm], [web_x0, r_hub_web, 3 mm], [0 mm, r_hub, 2.5 mm]])
     crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: helix, tolerances: Tolerances { d: [0 mm, -0.097 mm] }, dims: ["d", "length", "chamfer"] })
     light_holes = cut(cylinder(d: hole_d, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm, cad: Cad { dims: ["d"] }))

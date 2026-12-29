@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use common.{AngularBallBearingPart, BlindBearingCap, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilRing}
 
 use specs.{bearing_od}

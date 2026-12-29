@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use calc.bearings.{bearing_outer_d, bearing_width}
 
 use calc.drive.{ToothPair}
@@ -88,8 +86,8 @@ pub part HelicalGear(pair: ToothPair, key: KeySeat, choices: Choices) {
     let ch = 2 mm
     let f_in = min(8 mm, w0 * 0.45)
     let f_out = min(4 mm, web_w * 0.25)
-    invariant r_root - r_rim_base >= 2.5 * m, "the rim under the teeth is thinner than 2.5 modules"
-    invariant r_rim_base - r_hub_base > light_d + 10 mm, "lightening holes clear the hub and rim"
+    require r_root - r_rim_base >= 2.5 * m, "the rim under the teeth is thinner than 2.5 modules"
+    require r_rim_base - r_hub_base > light_d + 10 mm, "lightening holes clear the hub and rim"
     cad = Cad { circles: [pitch_d], kind: "toothed" }
     body = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, r_hub_base - dr_hub_pos, f_out], [w1, r_hub_base, f_in], [w1, r_rim_base, f_in], [rim_w, r_rim_base + dr_rim], [rim_w, r_root], [0 mm, r_root], [0 mm, r_rim_base + dr_rim], [w0, r_rim_base, f_in], [w0, r_hub_base, f_in], [0 mm, r_hub_base - dr_hub_neg, f_out]])
     bore_cut = cut(cylinder(d: bore @ H7, length: hub_l, start_chamfer: ch, end_chamfer: ch, cad: Cad { dims: ["d"] }))
@@ -120,8 +118,8 @@ pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, se
     let flange_len = seal_end_x + 3.7 mm
     let spigot_x = flange_len + 5.2 mm
     reach = 5.2 mm + spigot_len
-    invariant reach >= 10 mm, "output open cover spigot reach must be at least 10 mm"
-    invariant r_seal_od < r_bore, "output seal outer diameter must clear the cover bore"
+    require reach >= 10 mm, "output open cover spigot reach must be at least 10 mm"
+    require r_seal_od < r_bore, "output seal outer diameter must clear the cover bore"
     body = revolve(outline: [[0 mm, r_seal_bore], [seal_x, r_seal_bore], [seal_x, r_seal_od], [seal_end_x, r_seal_od], [seal_end_x, r_seal_bore], [flange_len, r_seal_bore], [flange_len, r_neck, 5 mm], [spigot_x, r_neck], [spigot_x, r_bore], [flange_len, r_bore], [flange_len, r_flange], [0 mm, r_flange, 6 mm]])
     spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_len)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
@@ -146,7 +144,7 @@ pub part OutClosedCover(bearing_od: Length, flange_d: Length, across: Length, bo
     let r_recess = r_bore - 17 mm
     let spigot_bore = bearing_od - 44 mm
     reach = (spigot_x - flange_end) + spigot_len
-    invariant reach >= 10 mm, "output closed cover spigot reach must be at least 10 mm"
+    require reach >= 10 mm, "output closed cover spigot reach must be at least 10 mm"
     body = revolve(outline: [[0 mm, 0 mm], [flange_end, 0 mm], [flange_end, r_spigot_in, 5 mm], [spigot_x, r_spigot_in], [spigot_x, r_bore], [flange_end, r_bore], [flange_end, r_flange], [face_off, r_flange, 6 mm], [face_off, r_recess, 0.5 mm], [0 mm, r_recess, 1 mm]])
     spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_len)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_end - face_off))
@@ -190,7 +188,7 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     let closed_flange_end = 21 mm
     let closed_spigot_x = 27 mm
     let closed_depth = closed_spigot_x + 14.3 mm
-    invariant line.far_end - line.first >= 2 * brg_w, "shaft III must fit both bearings"
+    require line.far_end - line.first >= 2 * brg_w, "shaft III must fit both bearings"
     datum_y = line.centre
     shaft = OutShaftSolid(line: line, choices: choices)
     gear = HelicalGear(pair: pair, key: line.gear_key, choices: choices)

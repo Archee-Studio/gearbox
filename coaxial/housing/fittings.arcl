@@ -1,5 +1,3 @@
-arcl 0.1.0
-
 use std.mcad.fasteners.hole.{hole}
 
 use std.mcad.shape.{block, cylinder, extrude, hex, revolve, tube}
