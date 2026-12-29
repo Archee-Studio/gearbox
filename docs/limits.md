@@ -38,6 +38,18 @@ Arc's own limit for oil is 80 °C. We set 90. The heat sum uses 1.7 m² of housi
 - The A0 sheet lacks the mark for the slant of the helical teeth.
 - Arc cannot yet write STEP for the base and the lid. The release has STEP for the three shafts, and GLB for the whole gearbox.
 
+# The cast housing of the bevel, coaxial and split gearboxes
+
+`casing/plan.arcl` works out every size from the wall. The rules come from two places.
+
+| Size | Rule | Source |
+| --- | --- | --- |
+| Wall | 0.025 of the centre distance + 3 mm, at least 8 mm; the three gearboxes give their own | textbook on machine drives, part 2, table 18-1, which has 0.03 and more than 6 mm |
+| Rib | as thick as the wall | same table: 0.8 to 1 wall |
+| Rim at the split | at least 1.4 of its bolt | same table: 1.4 to 1.8 |
+| Sump floor | falls 1.5° to the drain, less where the foot is thin | same book, on drains: 1° to 2° |
+| Rounds, feet, ribs, eyes, pads, boss draft | shares of the wall | measured on the bought drawings, no rule found |
+
 # The bevel and helical gearbox
 
 `bevel/strength.arcl` works out teeth, bearings, keys and shafts for 5.3 kW at 55 rpm over 37,248 hours. The gearbox as drawn does not pass. `golden.arcl` names each broken rule in `KnownFaults`, so the drawing still builds. Any other rule stops the build.
