@@ -6,8 +6,8 @@ pub part SeatBoss(r: Length, reach: Length, draft: Angle = 0 deg, back: Bool = f
     body = revolve(view: if back { "back" } else { "front" }, sweep: if upper { 180 deg } else { 360 deg }, outline: [[-1 mm, 0 mm], [-1 mm, root], [0 mm, root], [reach, r], [reach, 0 mm]])
 }
 
-pub part BoltLug(wide: Length, deep: Length, high: Length, rim: Length, wall: Length, lean: Angle = 0 deg, down: Bool = false) require wide > 2 * high * tan(lean) + wall && high > 2 * rim, "a bolt lug keeps a flat top and stands above the rim" {
-    about = "Lug that carries the bolts on both sides of a bearing seat; it leans in away from the split so that the pattern draws and runs into the rim with a round"
+pub part BoltLug(wide: Length, deep: Length, high: Length, rim: Length, wall: Length, lean: Angle = 0 deg, draft: Angle = 0 deg) require wide > 2 * high * tan(lean) + wall && high > 2 * rim && (high + 1 mm) * tan(draft) + 1.5 mm < wall, "a bolt lug keeps a flat top, stands above the rim and stays outside the room" {
+    about = "Lug that carries the bolts on both sides of a bearing seat; lean slopes its two ends and draft its outer face, both away from the split so that the pattern draws, and it runs into the rim with a round; turn it by 180 deg for the lower housing"
     let h = wide / 2
     let foot = h - rim * tan(lean)
     let n = h - high * tan(lean)
@@ -16,15 +16,15 @@ pub part BoltLug(wide: Length, deep: Length, high: Length, rim: Length, wall: Le
     let toe = foot + r
     let neck = rim + 2 * r
     let slim = h - neck * tan(lean)
-    let up = [[-h, 0 mm], [-n, high, r], [n, high, r], [h, 0 mm]]
-    let under = [[-h, high], [-n, 0 mm, r], [n, 0 mm, r], [h, high]]
-    let toes_up = [[-toe, 0 mm], [-toe, rim], [-foot, rim, r], [-slim, neck], [slim, neck], [foot, rim, r], [toe, rim], [toe, 0 mm]]
-    let toes_under = [[-toe, neck], [-toe, neck - rim], [-foot, neck - rim, r], [-slim, 0 mm], [slim, 0 mm], [foot, neck - rim, r], [toe, neck - rim], [toe, neck]]
-    body = extrude(view: "front", length: deep, outline: if down { under } else { up })
-    toes = extrude(view: "front", length: deep, outline: if down { toes_under } else { toes_up })
+    let into = if draft > 0 deg { (high + 1 mm) * tan(draft) + 1.5 mm } else { 0 mm }
+    let long = deep + into
+    let sides = [[-h, 0 mm], [-n, high, r], [n, high, r], [h, 0 mm]]
+    let flare = [[-toe, 0 mm], [-toe, rim], [-foot, rim, r], [-slim, neck], [slim, neck], [foot, rim, r], [toe, rim], [toe, 0 mm]]
+    body = if draft > 0 deg { extrude(view: "front", length: long, draft: draft, pull: "up", outline: sides) } else { extrude(view: "front", length: long, outline: sides) }
+    toes = if draft > 0 deg { extrude(view: "front", length: long, draft: draft, pull: "up", outline: flare) } else { extrude(view: "front", length: long, outline: flare) }
     join toes on body {
         left = h - toe
         front = 0 mm
-        bottom = if down { high - neck } else { 0 mm }
+        bottom = 0 mm
     }
 }

@@ -26,7 +26,7 @@ pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: 
     join pads on slab {
         left = bolt_at
         front = rows
-        bottom = high - 1 mm
+        bottom = if up > 0 mm { high - 1 mm } else { high + pad_rise - 2 mm }
     }
     join spots on slab {
         left = bolt_at

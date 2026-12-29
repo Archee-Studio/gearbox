@@ -1,0 +1,7 @@
+use std.mcad.shape.{block, extrude}
+
+pub part EyeFoot(thick: Length, r: Length, deep: Length, used: Bool = true) require thick > 0 mm && r > 0 mm, "an eye plate has a thickness and a cast round" {
+    about = "Foot of a lifting eye where its plate meets the flange, with the cast round on both sides"
+    let h = thick / 2
+    body = if !used { block(length: 4 mm, width: 4 mm, height: 4 mm) } else { extrude(view: "left", length: deep, outline: [[-h - r, -1 mm], [-h - r, 0 mm], [-h, 0 mm, r], [-h, 2 * r], [h, 2 * r], [h, 0 mm, r], [h + r, 0 mm], [h + r, -1 mm]]) }
+}

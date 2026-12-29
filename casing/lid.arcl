@@ -1,5 +1,7 @@
 use casing.boss.{BoltLug, SeatBoss}
 
+use casing.eye.{EyeFoot}
+
 use casing.plan.{CasingPlan}
 
 use casing.rib.{CastRib}
@@ -12,7 +14,7 @@ use std.mcad.shape.{Arc, block, cone, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg) {
+pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg, lug_draft: Angle = 0 deg) {
     about = "Upper housing: a roof sloped round the wheels, a boss and a rib for each seat, lifting lugs and an inspection window"
     name = "Upper housing"
     material = metal
@@ -130,10 +132,10 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
     let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
     let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
     let lug_deep = p.rim_half - half
-    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
-    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
-    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
-    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
+    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
+    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
+    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
+    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
     join lug_a.body on walls {
         left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - x0
         front = -lug_deep
@@ -155,7 +157,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
         bottom = 0 mm
     }
     let reach = p.boss_reach - 1 mm
-    let rib_half = w / 2 + 5 mm
+    let rib_half = w / 2 + 4.05 mm
     let rib_top = zt - 1.5 * w
     let lean_front = reach / (rib_top - p.small_front)
     let lean_back = reach / (rib_top - p.small_back)
@@ -252,8 +254,8 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
         back = if e.used { half - e.y } else { half - 2 mm }
         bottom = if e.used { 0 mm } else { 2 * w }
     }
-    let eye_out_l = p.eye_left - p.eye_r
-    let eye_out_r = p.eye_right + p.eye_r
+    let eye_out_l = p.eye_left - p.eye_in
+    let eye_out_r = p.eye_right + p.eye_in
     let knee = end_half + 0.7 * (e.face - eye_out_r)
     let mid_wall = xr - w / 2
     let mid_knee = p.right_knee - w / 2
@@ -276,12 +278,12 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
     join eye_left_hole in eye_left.front {
         from = walls
         left = p.eye_left - x0
-        top = p.eye_r
+        top = p.eye_in
     }
     join eye_right_hole in eye_right.front {
         from = walls
         left = p.eye_right - x0
-        top = p.eye_r
+        top = p.eye_in
     }
     let ring = 0.2 * w
     eye_edge = cut(cone(view: "front", d: p.eye_hole, d_end: p.eye_hole + 2 * ring, length: ring))
@@ -290,12 +292,26 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
     join eye_edge on walls {
         left = eye_at
         front = half - p.eye_width / 2
-        top = p.eye_r
+        top = p.eye_in
     }
     join eye_edge_back on walls {
         left = eye_at
         back = half - p.eye_width / 2
-        top = p.eye_r
+        top = p.eye_in
+    }
+    let eye_round = 0.6 * w
+    let eye_side = p.eye_width / 2 + eye_round
+    let foot_left = EyeFoot(thick: p.eye_width, r: eye_round, deep: 0.8 * w, used: round)
+    let foot_right = EyeFoot(thick: p.eye_width, r: eye_round, deep: 0.8 * w, used: round)
+    join foot_left.body on walls {
+        left = if round { dx } else { hide }
+        front = if round { half - eye_side } else { half - 2 mm }
+        bottom = if round { p.rim_up - 1 mm } else { 2 * w }
+    }
+    join foot_right.body on walls {
+        left = if round { p.length - 0.8 * w + dx } else { hide }
+        front = if round { half - eye_side } else { half - 2 mm }
+        bottom = if round { p.rim_up - 1 mm } else { 2 * w }
     }
     let pad_l = window_length + 2 * window_edge
     let pad_w = window_width + 2 * window_side

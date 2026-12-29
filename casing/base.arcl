@@ -20,7 +20,7 @@ use std.mcad.shape.{block, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg) {
+pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg, lug_draft: Angle = 0 deg) {
     about = "Lower housing: walls, bosses, ribs, bolt lugs, a foot and an oil sump"
     name = "Lower housing"
     material = metal
@@ -219,32 +219,36 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
     let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
     let lug_deep = p.rim_half - half
-    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, down: true)
-    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, down: true)
-    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, down: true)
-    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, down: true)
+    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
+    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
+    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
+    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
     join lug_a.body on walls {
         left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - xl
         front = -lug_deep
         top = 0 mm
+        angle = 180 deg
     }
     join lug_a_back.body on walls {
         left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - xl
         back = -lug_deep
         top = 0 mm
+        angle = 180 deg
     }
     join lug_b.body on walls {
         left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - xl
         front = -lug_deep
         top = 0 mm
+        angle = 180 deg
     }
     join lug_b_back.body on walls {
         left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - xl
         back = -lug_deep
         top = 0 mm
+        angle = 180 deg
     }
     let reach = p.boss_reach - 1 mm
-    let rib_half = w / 2 + 5 mm
+    let rib_half = w / 2 + 4.05 mm
     let lean_front = (reach - p.rib_foot) / (-p.small_front - p.foot_top)
     let lean_back = (reach - p.rib_foot) / (-p.small_back - p.foot_top)
     let third = if c.used { c.boss_r } else { a.boss_r }
