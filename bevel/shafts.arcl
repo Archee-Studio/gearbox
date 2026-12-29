@@ -165,18 +165,22 @@ pub part ShaftISolid() {
     }
 }
 
-pub part ShaftICartridge(od: Length, bore: Length, side: Length, length: Length, thick: Length, bolt_off: Length) {
-    about = "Bearing cartridge with a square flange, bored for both 6406 bearings of shaft I"
+pub part ShaftICartridge(od: Length, bore: Length, side: Length, length: Length, thick: Length, bolt_off: Length, lip: Length) {
+    about = "Bearing cartridge with a square flange, bored for both 6406 bearings of shaft I; the inner bearing leans on a lip at its mouth"
     name = "Bearing cartridge"
     material = "GX15-32"
     barrel = cylinder(d: od, length: length, start_chamfer: 1 mm)
     flange = block(length: thick, width: side, height: side)
-    bore_cut = cut(cylinder(d: bore @ H7, length: length + 2 mm))
+    bore_cut = cut(cylinder(d: bore @ H7, length: length - lip + 1 mm))
+    mouth = cut(cylinder(d: bore - 5 mm, length: lip + 2 mm))
     holes = hole(d: 11 mm, depth: thick + 2 mm)
     join flange on barrel {
         at = length - thick
     }
     join bore_cut on barrel {
+        at = lip
+    }
+    join mouth on barrel {
         at = -1 mm
     }
     join holes on barrel {
@@ -242,10 +246,10 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     pinion = BevelPinion(bevel: cfg.bevel)
     key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x${cfg.keys.pinion1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.pinion1)
     key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x${cfg.keys.stub1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.stub1)
-    flinger = oil_ring(title: "Oil ring, shaft I", metal: "GX15-32", d: 28 mm, hub: 46 mm, seat: bore, length: 18 mm, wall: 76 mm - cart_start)
+    flinger = oil_ring(title: "Oil ring, shaft I", metal: "GX15-32", d: 28 mm, hub: 48 mm, seat: bore - 5 mm, length: 18 mm, wall: 76 mm - cart_start)
     brg_in = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
     brg_out = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
-    cart = ShaftICartridge(od: end.bore, bore: bore, side: end.side, length: face + shim_t + plate - cart_start, thick: plate, bolt_off: end.cap_bolt)
+    cart = ShaftICartridge(od: end.bore, bore: bore, side: end.side, length: face + shim_t + plate - cart_start, thick: plate, bolt_off: end.cap_bolt, lip: 76 mm - cart_start)
     shim_cart = SquareShim(side: end.side, bore: end.bore, thick: shim_t, bolt_off: end.cap_bolt)
     shim_cap = SquareShim(side: end.side, bore: bore, thick: shim_t, bolt_off: end.cap_bolt)
     cap = ShaftIOpenCap(side: end.side, bore: bore, spigot: spigot, thick: 11 mm, bolt_off: end.cap_bolt)
