@@ -63,57 +63,23 @@ pub part CoaxialSpec() {
     aw_slow = module_n * (z3 + z4) / (2 * cos(helix_angle))
     shaft_ii_x = -250 mm
     shaft_coax_x = 0 mm
-    split_z = 0 mm
     foot_bot_z = -255 mm
-    foot_thick = 27 mm
-    foot_top_z = -228 mm
-    sump_floor_z = -223 mm
     oil_low_z = -193 mm
     oil_high_z = -178 mm
-    flange_bot_z = -24 mm
-    flange_top_z = 22 mm
-    flange_thick = 46 mm
-    housing_mid_x = -125 mm
-    housing_x_in_l = -465 mm
-    housing_x_in_r = 215 mm
     wall_t = 10.5 mm
-    housing_x_out_l = -475.5 mm
-    housing_x_out_r = 225.5 mm
-    flange_x_l = -522.5 mm
-    flange_x_r = 272.5 mm
-    flange_outer_w = 795 mm
-    foot_x_l = -477.5 mm
-    foot_x_r = 227.5 mm
-    foot_len_x = 705 mm
     foot_w_y = 474 mm
     foot_bolt_span_x = 605 mm
     foot_bolt_span_y = 402 mm
-    boss_y_l = 112 mm
-    boss_y_r = -334 mm
     housing_mid_y = -111 mm
     cavity_y_l = 41 mm
     cavity_y_r = -260 mm
-    bulkhead_y_l = -41 mm
-    bulkhead_y_r = -127 mm
-    body_len_y = 446 mm
-    foot_y_l = 126 mm
-    foot_y_r = -348 mm
-    crown_r = 224.5 mm
-    crown_in_r = 214 mm
-    cover_top_z = 224.5 mm
-    vent_top_z = 268.5 mm
-    eye_z = 189.5 mm
-    eye_x_l = -439.5 mm
-    eye_x_r = 189.5 mm
-    eye_bore = 35 mm
-    eye_od = 70 mm
+    seat_length = 72.5 mm
+    middle_y_l = -46.6 mm
+    middle_y_r = -127 mm
     require abs(aw_fast - 250 mm) < 0.05 mm, "fast stage center distance matches 250 mm"
     require abs(aw_slow - 250 mm) < 0.05 mm, "slow stage center distance matches 250 mm"
     require abs(aw_fast - aw_slow) < 0.001 mm, "coaxial center distance lock"
     require total_ratio == 16.0, "total reducer ratio is 16"
-    require abs((flange_x_r - flange_x_l) - flange_outer_w) < 0.001 mm, "flange outer width 795 mm"
-    require abs((foot_x_r - foot_x_l) - foot_len_x) < 0.001 mm, "foot length 705 mm"
-    require abs((foot_y_l - foot_y_r) - foot_w_y) < 0.001 mm, "foot width 474 mm"
 }
 
 pub fn bearing_bore(code: Text) -> Length require result > 0 mm { if code == "307" { 35 mm } else if code == "46211" { 55 mm } else if code == "217" { 85 mm } else { 0 mm } }

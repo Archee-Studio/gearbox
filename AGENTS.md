@@ -11,7 +11,7 @@ We build the agents that build the machines that build the world, so that more p
 | `worm` | the worm and helical gearbox, in Arc 0.2. `assembly.arcl` holds `WormHelicalReducer(duty, choices)` and `Gearbox()` |
 | `worm/calc` | duty, drive, fits, bearings, keys, shaft line, loads, and strength rules |
 | `worm/verify.arcl` | tests, some over generated input, for the 20,000 h spec, compact second duty, and regressions |
-| `casing` | one cast housing that sizes itself round its shafts, seats and oil; `bevel/casing` links to it |
+| `casing` | one cast housing that sizes itself round its shafts, seats and oil; `bevel/casing` and `coaxial/casing` link to it. It can hold a bearing seat between two shafts on one line |
 | `coaxial` | two-stage coaxial helical reducer topology |
 | `bevel` | two-stage bevel and helical reducer topology |
 | `split` | two-stage split-input helical reducer topology |

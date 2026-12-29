@@ -1,6 +1,10 @@
 use detail.{FastDrivenGear}
 
+use casing.plan.{Seat}
+
 use golden.{CoaxialReducer}
+
+use housing.{CoaxialHousing}
 
 use specs.{BearingCheck, CoaxialSpec, KeyCheck, bearing_bore, bearing_od, bearing_w, gear_fa, gear_fr, gear_ft}
 
@@ -14,17 +18,22 @@ test "coaxial center distance lock and powertrain ratio match golden spec" {
     require s.assembly_mass == 240 kg, "assembly mass is 240 kg"
 }
 
-test "housing envelope, wheel clearance, oil sump and bolt spans check out" {
-    let s = CoaxialSpec()
-    let wheel_r = s.d_tip_2 / 2
-    let r_clear_l = (s.shaft_ii_x - wheel_r) - s.housing_x_in_l
-    let r_clear_r = s.housing_x_in_r - (s.shaft_coax_x + wheel_r)
-    let sump_clear = (s.split_z - wheel_r) - s.sump_floor_z
-    require abs(r_clear_l - 12 mm) < 0.1 mm, "left radial wheel clearance 12 mm"
-    require abs(r_clear_r - 12 mm) < 0.1 mm, "right radial wheel clearance 12 mm"
-    require abs(sump_clear - 20 mm) < 0.1 mm, "sump clearance under wheel tip 20 mm"
-    require s.oil_low_z < s.oil_high_z && s.oil_low_z > s.sump_floor_z, "oil bath levels ordered"
-    require s.flange_outer_w == 795 mm && s.foot_len_x == 705 mm && s.foot_w_y == 474 mm, "housing outer dimensions exact"
+test "the housing clears the wheels, holds the oil and keeps the sizes of the first design" {
+    let p = CoaxialHousing(duty: CoaxialSpec()).plan
+    let wheel_r = CoaxialSpec().d_tip_2 / 2
+    require p.first.x - wheel_r - p.x_left - p.w >= 11 mm, "left wheel clears the wall"
+    require p.x_right - p.w - p.last.x - wheel_r >= 11 mm, "right wheel clears the wall"
+    require p.top - p.w - wheel_r >= 11 mm, "wheels clear the roof"
+    require -wheel_r - p.sump >= 19.9 mm, "wheels clear the floor"
+    require p.oil_low < p.oil_high && p.oil_low > p.sump, "oil levels are in order"
+    require abs(p.rim_right - p.rim_left - 795 mm) < 10 mm && abs(p.length - 705 mm) < 10 mm, "outer sizes stay within 10 mm of the first design"
+}
+
+test "a larger output bearing takes its boss, cap and bolts along" {
+    let p = CoaxialHousing(duty: CoaxialSpec()).plan
+    let small = p.b
+    let large = Seat(x: small.x, bore: small.bore + 20 mm, bolt: .M10, bolts: 6)
+    require abs(large.boss_r - small.boss_r - 10 mm) < 0.01 mm && abs(large.pcd - small.pcd - 20 mm) < 0.01 mm, "boss and bolt circle follow the bore"
 }
 
 test "all 3 bearing sizes fit golden journals and achieve target life" {

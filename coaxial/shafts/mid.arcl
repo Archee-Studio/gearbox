@@ -1,6 +1,8 @@
-use common.{AngularBallBearingPart, BlindBearingCap, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilRing}
+use casing.cap.{SeatCap}
 
-use specs.{bearing_od}
+use casing.plan.{Seat}
+
+use common.{AngularBallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilRing}
 
 use std.mcad.drives.gear.{gear}
 
@@ -83,8 +85,8 @@ pub part SlowPinion() {
     join slot on body.rim
 }
 
-pub part ShaftIIAssembly() {
-    about = "Shaft II sub-assembly along -Y from Y=+78 mm to Y=-293 mm"
+pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length) {
+    about = "Shaft II sub-assembly along -Y from Y=+78 mm to Y=-293 mm; low and high are the distances from each bearing to the face of its boss"
     shaft = MidShaftSolid()
     w2 = FastWheelMesh()
     p3 = SlowPinion()
@@ -94,24 +96,26 @@ pub part ShaftIIAssembly() {
     ring_r = OilRing(item_name: "Oil ring, shaft II", item_code: "OR-II-R", bore: 55 mm, outer_d: 99.2 mm, hub_d: 67 mm, length: 35 mm, disc_off: 8 mm)
     key_w2 = BomKey(item_name: "Key, fast wheel", item_code: "18x11x63", width: 18 mm, height: 11 mm, length: 63 mm)
     key_p3 = BomKey(item_name: "Key, slow pinion", item_code: "18x11x80", width: 18 mm, height: 11 mm, length: 80 mm)
-    let od = bearing_od("46211")
-    cap_l = BlindBearingCap(item_name: "Blind cap, shaft II", item_code: "CAP-II-L", bearing_od: od, flange_d: 150 mm, pcd: 120 mm, bolt_hole_d: 11 mm, bolts: 6, flange_t: 12 mm, total_spigot: 47 mm, turn: 30 deg)
-    cap_r = BlindBearingCap(item_name: "Blind cap, shaft II", item_code: "CAP-II-R", bearing_od: od, flange_d: 150 mm, pcd: 120 mm, bolt_hole_d: 11 mm, bolts: 6, flange_t: 12 mm, total_spigot: 54 mm, turn: 30 deg)
-    shim_l = BomShim(item_name: "Shim, shaft II", item_code: "SHIM-II-L", bore: 98 mm, d: 150 mm, thick: 1 mm, pcd: 120 mm, bolts: 6, bolt_d: 11 mm, turn: 30 deg)
-    shim_r = BomShim(item_name: "Shim, shaft II", item_code: "SHIM-II-R", bore: 98 mm, d: 150 mm, thick: 1 mm, pcd: 120 mm, bolts: 6, bolt_d: 11 mm, turn: 30 deg)
+    let shim_t = 1 mm
+    let face_l = -low
+    let face_r = 371 mm + high
+    cap_l = SeatCap(item_name: "Blind cap, shaft II, rear", seat: seat, metal: "GX 15-32", spigot: low + shim_t)
+    cap_r = SeatCap(item_name: "Blind cap, shaft II", seat: seat, metal: "GX 15-32", spigot: high + shim_t)
+    shim_l = BomShim(item_name: "Shim, shaft II", item_code: "SHIM-II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    shim_r = BomShim(item_name: "Shim, shaft II", item_code: "SHIM-II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_l = BomBolt(item_name: "Screw, cap II", size: .M10, length: 30 mm)
     bolts_r = BomBolt(item_name: "Screw, cap II", size: .M10, length: 30 mm)
     join cap_l on shaft.s0 {
-        at = -46 mm
+        at = face_l - shim_t - cap_l.thick
     }
     join shim_l on shaft.s0 {
-        at = -35 mm
+        at = face_l - shim_t
     }
     join bolts_l on cap_l.body {
         at = 0 mm - bolts_l.head
-        across = 60 mm
-        around = 30 deg
-        count = 6
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join brg_l on shaft.s0 {
         at = 0 mm
@@ -140,16 +144,16 @@ pub part ShaftIIAssembly() {
         at = 350 mm
     }
     join cap_r on shaft.s0 {
-        at = 412 mm
+        at = 371 mm
         flip = true
     }
     join shim_r on shaft.s0 {
-        at = 412 mm
+        at = face_r
     }
     join bolts_r on cap_r.body {
         at = 0 mm - bolts_r.head
-        across = 60 mm
-        around = 30 deg
-        count = 6
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
 }

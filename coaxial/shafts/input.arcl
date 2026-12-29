@@ -1,6 +1,8 @@
-use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilRing, OpenBearingCap}
+use casing.cap.{SeatCap}
 
-use specs.{bearing_od}
+use casing.plan.{Seat}
+
+use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilRing}
 
 use std.mcad.drives.gear.{gear}
 
@@ -42,8 +44,8 @@ pub part FastPinion() {
     join slot on body.rim
 }
 
-pub part ShaftIAssembly() {
-    about = "Shaft I sub-assembly along -Y from Y=+205 mm to Y=-76 mm"
+pub part ShaftIAssembly(seat: Seat, low: Length) {
+    about = "Shaft I sub-assembly along -Y from Y=+205 mm to Y=-76 mm; low is the distance from the outer bearing to the face of its boss"
     shaft = InputShaftSolid()
     pinion = FastPinion()
     brg_l = BallBearingPart(item_name: "Ball bearing 307", code_name: "307")
@@ -52,29 +54,30 @@ pub part ShaftIAssembly() {
     ring_r = OilRing(item_name: "Oil ring, shaft I", item_code: "OR-I-R", bore: 35 mm, outer_d: 79.2 mm, hub_d: 47 mm, length: 30 mm, disc_off: 10 mm)
     key_in = BomKey(item_name: "Key, input pulley", item_code: "12x8x50", width: 12 mm, height: 8 mm, length: 50 mm)
     key_p1 = BomKey(item_name: "Key, fast pinion", item_code: "14x9x45", width: 14 mm, height: 9 mm, length: 45 mm)
-    let od = bearing_od("307")
-    cap_i = OpenBearingCap(item_name: "Open cap, shaft I", item_code: "CAP-I", bearing_od: od, seal_bore: 35 mm, seal_od: 65 mm, seal_w: 12 mm, flange_d: 125 mm, pcd: 102 mm, bolt_hole_d: 9 mm, bolts: 4, flange_t: 12 mm, spigot_len: 39 mm, turn: 45 deg)
+    let shim_t = 1 mm
+    let face = 132 mm - low
+    cap_i = SeatCap(item_name: "Open cap, shaft I", seat: seat, metal: "GX 15-32", spigot: low + shim_t, shaft_d: 35 mm, seal_d: 65 mm, seal_w: 12 mm)
     seal_i = BomSeal(item_name: "Oil seal, shaft I", item_code: "SEAL-35x65x12", bore: 35 mm, outside: 65 mm, width: 12 mm)
-    shim_i = BomShim(item_name: "Shim, shaft I", item_code: "SHIM-I", bore: 78 mm, d: 125 mm, thick: 1 mm, pcd: 102 mm, bolts: 4, bolt_d: 9 mm, turn: 45 deg)
-    bolts_i = BomBolt(item_name: "Screw, cap I", size: .M8, length: 25 mm)
+    shim_i = BomShim(item_name: "Shim, shaft I", item_code: "SHIM-I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_i = BomBolt(item_name: "Screw, cap I", size: .M10, length: 30 mm)
     join key_in in shaft.s0.side {
         at = 2 mm
         lift = 5 mm
     }
     join cap_i on shaft.s0 {
-        at = 81 mm
+        at = face - shim_t - cap_i.thick
     }
     join seal_i on shaft.s0 {
-        at = 84 mm
+        at = face - shim_t - cap_i.thick
     }
     join shim_i on shaft.s0 {
-        at = 92 mm
+        at = face - shim_t
     }
     join bolts_i on cap_i.body {
         at = 0 mm - bolts_i.head
-        across = 51 mm
-        around = 45 deg
-        count = 4
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join brg_l on shaft.s0 {
         at = 132 mm

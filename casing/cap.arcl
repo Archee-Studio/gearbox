@@ -1,10 +1,12 @@
-use casing.plan.{Seat}
+use casing.plan.{MiddleSeat, Seat}
 
 use std.mcad.fasteners.bolt.{bolt_nominal_dia}
 
 use std.mcad.fasteners.hole.{hole}
 
-use std.mcad.shape.{revolve}
+use std.mcad.shape.{block, cylinder, revolve, tube}
+
+use std.paper.sheet.{Cad}
 
 pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft_d: Length = 0 mm, seal_d: Length = 0 mm, seal_w: Length = 0 mm) require spigot >= 5 mm, "the spigot must reach the bearing" {
     about = "Bearing cap that follows its seat: flange on the boss, spigot down to the outer ring, closed or with a seal round the shaft"
@@ -28,5 +30,32 @@ pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft
         across = seat.pcd / 2
         around = seat.turn
         count = seat.bolts
+    }
+}
+
+pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
+    about = "Upper half of the middle bearing seat: a shell over the bore and an ear on each side for its stud"
+    name = item_name
+    material = metal
+    cad = Cad { kind: "cast" }
+    crown = tube(view: "front", d: 2 * seat.crown_r, bore: seat.bore, length: seat.width)
+    half_cut = cut(block(length: 3 * seat.crown_r, width: seat.width + 10 mm, height: 2 * seat.crown_r))
+    ears = block(length: 2 * seat.half, width: seat.width, height: seat.ear, round: 6 mm, corners: ["upright"])
+    bore = cut(cylinder(view: "front", d: seat.bore, length: seat.width))
+    holes = hole(d: seat.hole, depth: seat.ear + 2 mm)
+    join half_cut on crown {
+        centred = true
+        bottom = 0.2 mm - seat.crown_r
+    }
+    join ears on crown {
+        centred = true
+        bottom = seat.crown_r + 0.2 mm
+    }
+    join bore in crown.start {
+        centred = true
+    }
+    join holes in ears.top {
+        left = [seat.half - seat.bolt_x, seat.half + seat.bolt_x]
+        centred = true
     }
 }
