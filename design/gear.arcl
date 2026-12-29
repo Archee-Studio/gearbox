@@ -1,133 +1,15 @@
-arc 0.1.0
+arcl 0.1.0
 
-use ./plan
+use golden.{ConveyorSpec}
 
-type IsoModule = length where self within [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] mm
-type HelixRange = angle where abs(self) <= 30 deg
+use calc.drive.{Drive, ToothPair}
 
-part output_gear(
-  module: IsoModule = gear_module,
-  teeth = gear_teeth,
-  helix: HelixRange = -gear_helix,
-  shift = 0,
-  pitch_d = module * teeth / cos(helix),
-  tip_d = pitch_d + 2 * module,
-  root_d = pitch_d - 2.5 * module,
-  rim_width = gear_width,
-  hub_len = 194.7 mm,
-  bore_d = output_gear_d,
-  hole_pcd = 296 mm,
-  rim_id = 415 mm,
-  web_recess = 20 mm,
-  hole_d = 40 mm,
-  chamfer = 2 mm,
-  fillet_r = 8 mm,
-  end_fillet_r = 4 mm,
-  draft = 7 deg,
-) {
-  name = "Helical gear"
-  material = gear_steel
-  density = 7850 kg/m^3
+use sheet.gear.{DrivenGear}
 
-  let rim_x0 = hub_len - rim_width, web_x0 = rim_x0 + web_recess, web_x1 = hub_len - web_recess, web_t = web_x1 - web_x0
-  let r_hub_base = 90 mm
-  let r_hub_web = r_hub_base + fillet_r * (1 - cos(draft)) + fillet_r * (1 - sin(draft)) * tan(draft)
-  let r_hub_l = r_hub_web - web_x0 * tan(draft), r_hub_r = r_hub_web - web_recess * tan(draft)
-  let r_rim_out = rim_id / 2, r_rim_web = r_rim_out - web_recess * tan(draft), r_root = root_d / 2
-  let kw_w = 32 mm, kw_z = 131 mm - bore_d / 2
-
-  check helix_bounds: 8 deg <= abs(helix) <= 20 deg
-  check no_undercut: teeth >= 17 * cos(helix)^3
-  check web_thickness: web_t >= 20 mm
-  check bore_clear: hole_pcd - hole_d > 2 * r_hub_web + 16 mm
-  check rim_clear: rim_id > hole_pcd + hole_d + 20 mm
-  check pitch_exact: pitch_d ~= 479.02 mm within 0.1%
-
-  blank = revolve {
-    outline = [
-      [0, 0], [hub_len, 0], [hub_len, r_hub_r, end_fillet_r], [web_x1, r_hub_web, fillet_r],
-      [web_x1, r_rim_web, fillet_r], [hub_len, r_rim_out], [hub_len, r_root], [rim_x0, r_root],
-      [rim_x0, r_rim_out], [web_x0, r_rim_web, fillet_r], [web_x0, r_hub_web, fillet_r], [0, r_hub_l, end_fillet_r],
-    ],
-  }
-  crown = tube {
-    d = tip_d, bore = root_d, length = rim_width, start_chamfer = chamfer, end_chamfer = chamfer,
-    cad = { hatch = false, slant = helix, tolerances = { d = [0, -0.1 mm] }, dims = ["d", "length", "chamfer"] },
-  }
-  cut light_holes = cylinder {
-    d = hole_d, length = web_t, start_fillet = end_fillet_r, end_fillet = end_fillet_r, cad = { dims = ["d"] },
-  }
-  cut bore_cut = cylinder {
-    d = bore_d, length = hub_len, start_chamfer = chamfer, end_chamfer = chamfer,
-    cad = { tolerances = { d = [0.03 mm, 0], length = [0.1 mm, -0.1 mm] } },
-  }
-  cut keyway = extrude {
-    outline = [[-kw_w / 2, 0], [kw_w / 2, 0], [kw_w / 2, kw_z], [-kw_w / 2, kw_z]],
-    length = hub_len,
-    cad = { tolerances = { width = [0.021 mm, -0.021 mm], height = [0.2 mm, 0] } },
-  }
-
-  join crown in blank.end
-  join light_holes on blank { at = web_x0, across = hole_pcd / 2, around = 90 deg, count = 4 }
-  join [bore_cut, keyway] in blank.start
-
-  cad = {
-    sheet = "A3", scale = 1:2, standard = "ISO", language = "en", views = ["section_front"],
-    style = { pitch = 7 mm, hatch = [3.175, 2.2] mm },
-    details = [{ of = "bore_cut", view = "right", r = 85 mm, scale = 1:2, boundary = "none" }],
-    roughness = "Rz 20", general = "holes H14, shafts h14, others ±IT14/2",
-    circles = [pitch_d], kind = "toothed", teeth = false, accuracy = "8", heat = "300 to 330 HB",
-    dims = [
-      { diameter = "crown", side = "left" },
-      { diameter = "bore_cut", view = "partial right", side = "left", form = "across" },
-      { kind = "keyway_depth", view = "partial right", side = "right" },
-      { kind = "keyway_width", view = "partial right", side = "above" },
-    ],
-    marks = [
-      { datum = "A", face = "bore_cut.side" },
-      { tolerance = "cylindricity", value = 0.03 mm, face = "bore_cut.side" },
-      { ra = 0.8, machined = true, face = "bore_cut.side" },
-      { tolerance = "run-out", value = 0.05 mm, to = "A", face = "crown.side" },
-      { ra = 1.25, machined = true, face = "crown.side" },
-      { tolerance = "run-out", value = 0.04 mm, to = "A", face = "blank.start" },
-      { tolerance = "run-out", value = 0.04 mm, to = "A", face = "crown.end" },
-      { tolerance = "run-out", value = 0.04 mm, to = "A", face = "crown.start" },
-      { ra = 1.6, machined = true, faces = ["keyway.side2", "keyway.side4"], side = "above" },
-      { ra = 3.2, machined = true, face = "keyway.side3", view = "partial right", side = "left" },
-      {
-        tolerance = "symmetry",
-        value = 0.02 mm,
-        to = "A",
-        face = "keyway.side4",
-        view = "partial right",
-        side = "right",
-      },
-      {
-        tolerance = "parallelism",
-        value = 0.02 mm,
-        to = "A",
-        face = "keyway.side4",
-        view = "partial right",
-        side = "right",
-      },
-    ],
-    notes = [
-      "Quenched and tempered to 300 to 330 HB.",
-      "Sizes without a tolerance: holes H14, shafts h14, others ±IT14/2.",
-      "Fillets without a size: R4.",
-    ],
-    tables = [{
-      place = "top right", widths = [54, 14, 30] mm, row = 7.5 mm,
-      rows = [
-        ["Module", "m", module as mm], ["Teeth", "Z", teeth], ["Hand", "-", "Left"],
-        ["Helix angle", "β", "16.2°"], ["Accuracy grade", "-", "8"], ["Profile shift", "x", shift],
-        ["Pitch diameter", "d", pitch_d as mm],
-      ],
-    }],
-    title = {
-      project = "Chain conveyor drive", name = "Helical gear",
-      number = "ARCHEE-L01-01", drawn = "Archee", guided = "", organisation = "Archee Studio",
-      quantity = 1, page = 1, pages = 1,
-    },
-  }
+pub part OutputGear() {
+    about = "Top-level A3 detail drawing for the quenched and tempered 42CrMo4 output helical gear"
+    conveyor = ConveyorSpec()
+    drive = Drive(duty: conveyor.duty, gears: conveyor.gears, losses: conveyor.losses, use_motor_power: conveyor.motor_power)
+    pair = ToothPair(ratio: drive.helical_ratio, gears: conveyor.gears)
+    gear = DrivenGear(pair: pair, rim_width: conveyor.gears.width, hub_len: conveyor.output_shaft.hub_length, bore_d: conveyor.output_shaft.gear_seat_d, material_name: conveyor.materials.gears)
 }

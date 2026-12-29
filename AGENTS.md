@@ -8,8 +8,9 @@ We build the agents that build the machines that build the world, so that more p
 
 | Path | Holds |
 | --- | --- |
-| `design` | the gearbox, in Arc. `assembly.arcl` is the whole of it |
-| `design/rules.arql` | the rules it must obey, such as how long a bearing has to last |
+| `design` | the gearbox, in Arc (`arcl 0.1.0`). `assembly.arcl` holds `WormHelicalReducer(duty, choices)` and `Gearbox()` |
+| `design/calc` | duty, drive, fits, bearings, keys, shaft line, loads, and strength invariants |
+| `design/verify.arcl` | tests and property checks for the 20,000 h spec, compact second duty, and regressions |
 | `docs/bearing.md` | the mistake in our first version, with the sums |
 | `docs/limits.md` | what is not checked, what is close to a limit, and the known faults |
 | `docs/release.md` | how a version goes out |

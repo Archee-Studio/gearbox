@@ -1,0 +1,183 @@
+arcl 0.1.0
+
+use std.mcad.fasteners.bolt.{BoltSize, bolt_across_flats, bolt_head_height, bolt_nominal_dia, bolt_nut_size, bolt_pitch, bolt_thread_length, bolt_washer_size}
+
+use std.mcad.fasteners.nut.{nut_height_jam, nut_height_max}
+
+use std.mcad.fasteners.pin.{taper_pin_large_dia}
+
+use std.mcad.fasteners.washer.{plain_washer_id, plain_washer_od, plain_washer_thick, spring_washer_id, spring_washer_od, spring_washer_thick}
+
+use std.mcad.shape.{cylinder, extrude, hex}
+
+use std.paper.sheet.{Cad}
+
+pub fn bolt_of_d(d: Length) -> BoltSize requires d > 0 mm, "positive d" { if d <= 3 mm { .M3 } else if d <= 4 mm { .M4 } else if d <= 5 mm { .M5 } else if d <= 6 mm { .M6 } else if d <= 8 mm { .M8 } else if d <= 10 mm { .M10 } else if d <= 12 mm { .M12 } else if d <= 14 mm { .M14 } else if d <= 16 mm { .M16 } else if d <= 18 mm { .M18 } else if d <= 20 mm { .M20 } else if d <= 22 mm { .M22 } else if d <= 24 mm { .M24 } else if d <= 27 mm { .M27 } else if d <= 30 mm { .M30 } else if d <= 33 mm { .M33 } else { .M36 } }
+
+pub fn foundation_bolt_size(centre: Length) -> BoltSize requires centre > 0 mm, "positive centre" ensures bolt_nominal_dia(result) >= 12 mm {
+    let d_min = 0.036 * centre + 12 mm
+    if d_min <= 12 mm { .M12 } else if d_min <= 16 mm { .M16 } else if d_min <= 20 mm { .M20 } else if d_min <= 24 mm { .M24 } else if d_min <= 27 mm { .M27 } else if d_min <= 30 mm { .M30 } else { .M36 }
+}
+
+pub fn lug_bolt_size(d1_d: Length) -> BoltSize requires d1_d > 0 mm, "positive d1" { bolt_of_d(0.75 * d1_d) }
+
+pub fn flange_bolt_size(d2_d: Length) -> BoltSize requires d2_d > 0 mm, "positive d2" { bolt_of_d(0.85 * d2_d) }
+
+pub fn cover_bolt_size(bearing_od: Length) -> BoltSize requires bearing_od > 0 mm, "positive OD" { if bearing_od <= 60 mm { .M6 } else if bearing_od <= 135 mm { .M8 } else if bearing_od <= 150 mm { .M10 } else if bearing_od <= 200 mm { .M12 } else { .M16 } }
+
+pub fn cover_bolt_count(bearing_od: Length) -> Count requires bearing_od > 0 mm, "positive OD" ensures result >= 4 { if bearing_od <= 150 mm { 4 } else if bearing_od <= 240 mm { 6 } else { 8 } }
+
+pub fn cover_bolt_pcd(bearing_od: Length) -> Length requires bearing_od > 0 mm, "positive OD" ensures result > bearing_od { bearing_od + 4 * bolt_nominal_dia(cover_bolt_size(bearing_od)) }
+
+pub fn cover_flange_od(bearing_od: Length) -> Length requires bearing_od > 0 mm, "positive OD" ensures result > cover_bolt_pcd(bearing_od) { bearing_od + 8 * bolt_nominal_dia(cover_bolt_size(bearing_od)) }
+
+pub fn clearance_hole_d(size: BoltSize) -> Length ensures result > bolt_nominal_dia(size) { match size {
+    .M3 => 3.4 mm
+    .M4 => 4.5 mm
+    .M5 => 5.5 mm
+    .M6 => 6.6 mm
+    .M8 => 9 mm
+    .M10 => 11 mm
+    .M12 => 13.5 mm
+    .M14 => 15.5 mm
+    .M16 => 18 mm
+    .M18 => 20 mm
+    .M20 => 21 mm
+    .M22 => 24 mm
+    .M24 => 26 mm
+    .M27 => 30 mm
+    .M30 => 33 mm
+    .M33 => 36 mm
+    .M36 => 39 mm
+} }
+
+pub fn spotface_d(size: BoltSize) -> Length ensures result > clearance_hole_d(size) { plain_washer_od(bolt_washer_size(size)) }
+
+pub fn tap_depth(size: BoltSize) -> Length ensures result >= 2 * bolt_nominal_dia(size) { 2 * bolt_nominal_dia(size) }
+
+pub fn drill_depth(size: BoltSize) -> Length ensures result > tap_depth(size) { tap_depth(size) + 6 mm }
+
+pub fn taper_pin_d(flange_bolt_d: Length) -> Length requires flange_bolt_d > 0 mm, "positive flange bolt" ensures result >= 2 mm {
+    let t = 0.5 * flange_bolt_d
+    if t <= 2 mm { 2 mm } else if t <= 3 mm { 3 mm } else if t <= 4 mm { 4 mm } else if t <= 5 mm { 5 mm } else if t <= 6 mm { 6 mm } else if t <= 8 mm { 8 mm } else if t <= 10 mm { 10 mm } else if t <= 12 mm { 12 mm } else if t <= 16 mm { 16 mm } else { 20 mm }
+}
+
+pub fn seal_outer_d(shaft_d: Length) -> Length requires shaft_d > 0 mm, "positive shaft d" ensures result > shaft_d { if shaft_d <= 25 mm { 40 mm } else if shaft_d <= 35 mm { 50 mm } else if shaft_d <= 40 mm { 55 mm } else if shaft_d <= 45 mm { 62 mm } else if shaft_d <= 50 mm { 72 mm } else if shaft_d <= 65 mm { 85 mm } else if shaft_d <= 80 mm { 105 mm } else if shaft_d <= 100 mm { 125 mm } else if shaft_d <= 110 mm { 140 mm } else { shaft_d + 30 mm } }
+
+pub fn seal_width(shaft_d: Length) -> Length requires shaft_d > 0 mm, "positive shaft d" ensures result >= 7 mm { if shaft_d <= 38 mm { 7 mm } else if shaft_d <= 40 mm { 7.6 mm } else if shaft_d <= 55 mm { 8 mm } else if shaft_d <= 80 mm { 10 mm } else if shaft_d <= 110 mm { 10.5 mm } else { 12 mm } }
+
+pub fn standard_bolt_len(min_len: Length) -> Length requires min_len > 0 mm, "positive min_len" ensures result >= 14 mm { if min_len <= 14 mm { 14 mm } else if min_len <= 16 mm { 16 mm } else if min_len <= 20 mm { 20 mm } else if min_len <= 25 mm { 25 mm } else if min_len <= 30 mm { 30 mm } else if min_len <= 35 mm { 35 mm } else if min_len <= 40 mm { 40 mm } else if min_len <= 45 mm { 45 mm } else if min_len <= 50 mm { 50 mm } else if min_len <= 55 mm { 55 mm } else if min_len <= 60 mm { 60 mm } else if min_len <= 62 mm { 62 mm } else if min_len <= 65 mm { 65 mm } else if min_len <= 70 mm { 70 mm } else if min_len <= 80 mm { 80 mm } else if min_len <= 90 mm { 90 mm } else if min_len <= 100 mm { 100 mm } else if min_len <= 120 mm { 120 mm } else if min_len <= 140 mm { 140 mm } else if min_len <= 160 mm { 160 mm } else if min_len <= 170 mm { 170 mm } else if min_len <= 180 mm { 180 mm } else { 200 mm } }
+
+pub fn bolt_stack_len(size: BoltSize, grip: Length) -> Length { standard_bolt_len(grip + spring_washer_thick(bolt_washer_size(size)) + nut_height_max(bolt_nut_size(size)) + 2 * bolt_pitch(size)) }
+
+pub fn or_len(pick: Length, fallback: Length) -> Length { if pick > 0 mm { pick } else { fallback } }
+
+pub part JamNut(size: BoltSize, given_height: Length = 0 mm, mat: Text = "S235") {
+    about = "DIN 439 thin hexagon jam nut"
+    name = "Jam nut ${size}"
+    code = "${size}"
+    material = mat
+    let d = bolt_nominal_dia(size)
+    let across = bolt_across_flats(size)
+    let thick = or_len(given_height, nut_height_jam(bolt_nut_size(size)))
+    cad = Cad { whole: true }
+    body = extrude(outline: hex(across), length: thick, cad: Cad { hex: across, hex_both: true })
+    bore = cut(cylinder(d: d, length: thick))
+    join bore on body
+}
+
+pub part FastenerSpec(size: BoltSize, length: Length, given_hole_d: Length = 0 mm, given_spotface_d: Length = 0 mm, given_tap: Length = 0 mm, given_drill: Length = 0 mm) {
+    about = "Bolt, nut, washer, clearance hole, spotface and cast-iron tap depth spec"
+    let ws = bolt_washer_size(size)
+    let ns = bolt_nut_size(size)
+    d = bolt_nominal_dia(size)
+    pitch = bolt_pitch(size)
+    across = bolt_across_flats(size)
+    head = bolt_head_height(size)
+    nut = nut_height_max(ns)
+    thread_len = bolt_thread_length(size, length)
+    washer_id = plain_washer_id(ws)
+    washer_od = plain_washer_od(ws)
+    washer_t = plain_washer_thick(ws)
+    spring_id = spring_washer_id(ws)
+    spring_od = spring_washer_od(ws)
+    spring_t = spring_washer_thick(ws)
+    hole_d = or_len(given_hole_d, clearance_hole_d(size))
+    spotface = or_len(given_spotface_d, spotface_d(size))
+    tap = or_len(given_tap, tap_depth(size))
+    drill = or_len(given_drill, tap + 6 mm)
+    invariant tap >= 2 * d, "threads in cast iron need depth at least 2 * d"
+    invariant drill > tap, "drill depth must exceed tap depth"
+}
+
+pub part CoverHardware(bearing_od: Length, flange_thick: Length = 13 mm, given_d: Length = 0 mm, given_count: Count = 0, given_pcd: Length = 0 mm, given_flange_od: Length = 0 mm, given_shim_od: Length = 0 mm, given_len: Length = 0 mm, given_tap: Length = 0 mm, given_shim: Length = 0 mm) {
+    about = "Bearing cover bolt pattern, flange OD, hole, tap depth and shim thickness"
+    size = if given_d > 0 mm { bolt_of_d(given_d) } else { cover_bolt_size(bearing_od) }
+    d = bolt_nominal_dia(size)
+    count = if given_count > 0 { given_count } else { cover_bolt_count(bearing_od) }
+    pcd = or_len(given_pcd, cover_bolt_pcd(bearing_od))
+    across = pcd / 2
+    turn = 180 deg / count
+    flange_od = or_len(given_flange_od, cover_flange_od(bearing_od))
+    shim_od = or_len(given_shim_od, flange_od)
+    length = or_len(given_len, standard_bolt_len(flange_thick + 1.5 * d))
+    fastener = FastenerSpec(size: size, length: length, given_tap: given_tap)
+    hole_d = fastener.hole_d
+    tap = fastener.tap
+    drill = fastener.drill
+    shim_thick = or_len(given_shim, 1.5 mm)
+}
+
+pub part SealSpec(shaft_d: Length, given_od: Length = 0 mm, given_width: Length = 0 mm) {
+    about = "Rotary shaft lip seal bore, OD and width"
+    bore = shaft_d
+    outer_d = or_len(given_od, seal_outer_d(shaft_d))
+    width = or_len(given_width, seal_width(shaft_d))
+    invariant outer_d > bore, "seal outer_d must exceed bore"
+}
+
+pub part PinSpec(flange_bolt_d: Length, grip: Length = 35 mm, given_d: Length = 0 mm, given_len: Length = 0 mm, given_hole_d: Length = 0 mm) {
+    about = "Housing locating taper pin (1:50)"
+    d = or_len(given_d, taper_pin_d(flange_bolt_d))
+    length = or_len(given_len, standard_bolt_len(max(grip, 3 * d)))
+    thick_d = taper_pin_large_dia(d, length)
+    hole_d = or_len(given_hole_d, d)
+}
+
+pub part HardwareChoices(foundation_d: Length = 0 mm, foot_hole_d: Length = 0 mm, foot_hole_depth: Length = 0 mm, spotface_d: Length = 0 mm, spotface_depth: Length = 0 mm, lug_d: Length = 0 mm, lug_len: Length = 0 mm, lug_hole_depth: Length = 0 mm, flange_d: Length = 0 mm, flange_len: Length = 0 mm, flange_depth_base: Length = 0 mm, flange_depth_lid: Length = 0 mm, pin_d: Length = 0 mm, pin_len: Length = 0 mm, pin_hole_d: Length = 0 mm, pin_depth_base: Length = 0 mm, pin_depth_lid: Length = 0 mm, jack_d: Length = 0 mm, jack_len: Length = 0 mm, jack_nut_h: Length = 0 mm, win_d: Length = 0 mm, win_len: Length = 0 mm, win_tap: Length = 0 mm, win_drill: Length = 0 mm, worm_d: Length = 0 mm, worm_n: Count = 0, worm_pcd: Length = 0 mm, worm_od: Length = 0 mm, worm_len: Length = 0 mm, worm_tap: Length = 0 mm, worm_shim: Length = 0 mm, worm_cart_shim: Length = 0 mm, mid_d: Length = 0 mm, mid_n: Count = 0, mid_pcd: Length = 0 mm, mid_od: Length = 0 mm, mid_len: Length = 0 mm, mid_tap: Length = 0 mm, mid_shim: Length = 0 mm, out_d: Length = 0 mm, out_n: Count = 0, out_pcd: Length = 0 mm, out_od: Length = 0 mm, out_shim_od: Length = 0 mm, out_len: Length = 0 mm, out_tap: Length = 0 mm, out_shim: Length = 0 mm, worm_seal_od: Length = 0 mm, worm_seal_w: Length = 0 mm, out_seal_od: Length = 0 mm, out_seal_w: Length = 0 mm) {
+    about = "Optional housing hardware overrides; zero selects standard sizing rules"
+}
+
+pub part HousingHardware(centre: Length, worm_bearing_od: Length, mid_bearing_od: Length, out_bearing_od: Length, worm_seal_d: Length, out_seal_d: Length, choices: HardwareChoices, foot_grip: Length = 28 mm, lug_grip: Length = 140 mm, flange_grip: Length = 35 mm) {
+    about = "Resolved housing bolts, nuts, washers, holes, pins, seals and shims"
+    let c = choices
+    let d1_s = if c.foundation_d > 0 mm { bolt_of_d(c.foundation_d) } else { foundation_bolt_size(centre) }
+    let d1_d = bolt_nominal_dia(d1_s)
+    foundation = FastenerSpec(size: d1_s, length: bolt_stack_len(d1_s, foot_grip), given_hole_d: c.foot_hole_d, given_spotface_d: c.spotface_d)
+    foot_hole_depth = or_len(c.foot_hole_depth, foot_grip + 2 mm)
+    foot_spotface_d = foundation.spotface
+    foot_spotface_depth = or_len(c.spotface_depth, 2 mm)
+    let d2_s = if c.lug_d > 0 mm { bolt_of_d(c.lug_d) } else { lug_bolt_size(d1_d) }
+    let d2_d = bolt_nominal_dia(d2_s)
+    lug = FastenerSpec(size: d2_s, length: or_len(c.lug_len, bolt_stack_len(d2_s, lug_grip)))
+    lug_hole_depth = or_len(c.lug_hole_depth, lug_grip)
+    let d3_s = if c.flange_d > 0 mm { bolt_of_d(c.flange_d) } else { flange_bolt_size(d2_d) }
+    let d3_d = bolt_nominal_dia(d3_s)
+    flange = FastenerSpec(size: d3_s, length: or_len(c.flange_len, bolt_stack_len(d3_s, flange_grip)))
+    flange_hole_depth_base = or_len(c.flange_depth_base, 22 mm)
+    flange_hole_depth_lid = or_len(c.flange_depth_lid, 20 mm)
+    pin = PinSpec(flange_bolt_d: d3_d, grip: flange_grip, given_d: c.pin_d, given_len: c.pin_len, given_hole_d: c.pin_hole_d)
+    pin_hole_depth_base = or_len(c.pin_depth_base, 22 mm)
+    pin_hole_depth_lid = or_len(c.pin_depth_lid, 20 mm)
+    let j_s = if c.jack_d > 0 mm { bolt_of_d(c.jack_d) } else { d3_s }
+    jack = FastenerSpec(size: j_s, length: or_len(c.jack_len, standard_bolt_len(2 * bolt_nominal_dia(j_s) + 5 mm)))
+    jack_nut_height = or_len(c.jack_nut_h, nut_height_jam(bolt_nut_size(j_s)))
+    let w_s = if c.win_d > 0 mm { bolt_of_d(c.win_d) } else { if centre < 160 mm { .M6 } else { .M8 } }
+    window = FastenerSpec(size: w_s, length: or_len(c.win_len, standard_bolt_len(14 mm)), given_tap: c.win_tap, given_drill: c.win_drill)
+    worm_cover = CoverHardware(bearing_od: worm_bearing_od, flange_thick: 10 mm, given_d: c.worm_d, given_count: c.worm_n, given_pcd: c.worm_pcd, given_flange_od: c.worm_od, given_len: c.worm_len, given_tap: c.worm_tap, given_shim: or_len(c.worm_shim, 1 mm))
+    worm_cart_shim_thick = or_len(c.worm_cart_shim, 1 mm)
+    mid_cover = CoverHardware(bearing_od: mid_bearing_od, flange_thick: 13 mm, given_d: c.mid_d, given_count: c.mid_n, given_pcd: c.mid_pcd, given_flange_od: c.mid_od, given_len: c.mid_len, given_tap: c.mid_tap, given_shim: or_len(c.mid_shim, 1.5 mm))
+    out_cover = CoverHardware(bearing_od: out_bearing_od, flange_thick: 19 mm, given_d: c.out_d, given_count: c.out_n, given_pcd: c.out_pcd, given_flange_od: c.out_od, given_shim_od: c.out_shim_od, given_len: c.out_len, given_tap: c.out_tap, given_shim: or_len(c.out_shim, 3.5 mm))
+    worm_seal = SealSpec(shaft_d: worm_seal_d, given_od: c.worm_seal_od, given_width: c.worm_seal_w)
+    out_seal = SealSpec(shaft_d: out_seal_d, given_od: c.out_seal_od, given_width: c.out_seal_w)
+}

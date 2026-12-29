@@ -1,0 +1,233 @@
+arcl 0.1.0
+
+use std.mcad.bearings.bearing.{bearing_l10h}
+
+pub fn bearing_kind(code: Text) -> Text { match code {
+    "32310" => "taper"
+    "32216" => "taper"
+    "30222" => "taper"
+    "30307" => "taper"
+    "30306" => "taper"
+    "NU308" => "roller"
+    "6207" => "ball"
+    "6206" => "ball"
+    "7216" => "angular"
+    "7216 AC" => "angular"
+    "7022" => "angular"
+    "7022 AC" => "angular"
+    "7211" => "angular"
+    "7211 AC" => "angular"
+    _ => "unknown"
+} }
+
+pub fn bearing_bore_d(code: Text) -> Length { match code {
+    "32310" => 50 mm
+    "32216" => 80 mm
+    "30222" => 110 mm
+    "30307" => 35 mm
+    "30306" => 30 mm
+    "NU308" => 40 mm
+    "6207" => 35 mm
+    "6206" => 30 mm
+    "7216" => 80 mm
+    "7216 AC" => 80 mm
+    "7022" => 110 mm
+    "7022 AC" => 110 mm
+    "7211" => 55 mm
+    "7211 AC" => 55 mm
+    _ => 0 mm
+} }
+
+pub fn bearing_outer_d(code: Text) -> Length { match code {
+    "32310" => 110 mm
+    "32216" => 140 mm
+    "30222" => 200 mm
+    "30307" => 80 mm
+    "30306" => 72 mm
+    "NU308" => 90 mm
+    "6207" => 72 mm
+    "6206" => 62 mm
+    "7216" => 140 mm
+    "7216 AC" => 140 mm
+    "7022" => 170 mm
+    "7022 AC" => 170 mm
+    "7211" => 100 mm
+    "7211 AC" => 100 mm
+    _ => 0 mm
+} }
+
+pub fn bearing_width(code: Text) -> Length { match code {
+    "32310" => 42.25 mm
+    "32216" => 35.25 mm
+    "30222" => 41 mm
+    "30307" => 22.75 mm
+    "30306" => 20.75 mm
+    "NU308" => 23 mm
+    "6207" => 17 mm
+    "6206" => 16 mm
+    "7216" => 26 mm
+    "7216 AC" => 26 mm
+    "7022" => 28 mm
+    "7022 AC" => 28 mm
+    "7211" => 21 mm
+    "7211 AC" => 21 mm
+    _ => 0 mm
+} }
+
+pub fn bearing_cone_w(code: Text) -> Length { match code {
+    "32310" => 40 mm
+    "32216" => 33 mm
+    "30222" => 38 mm
+    "30307" => 21 mm
+    "30306" => 19 mm
+    _ => bearing_width(code)
+} }
+
+pub fn bearing_cup_w(code: Text) -> Length { match code {
+    "32310" => 33 mm
+    "32216" => 28 mm
+    "30222" => 32 mm
+    "30307" => 18 mm
+    "30306" => 16 mm
+    _ => bearing_width(code)
+} }
+
+pub fn bearing_dyn_c(code: Text) -> Force { match code {
+    "32310" => 204 kN
+    "32216" => 221 kN
+    "30222" => 360 kN
+    "30307" => 48.1 kN
+    "30306" => 66.5 kN
+    "NU308" => 65 kN
+    "6207" => 28.4 kN
+    "6206" => 21.6 kN
+    "7216" => 98.5 kN
+    "7216 AC" => 98.5 kN
+    "7022" => 102 kN
+    "7022 AC" => 102 kN
+    "7211" => 56.5 kN
+    "7211 AC" => 56.5 kN
+    _ => 0 kN
+} }
+
+pub fn bearing_stat_c0(code: Text) -> Force { match code {
+    "32310" => 232 kN
+    "32216" => 265 kN
+    "30222" => 435 kN
+    "30307" => 77 kN
+    "30306" => 61 kN
+    "NU308" => 57 kN
+    "6207" => 15.3 kN
+    "6206" => 11.3 kN
+    "7216" => 76 kN
+    "7216 AC" => 76 kN
+    "7022" => 93 kN
+    "7022 AC" => 93 kN
+    "7211" => 39.5 kN
+    "7211 AC" => 39.5 kN
+    _ => 0 kN
+} }
+
+pub fn bearing_e(code: Text) -> Ratio { match code {
+    "32310" => 0.344828
+    "32216" => 0.41958
+    "30222" => 0.41958
+    "30307" => 0.319149
+    "30306" => 0.315789
+    "NU308" => 0
+    "6207" => 0
+    "6206" => 0
+    "7216" => 0.68
+    "7216 AC" => 0.68
+    "7022" => 0.68
+    "7022 AC" => 0.68
+    "7211" => 0.68
+    "7211 AC" => 0.68
+    _ => 0
+} }
+
+pub fn bearing_x(code: Text) -> Ratio { match code {
+    "32310" => 0.4
+    "32216" => 0.4
+    "30222" => 0.4
+    "30307" => 0.4
+    "30306" => 0.4
+    "NU308" => 1
+    "6207" => 1
+    "6206" => 1
+    "7216" => 0.41
+    "7216 AC" => 0.41
+    "7022" => 0.41
+    "7022 AC" => 0.41
+    "7211" => 0.41
+    "7211 AC" => 0.41
+    _ => 1
+} }
+
+pub fn bearing_y(code: Text) -> Ratio { match code {
+    "32310" => 1.74
+    "32216" => 1.43
+    "30222" => 1.43
+    "30307" => 1.88
+    "30306" => 1.9
+    "NU308" => 0
+    "6207" => 0
+    "6206" => 0
+    "7216" => 0.87
+    "7216 AC" => 0.87
+    "7022" => 0.87
+    "7022 AC" => 0.87
+    "7211" => 0.87
+    "7211 AC" => 0.87
+    _ => 0
+} }
+
+pub fn bearing_exp(code: Text) -> Ratio { match bearing_kind(code) {
+    "taper" => 10 / 3
+    "roller" => 10 / 3
+    _ => 3
+} }
+
+pub part PressureCentre(size: Text) {
+    about = "Distance from the outer face of a tapered roller bearing to its pressure centre"
+    reach = bearing_width(size) / 2 + (bearing_bore_d(size) + bearing_outer_d(size)) / 4 * bearing_e(size) / 1.5
+}
+
+pub part BearingLifeSum(place: Text, size: Text, speed: AngularVelocity, radial: Force, axial: Force = 0 N, hours: Time = 20000 h, shock: Ratio = 1.0, enforce: Bool = true) {
+    about = "ISO 281 L10h bearing life sum using catalog ratings; enforces L10h >= hours when enforce is true"
+    let e = bearing_e(size)
+    let x = bearing_x(size)
+    let y = bearing_y(size)
+    let c = bearing_dyn_c(size)
+    let p_exp = bearing_exp(size)
+    let use_axial = e > 0 && axial > e * max(radial, 0.001 N)
+    equiv_unshocked = if use_axial { x * radial + y * axial } else { radial }
+    load = shock * equiv_unshocked
+    life = if c > 0 N && load > 0 N && speed > 0 rpm { bearing_l10h(c, load, speed, p_exp) } else { 0 h }
+    life_hours = life / (1 h)
+    ok = bearing_kind(size) != "unknown" && life >= hours
+    invariant !enforce || bearing_kind(size) != "unknown", "unknown bearing code"
+    invariant !enforce || life >= hours, "bearing wears out before required hours"
+}
+
+pub part BearingPairAxial(first: Text, first_radial: Force, second_radial: Force, axial: Force) {
+    about = "Axial load sharing between two facing tapered or angular bearings with push onto the first bearing"
+    let e = bearing_e(first)
+    let y = bearing_y(first)
+    let s1 = 0.5 * first_radial / max(y, 0.001)
+    let s2 = 0.5 * second_radial / max(y, 0.001)
+    let induced_first = if bearing_kind(first) == "angular" { e * first_radial } else { s1 }
+    let induced_second = if bearing_kind(first) == "angular" { e * second_radial } else { s2 }
+    first_axial = max(induced_first, induced_second + axial)
+    second_axial = max(induced_second, induced_first - axial)
+}
+
+pub part FacingPair(place: Text, size: Text, speed: AngularVelocity, first: Force, second: Force, axial: Force, hours: Time = 20000 h, shock: Ratio = 1.0, enforce: Bool = true) {
+    about = "Two bearings facing each other, checked with gear axial thrust acting onto either bearing"
+    onto_first = BearingPairAxial(first: size, first_radial: first, second_radial: second, axial: axial)
+    onto_second = BearingPairAxial(first: size, first_radial: second, second_radial: first, axial: axial)
+    first_life = BearingLifeSum(place: "${place} first", size: size, speed: speed, radial: first, axial: onto_first.first_axial, hours: hours, shock: shock, enforce: enforce)
+    second_life = BearingLifeSum(place: "${place} second", size: size, speed: speed, radial: second, axial: onto_second.first_axial, hours: hours, shock: shock, enforce: enforce)
+    min_life = min(first_life.life, second_life.life)
+    ok = first_life.ok && second_life.ok
+}
