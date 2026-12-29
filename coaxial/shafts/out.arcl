@@ -86,7 +86,7 @@ pub part SlowWheel() {
     join light on body {
         at = web_x0
         across = 128.1 mm
-        around = 45 deg
+        around = 0 deg
         count = 4
     }
 }

@@ -141,7 +141,7 @@ pub part WheelHub(pair: WormPair, key: KeySeat, choices: Choices) {
     join light on hub {
         at = web_recess
         across = light_across
-        around = 45 deg
+        around = 0 deg
         count = 4
     }
 }

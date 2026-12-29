@@ -125,7 +125,7 @@ pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137,
     wheel_bore_d = 80 mm
     wheel_hub_d = 94 mm
     wheel_web_t = 24.5 mm
-    wheel_light_d = 30.5 mm
+    wheel_light_d = 20 mm
     wheel_light_pcd = 216 mm
     require abs(a_calc - a_w) < 0.05 mm, "helical pitch diameters match 250 mm centre distance"
     require width_pinion > width_wheel, "helical pinion is wider than wheel"

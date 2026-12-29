@@ -123,14 +123,14 @@ pub part HelicalWheel(helical: HelicalStageSpec) {
     blank = revolve(outline: [[0 mm, 0 mm], [rim_w, 0 mm], [rim_w, r_hub], [w1, r_hub, fil], [w1, r_rim_in, fil], [rim_w, r_rim_in], [rim_w, r_root], [0 mm, r_root], [0 mm, r_rim_in], [w0, r_rim_in, fil], [w0, r_hub, fil], [0 mm, r_hub]])
     bore_cut = cut(cylinder(d: bore @ H7, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { dims: ["d"] }))
     crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { hatch: false, slant: helix, dims: ["d", "length"] }, mesh: Teeth { section: involute(module, teeth, 0, helix), count: teeth, twist: 2 * rim_w * tan(helix) / pitch_d * 1 rad })
-    light = cut(cylinder(d: 30.5 mm, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm))
+    light = cut(cylinder(d: 20 mm, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm))
     slot = BomHubKeyway(bore: bore, width: 22 mm, hub_depth: 5.4 mm, length: rim_w)
     join bore_cut in blank.start
     join crown, slot on blank
     join light on blank {
         at = w0
         across = 108 mm
-        around = 45 deg
+        around = 0 deg
         count = 6
     }
 }
