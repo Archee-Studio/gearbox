@@ -14,14 +14,21 @@ pub fn bevel_assembly_notes() -> List<Text> { [
     "Unspecified tolerances: H8 holes, h8 shafts."
 ] }
 
+pub fn two(x: Ratio) -> Text {
+    let cents = round(x * 100)
+    let whole = floor(cents / 100)
+    let rest = cents - 100 * whole
+    if rest == 0 { "${whole}" } else if rest < 10 { "${whole}.0${rest}" } else { "${whole}.${rest}" }
+}
+
 pub part BevelTechData(cfg: GearboxSpec) {
-    about = "Exact TCVN technical data table matching A0 assembly drawing"
+    about = "Power, speed and torque of every shaft, as worked out by DutySpec"
     let d = cfg.duty
     header_row = [Split { split: ["Qty", "Shaft"] }, "Motor", "I", "II", "III", "Drum"]
-    power_row = ["Power P, kW", "6.23", "5.86", "5.63", "5.46", "5.30"]
-    ratio_row = ["Ratio u", "2.205", "3.15", "2.54", "1", "-"]
-    speed_row = ["Speed n, rpm", "970", "439.91", "139.65", "54.98", "54.98"]
-    torque_row = ["Torque T, N·m", "61.38", "127.26", "384.59", "948.54", "920.27"]
+    power_row = ["Power P, kW", two(d.power_motor / (1 kW)), two(d.power_i / (1 kW)), two(d.power_ii / (1 kW)), two(d.power_iii / (1 kW)), two(d.load.power / (1 kW))]
+    ratio_row = ["Ratio u", two(d.u_belt), two(cfg.bevel.ratio), two(cfg.helical.ratio), "1", "-"]
+    speed_row = ["Speed n, rpm", two(d.motor_speed / (1 rpm)), two(d.speed_i / (1 rpm)), two(d.speed_ii / (1 rpm)), two(d.speed_iii / (1 rpm)), two(d.speed_iii / (1 rpm))]
+    torque_row = ["Torque T, N·m", two(d.torque_motor / (1 Nm)), two(d.torque_i / (1 Nm)), two(d.torque_ii / (1 Nm)), two(d.torque_iii / (1 Nm)), two(d.torque_drum / (1 Nm))]
     duty_row = ["Life L_h, h", "${d.total_hours}", "-", "-", "-", "-"]
     table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [48, 22, 22, 22, 22, 22] mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row, duty_row] }
 }

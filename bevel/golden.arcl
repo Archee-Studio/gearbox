@@ -10,6 +10,8 @@ use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}
 
 use specs.{GearboxSpec}
 
+use strength.{BevelProof, KnownFaults}
+
 use std.mcad.fasteners.bolt.{bolt}
 
 use std.mcad.fasteners.nut.{nut}
@@ -26,6 +28,7 @@ pub part BevelHelicalReducer() {
     about = "Two-stage 90-degree bevel and helical gearbox (De 14 PA 19) with all three shafts in Z = 0"
     name = "Bevel-helical two-stage gearbox"
     cfg = GearboxSpec()
+    proof = BevelProof(cfg: cfg, known: KnownFaults(bevel_flank: true, helical_flank: true, helical_root: true, inner_bearing: true, keys: true, thin_spots: true))
     holds = BevelHousing(cfg: cfg)
     let p = holds.plan
     let xl = p.x_left

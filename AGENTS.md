@@ -9,12 +9,12 @@ We build the agents that build the machines that build the world, so that more p
 | Path | Holds |
 | --- | --- |
 | `worm` | the worm and helical gearbox, in Arc 0.2. `assembly.arcl` holds `WormHelicalReducer(duty, choices)` and `Gearbox()` |
-| `calc` | sums every gearbox uses: duty, fits, bearings, keys, tooth and bearing loads, shaft fatigue; `worm/calc` links to it |
+| `calc` | sums every gearbox uses: duty, fits, bearings, keys, steel limits, helical and bevel teeth, loads, shaft fatigue; each gearbox links to it |
 | `worm/stage` | what only the worm gearbox has: drive, shaft line, loads and strength of its two stages |
 | `worm/verify.arcl` | tests, some over generated input, for the 20,000 h spec, compact second duty, and regressions |
 | `casing` | one cast housing that sizes itself round its shafts, seats and oil; `bevel/casing` and `coaxial/casing` link to it. It can hold a bearing seat between two shafts on one line |
 | `coaxial` | two-stage coaxial helical reducer topology |
-| `bevel` | two-stage bevel and helical reducer topology |
+| `bevel` | two-stage bevel and helical reducer topology; `strength.arcl` proves it from power, speed and sizes, and `KnownFaults` names what it breaks |
 | `split` | two-stage split-input helical reducer topology |
 | `docs/bearing.md` | the mistake in our first version, with the sums |
 | `docs/limits.md` | what is not checked, what is close to a limit, and the known faults |

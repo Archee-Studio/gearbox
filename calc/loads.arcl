@@ -35,3 +35,28 @@ pub part GearForce(torque: Torque, pitch_d: Length, helix: Angle) {
     axial = tangential * tan(helix)
     total = sqrt(tangential ^ 2 + radial ^ 2 + axial ^ 2)
 }
+
+pub part LineBeam(span: Length, a1: Length, up1: Force, side1: Force, turn1: Torque = 0 Nm, a2: Length = 0 mm, up2: Force = 0 N, side2: Force = 0 N, turn2: Torque = 0 Nm) {
+    about = "Shaft on two bearings, at 0 and at span, with two loads anywhere along it; each axial force turns the shaft in the side plane"
+    near_up = -up1 - up2 - far_up
+    far_up = -(up1 * a1 + up2 * a2) / span
+    far_side = ((turn1 + turn2) * (1 rad) - side1 * a1 - side2 * a2) / span
+    near_side = -side1 - side2 - far_side
+    near = hypot_force(near_up, near_side)
+    far = hypot_force(far_up, far_side)
+    bend_first = max(line_bend(near_up, near_side, far_up, far_side, span, a1, up1, side1, 0 Nm, a2, up2, side2, turn2, a1), line_bend(near_up, near_side, far_up, far_side, span, a1, up1, side1, turn1, a2, up2, side2, turn2, a1))
+    bend_second = max(line_bend(near_up, near_side, far_up, far_side, span, a1, up1, side1, turn1, a2, up2, side2, 0 Nm, a2), line_bend(near_up, near_side, far_up, far_side, span, a1, up1, side1, turn1, a2, up2, side2, turn2, a2))
+    require span > 0 mm, "the bearings must stand apart"
+}
+
+pub fn past(x: Length, a: Length) -> Length { max(x - a, 0 mm) }
+
+pub fn line_bend(near_up: Force, near_side: Force, far_up: Force, far_side: Force, span: Length, a1: Length, up1: Force, side1: Force, turn1: Torque, a2: Length, up2: Force, side2: Force, turn2: Torque, x: Length) -> Torque {
+    let up = near_up * past(x, 0 mm) + far_up * past(x, span) + up1 * past(x, a1) + up2 * past(x, a2)
+    let c1 = if x >= a1 { turn1 } else { 0 Nm }
+    let c2 = if x >= a2 { turn2 } else { 0 Nm }
+    let side = near_side * past(x, 0 mm) + far_side * past(x, span) + side1 * past(x, a1) + side2 * past(x, a2) + (c1 + c2) * (1 rad)
+    sqrt(up ^ 2 + side ^ 2) / (1 rad)
+}
+
+pub fn beam_bend(beam: LineBeam, x: Length) -> Torque { line_bend(beam.near_up, beam.near_side, beam.far_up, beam.far_side, beam.span, beam.a1, beam.up1, beam.side1, beam.turn1, beam.a2, beam.up2, beam.side2, beam.turn2, x) }

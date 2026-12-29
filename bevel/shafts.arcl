@@ -4,7 +4,7 @@ use casing.plan.{EndSeat, Seat}
 
 use common.{AngularBearingPart, BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, TaperBearingPart}
 
-use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec}
+use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec, KeySpec}
 
 use std.mcad.drives.gear.{gear}
 
@@ -147,8 +147,8 @@ pub part ShaftISolid() {
     join s_brg2 on s_mid.end
     join s_seal on s_brg2.end
     join s_stub on s_seal.end
-    kw_pinion = BomKeyway(width: 8 mm, depth: 4 mm, length: 34 mm)
-    kw_stub = BomKeyway(width: 8 mm, depth: 4 mm, length: 30 mm)
+    kw_pinion = BomKeyway(width: 8 mm, depth: 4 mm, length: KeySpec().pinion1)
+    kw_stub = BomKeyway(width: 8 mm, depth: 4 mm, length: KeySpec().stub1)
     join kw_pinion in s_pinion.side {
         at = 10 mm
     }
@@ -230,8 +230,8 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     let spigot = cap_at - bearing_end
     shaft = ShaftISolid()
     pinion = BevelPinion(bevel: cfg.bevel)
-    key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x34", width: 8 mm, height: 7 mm, length: 34 mm)
-    key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x30", width: 8 mm, height: 7 mm, length: 30 mm)
+    key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x${cfg.keys.pinion1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.pinion1)
+    key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x${cfg.keys.stub1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.stub1)
     flinger = OilFlinger(item_name: "Oil thrower, shaft I", bore: 28 mm, outer_d: 46 mm, flange_d: 89 mm, total_len: 18 mm, flange_at: 9 mm, flange_len: 8.5 mm)
     brg_in = BallBearingPart(item_name: "Deep groove ball bearing, shaft I", code_name: "6406", d: 30 mm, od: bore, w: 23 mm)
     brg_out = BallBearingPart(item_name: "Deep groove ball bearing, shaft I", code_name: "6406", d: 30 mm, od: bore, w: 23 mm)
@@ -303,8 +303,8 @@ pub part ShaftIISolid() {
     join s_hel on s_sh.end
     join s_sp2 on s_hel.end
     join s_brg2 on s_sp2.end
-    kw_bevel = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 56 mm)
-    kw_hel = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 56 mm)
+    kw_bevel = BomKeyway(width: 14 mm, depth: 5.5 mm, length: KeySpec().bevel2)
+    kw_hel = BomKeyway(width: 14 mm, depth: 5.5 mm, length: KeySpec().helical2)
     join kw_bevel in s_bevel.side {
         at = 7 mm
     }
@@ -318,8 +318,8 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
     shaft = ShaftIISolid()
     wheel = BevelWheel(bevel: cfg.bevel)
     pinion = HelicalPinion(helical: cfg.helical)
-    key_bevel = BomKey(item_name: "Key, bevel wheel", item_code: "14x9x56", width: 14 mm, height: 9 mm, length: 56 mm)
-    key_hel = BomKey(item_name: "Key, helical pinion", item_code: "14x9x56", width: 14 mm, height: 9 mm, length: 56 mm)
+    key_bevel = BomKey(item_name: "Key, bevel wheel", item_code: "14x9x${cfg.keys.bevel2 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.bevel2)
+    key_hel = BomKey(item_name: "Key, helical pinion", item_code: "14x9x${cfg.keys.helical2 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.helical2)
     brg1 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: seat.bore, t: 19 mm, b: 19 mm, c: 14.5 mm)
     brg2 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: seat.bore, t: 19 mm, b: 19 mm, c: 14.5 mm)
     flinger1 = OilFlinger(item_name: "Oil thrower, shaft II lower", bore: 45 mm, outer_d: 57 mm, flange_d: seat.bore - 0.5 mm, total_len: 33 mm, flange_at: 8 mm, flange_len: 8 mm)
@@ -405,8 +405,8 @@ pub part ShaftIIISolid() {
     join s_sp2 on s_hel.end
     join s_brg2 on s_sp2.end
     join s_stub on s_brg2.end
-    kw_hel = BomKeyway(width: 22 mm, depth: 9 mm, length: 50 mm)
-    kw_stub = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 110 mm)
+    kw_hel = BomKeyway(width: 22 mm, depth: 9 mm, length: KeySpec().helical3)
+    kw_stub = BomKeyway(width: 14 mm, depth: 5.5 mm, length: KeySpec().stub3)
     join kw_hel in s_hel.side {
         at = 6 mm
     }
@@ -419,8 +419,8 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
     about = "Output shaft; low and high are the distances from each bearing to the face of its boss"
     shaft = ShaftIIISolid()
     wheel = HelicalWheel(helical: cfg.helical)
-    key_hel = BomKey(item_name: "Key, helical wheel", item_code: "22x14x50", width: 22 mm, height: 14 mm, length: 50 mm)
-    key_stub = BomKey(item_name: "Key, output coupling", item_code: "14x9x110", width: 14 mm, height: 9 mm, length: 110 mm)
+    key_hel = BomKey(item_name: "Key, helical wheel", item_code: "22x14x${cfg.keys.helical3 / (1 mm)}", width: 22 mm, height: 14 mm, length: cfg.keys.helical3)
+    key_stub = BomKey(item_name: "Key, output coupling", item_code: "14x9x${cfg.keys.stub3 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.stub3)
     brg1 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: seat.bore, w: 22 mm)
     brg2 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: seat.bore, w: 22 mm)
     flinger1 = OilFlinger(item_name: "Oil thrower, shaft III lower", bore: 64 mm, outer_d: 88 mm, flange_d: seat.bore - 1 mm, total_len: 33 mm, flange_at: 8 mm, flange_len: 9 mm)

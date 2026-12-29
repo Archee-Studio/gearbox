@@ -37,3 +37,29 @@ Arc's own limit for oil is 80 °C. We set 90. The heat sum uses 1.7 m² of housi
 - No tool is named for the worm's lock nut.
 - The A0 sheet lacks the mark for the slant of the helical teeth.
 - Arc cannot yet write STEP for the base and the lid. The release has STEP for the three shafts, and GLB for the whole gearbox.
+
+# The bevel and helical gearbox
+
+`bevel/strength.arcl` works out teeth, bearings, keys and shafts for 5.3 kW at 55 rpm over 37,248 hours. The gearbox as drawn does not pass. `golden.arcl` names each broken rule in `KnownFaults`, so the drawing still builds. Any other rule stops the build.
+
+| Rule it breaks | Value | Limit |
+| --- | --- | --- |
+| Bevel teeth, contact | 619 MPa | 401 MPa |
+| Helical teeth, contact | 746 MPa | 415 MPa |
+| Helical wheel, tooth root | 353 MPa | 288 MPa |
+| Inner bearing of shaft I | 22,758 h | 37,248 h |
+| Worst key, under the helical wheel | 167 MPa | 100 MPa |
+| Thinnest shaft place, the bevel pinion seat | 1.13 | 1.5 |
+
+By the same sums, grade 7 teeth in 42CrMo4 at 340 and 320 HB pass on both pairs. The keys must be longer or doubled, and shaft I thicker.
+
+What the sums take for granted:
+
+- Light shocks multiply the load by 1.25.
+- The belt and the coupling pull in the worst direction.
+- Every shaft shoulder has a radius of 1 mm. The drawing does not say.
+- The teeth have the largest errors their grade allows, and no crowning. Grade 9 teeth fail in contact on their errors alone, so a measured gear would do better.
+- The bevel pair is rated by method B1 of ISO 10300 with 0.85 of the face width in contact and no correction for the shape of the contact patch.
+- The coefficients were checked against public sources, not against the full text of each standard.
+
+Not checked: how many belts it needs, static load on the bearings, the coupling, and bending of the shafts.

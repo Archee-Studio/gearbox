@@ -1,64 +1,64 @@
-use std.mcad.drives.bevel.{bevel_axial_force, bevel_gear_cone_angle, bevel_max_face_width, bevel_mean_cone_distance, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_radial_force, bevel_speed_ratio, bevel_tangential_force, bevel_tip_dia}
+use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
 
-pub part DutySpec() {
-    about = "Golden De 14 PA 19 mixer drum drive duty and efficiency chain"
-    drum_power = 5.30 kW
-    drum_speed = 55 rpm
+use calc.duty.{Duty, steady_load}
+
+use std.mcad.drives.belt.{belt_wrap_angle_small}
+
+use std.norms.iso.gears.{IsoGearGrade}
+
+use std.mcad.drives.bevel.{bevel_gear_cone_angle, bevel_max_face_width, bevel_mean_cone_distance, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_speed_ratio, bevel_tip_dia}
+
+pub part DutySpec(drum_power: Power = 5.30 kW, drum_speed: AngularVelocity = 55 rpm, u_bevel: Ratio, u_helical: Ratio) {
+    about = "Mixer drum drive: power, speed and torque of every shaft, worked back from the drum"
     years = 8
     days_per_year = 291
     shifts_per_day = 2
     hours_per_shift = 8
-    total_hours = years * days_per_year * shifts_per_day * hours_per_shift
+    load = Duty(power: drum_power, speed: drum_speed, years: years, days: days_per_year, shifts: shifts_per_day, shift_hours: hours_per_shift, shock: 1.25 per "ISO 6336-1:2006#5", full_share: 22 / 51, part_load: 0.4)
+    total_hours = load.hours
     eta_belt = 0.95
     eta_bearing = 0.99
     eta_bevel = 0.97
     eta_helical = 0.98
     eta_coupling = 0.98
     eta_total = eta_belt * eta_bevel * eta_helical * eta_coupling * (eta_bearing ^ 3)
-    eq_power = 3.831 kW
-    req_motor_power = 4.461 kW
-    motor_power_rated = 7.5 kW
-    motor_power_used = 6.23 kW
     motor_speed = 970 rpm
-    belt_ratio_nom = 2.205
-    belt_ratio_act = 2.200
+    motor_power_rated = 7.5 kW
     belt_d1 = 163 mm
     belt_d2 = 355 mm
-    belt_len = 1600 mm
+    belt_slip = 0.01
     belt_count = 3
-    belt_width = 63 mm
     belt_centre = 381.3 mm
-    belt_radial = 1202.6 N
-    belt_tan = 753.4 N
-    belt_tension = 621 N
-    power_i = 5.86 kW
-    power_ii = 5.63 kW
-    power_iii = 5.46 kW
-    speed_i = 439.91 rpm
-    speed_ii = 139.65 rpm
-    speed_iii = 54.98 rpm
-    torque_motor = 61.38 Nm
-    torque_i = 127.26 Nm
-    torque_ii = 384.59 Nm
-    torque_iii = 948.54 Nm
-    torque_drum = 920.27 Nm
-    u_bevel_nom = 3.15
-    u_helical_nom = 2.54
-    u_gearbox_nom = 8.00
-    u_total_nom = 17.636
-    require total_hours == 37248, "service life must equal 37,248 hours"
-    require abs(eta_total - 0.8587) < 0.002, "overall drive efficiency matches 0.8587"
-    require motor_power_rated >= req_motor_power, "selected motor power exceeds requirement"
+    coupling_pcd = 140 mm
+    u_belt = belt_d2 / (belt_d1 * (1 - belt_slip))
+    power_iii = drum_power / (eta_coupling * eta_bearing)
+    power_ii = power_iii / (eta_helical * eta_bearing)
+    power_i = power_ii / (eta_bevel * eta_bearing)
+    power_motor = power_i / eta_belt
+    req_motor_power = power_motor * steady_load(load, 2)
+    speed_i = motor_speed / u_belt
+    speed_ii = speed_i / u_bevel
+    speed_iii = speed_ii / u_helical
+    torque_motor = power_motor / motor_speed
+    torque_i = power_i / speed_i
+    torque_ii = power_ii / speed_ii
+    torque_iii = power_iii / speed_iii
+    torque_drum = drum_power / speed_iii
+    let grip = exp(0.5123 * (belt_wrap_angle_small(belt_d1, belt_d2, belt_centre) / (1 rad))) per "ISO 5292:1995#4"
+    belt_tangential = 2 * torque_motor * (1 rad) / belt_d1
+    belt_radial = belt_tangential * (grip + 1) / (grip - 1) * sin(belt_wrap_angle_small(belt_d1, belt_d2, belt_centre) / 2)
+    coupling_radial = 0.25 * 2 * torque_iii * (1 rad) / coupling_pcd
+    require abs(speed_iii / drum_speed - 1) <= 0.04, "the drum turns more than 4 percent away from the wanted speed"
 }
 
-pub part BevelStageSpec(m_e: Length = 4 mm, z1: Count = 32, z2: Count = 100, face_width: Length = 59.85 mm, alpha: Angle = 20 deg, torque_i: Torque = 127.26 Nm) {
+pub part BevelStageSpec(m_e: Length = 4 mm, z1: Count = 32, z2: Count = 100, face_width: Length = 59.85 mm, alpha: Angle = 20 deg) {
     about = "Stage 1 orthogonal 90-degree straight bevel gear pair"
     module_outer = m_e
     teeth_pinion = z1
     teeth_wheel = z2
     pressure_angle = alpha
     shift = 0
-    accuracy = "8"
+    accuracy = IsoGearGrade.Grade8
     b = face_width
     ratio = bevel_speed_ratio(z1, z2)
     d_e1 = bevel_pitch_dia(m_e, z1)
@@ -97,20 +97,12 @@ pub part BevelStageSpec(m_e: Length = 4 mm, z1: Count = 32, z2: Count = 100, fac
     pinion_bore_d = 25 mm
     pinion_hub_l = 58 mm
     psi_be = b / re
-    ft = bevel_tangential_force(torque_i, d_m1)
-    fr1 = bevel_radial_force(ft, alpha, delta1)
-    fa1 = bevel_axial_force(ft, alpha, delta1)
-    sigma_h = 380.7 MPa
-    sigma_h_lim = 433.6 MPa
-    sigma_f = 95.4 MPa
-    sigma_f_lim = 257.1 MPa
     require abs(delta1 + delta2 - 90 deg) < 0.001 deg, "bevel pitch cones must sum to 90 deg"
     require b <= b_max, "bevel face width must not exceed Re / 3"
     require d_ae1 > d_e1 && d_e1 > d_m1 && d_ae2 > d_e2 && d_e2 > d_m2, "bevel diameters ordered"
-    require sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "bevel stage passes contact and bending limits"
 }
 
-pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137, beta: Angle = 17.254 deg, centre: Length = 250 mm, b3: Length = 67.5 mm, b4: Length = 62.5 mm, torque_ii: Torque = 384.59 Nm) {
+pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137, beta: Angle = 17.254 deg, centre: Length = 250 mm, b3: Length = 67.5 mm, b4: Length = 62.5 mm) {
     about = "Stage 2 helical cylindrical gear pair at 250 mm centre distance"
     module_n = m_n
     teeth_pinion = z3
@@ -118,7 +110,7 @@ pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137,
     helix = beta
     pressure_angle_n = 20 deg
     shift = 0
-    accuracy = "9"
+    accuracy = IsoGearGrade.Grade9
     a_w = centre
     width_pinion = b3
     width_wheel = b4
@@ -137,45 +129,36 @@ pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137,
     wheel_web_t = 24.5 mm
     wheel_light_d = 30.5 mm
     wheel_light_pcd = 216 mm
-    ft = 2 * torque_ii * (1 rad) / d_w3
-    fr = ft * tan(pressure_angle_n) / cos(beta)
-    fa = ft * tan(beta)
-    sigma_h = 371.5 MPa
-    sigma_h_lim = 450.3 MPa
-    sigma_f = 135.3 MPa
-    sigma_f_lim = 236.6 MPa
     require abs(a_calc - a_w) < 0.05 mm, "helical pitch diameters match 250 mm centre distance"
     require width_pinion > width_wheel, "helical pinion is wider than wheel"
-    require sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "helical stage passes contact and bending limits"
 }
 
 pub part BearingSpec() {
-    about = "Exact SKF bearing envelopes and load ratings for all three shafts"
+    about = "The bearing of each shaft; sizes and ratings follow from its code"
     b1_code = "6406"
-    b1_d = 30 mm
-    b1_od = 90 mm
-    b1_w = 23 mm
-    b1_c = 43.6 kN
-    b1_c0 = 23.6 kN
-    b1_span = 75.5 mm
+    b1_d = bearing_bore_d(b1_code)
+    b1_od = bearing_outer_d(b1_code)
+    b1_w = bearing_width(b1_code)
     b2_code = "32008 X/VA983"
-    b2_d = 40 mm
-    b2_od = 68 mm
-    b2_w = 19 mm
-    b2_c = 49.5 kN
-    b2_c0 = 67.0 kN
+    b2_d = bearing_bore_d(b2_code)
+    b2_od = bearing_outer_d(b2_code)
+    b2_w = bearing_width(b2_code)
     b2_alpha = 14.17 deg
-    b2_span = 234.5 mm
     b3_code = "7212 BECBM"
-    b3_d = 60 mm
-    b3_od = 110 mm
-    b3_w = 22 mm
-    b3_c = 61.0 kN
-    b3_c0 = 50.0 kN
+    b3_d = bearing_bore_d(b3_code)
+    b3_od = bearing_outer_d(b3_code)
+    b3_w = bearing_width(b3_code)
     b3_alpha = 40 deg
-    b3_span = 242.5 mm
-    require b1_od > b1_d && b2_od > b2_d && b3_od > b3_d, "bearing outer diameters exceed bores"
-    require b1_w > 0 mm && b2_w > 0 mm && b3_w > 0 mm, "bearing widths positive"
+}
+
+pub part KeySpec() {
+    about = "Length of each parallel key; width and height follow from the shaft"
+    pinion1 = 34 mm
+    stub1 = 30 mm
+    bevel2 = 56 mm
+    helical2 = 56 mm
+    helical3 = 50 mm
+    stub3 = 110 mm
 }
 
 pub part ShaftLineSpec() {
@@ -242,9 +225,6 @@ pub part ShaftLineSpec() {
     s3_len = s3_brg1_l + s3_sp1_l + s3_tr_l + s3_loc_l + s3_hel_l + s3_sp2_l + s3_brg2_l + s3_stub_l
     s3_cover_od = 155 mm
     s3_cover_pcd = 130 mm
-    require abs(s1_len - 244.5 mm) < 0.01 mm, "shaft I length equals 244.5 mm"
-    require abs(s2_len - 253.5 mm) < 0.01 mm, "shaft II length equals 253.5 mm"
-    require abs(s3_len - 414.5 mm) < 0.01 mm, "shaft III length equals 414.5 mm"
 }
 
 pub part HousingSpec() {
@@ -299,20 +279,19 @@ pub part HousingSpec() {
     lift_bore_d = 30 mm
     cart_boss_x0 = 471.0 mm
     cart_boss_x1 = 505.93 mm
-    require outer_w == 209 mm, "housing outer body width equals 209 mm"
     require oil_min_h < oil_max_h, "oil level band ordered"
     require overall_h > breather_top_h - 1 mm, "overall height matches breather crown"
     require wall >= 8 mm, "casting wall meets minimum thickness"
 }
 
-pub part GearboxSpec() {
-    about = "Combined 1:1 golden specification for the bevel-helical reducer"
-    duty = DutySpec()
-    bevel = BevelStageSpec(torque_i: duty.torque_i)
-    helical = HelicalStageSpec(torque_ii: duty.torque_ii)
+pub part GearboxSpec(drum_power: Power = 5.30 kW) {
+    about = "Everything the bevel and helical gearbox is made to: duty, teeth, bearings, keys, shafts and housing"
+    bevel = BevelStageSpec()
+    helical = HelicalStageSpec()
+    duty = DutySpec(drum_power: drum_power, u_bevel: bevel.ratio, u_helical: helical.ratio)
     bearings = BearingSpec()
+    keys = KeySpec()
     shafts = ShaftLineSpec()
     housing = HousingSpec()
     total_ratio = bevel.ratio * helical.ratio
-    require abs(total_ratio - 7.928) < 0.01, "actual gearbox ratio equals 7.928"
 }

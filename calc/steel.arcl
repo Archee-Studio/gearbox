@@ -1,0 +1,25 @@
+pub enum Steel {
+    C45
+    Cr40
+    CrMo42
+}
+
+pub fn steel_is_alloy(steel: Steel) -> Bool { match steel {
+    .C45 => false
+    .Cr40 => true
+    .CrMo42 => true
+} }
+
+pub fn vickers(brinell: Ratio) -> Ratio per "ISO 18265:2013#5" { brinell / 0.95 }
+
+pub fn rated_hardness(steel: Steel, brinell: Ratio) -> Ratio per "ISO 6336-5:2016#5" { if steel_is_alloy(steel) { min(vickers(brinell), 360) } else { min(vickers(brinell), 210) } }
+
+pub fn flank_strength(steel: Steel, brinell: Ratio) -> Stress per "ISO 6336-5:2016#5" { if steel_is_alloy(steel) { (1.313 * rated_hardness(steel, brinell) + 373) * 1 MPa } else { (0.925 * rated_hardness(steel, brinell) + 360) * 1 MPa } }
+
+pub fn root_strength(steel: Steel, brinell: Ratio) -> Stress per "ISO 6336-5:2016#5" { if steel_is_alloy(steel) { (0.425 * rated_hardness(steel, brinell) + 187) * 1 MPa } else { (0.240 * rated_hardness(steel, brinell) + 163) * 1 MPa } }
+
+pub fn shaft_tensile(steel: Steel, d: Length) -> Stress per "ISO 683-1:2016#8" { match steel {
+    .C45 => if d <= 16 mm { 700 MPa } else if d <= 40 mm { 650 MPa } else { 630 MPa }
+    .Cr40 => if d <= 16 mm { 1000 MPa } else if d <= 40 mm { 900 MPa } else { 800 MPa }
+    .CrMo42 => if d <= 16 mm { 1100 MPa } else if d <= 40 mm { 1000 MPa } else { 900 MPa }
+} }

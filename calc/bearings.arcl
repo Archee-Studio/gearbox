@@ -15,6 +15,9 @@ pub fn bearing_kind(code: Text) -> Text { match code {
     "7022 AC" => "angular"
     "7211" => "angular"
     "7211 AC" => "angular"
+    "6406" => "ball"
+    "32008 X/VA983" => "taper"
+    "7212 BECBM" => "angular"
     _ => "unknown"
 } }
 
@@ -33,6 +36,9 @@ pub fn bearing_bore_d(code: Text) -> Length { match code {
     "7022 AC" => 110 mm
     "7211" => 55 mm
     "7211 AC" => 55 mm
+    "6406" => 30 mm
+    "32008 X/VA983" => 40 mm
+    "7212 BECBM" => 60 mm
     _ => 0 mm
 } }
 
@@ -51,6 +57,9 @@ pub fn bearing_outer_d(code: Text) -> Length { match code {
     "7022 AC" => 170 mm
     "7211" => 100 mm
     "7211 AC" => 100 mm
+    "6406" => 90 mm
+    "32008 X/VA983" => 68 mm
+    "7212 BECBM" => 110 mm
     _ => 0 mm
 } }
 
@@ -69,6 +78,9 @@ pub fn bearing_width(code: Text) -> Length { match code {
     "7022 AC" => 28 mm
     "7211" => 21 mm
     "7211 AC" => 21 mm
+    "6406" => 23 mm
+    "32008 X/VA983" => 19 mm
+    "7212 BECBM" => 22 mm
     _ => 0 mm
 } }
 
@@ -105,6 +117,9 @@ pub fn bearing_dyn_c(code: Text) -> Force { match code {
     "7022 AC" => 102 kN
     "7211" => 56.5 kN
     "7211 AC" => 56.5 kN
+    "6406" => 43.6 kN
+    "32008 X/VA983" => 49.5 kN
+    "7212 BECBM" => 61 kN
     _ => 0 kN
 } }
 
@@ -123,6 +138,9 @@ pub fn bearing_stat_c0(code: Text) -> Force { match code {
     "7022 AC" => 93 kN
     "7211" => 39.5 kN
     "7211 AC" => 39.5 kN
+    "6406" => 23.6 kN
+    "32008 X/VA983" => 67 kN
+    "7212 BECBM" => 50 kN
     _ => 0 kN
 } }
 
@@ -141,6 +159,9 @@ pub fn bearing_e(code: Text) -> Ratio { match code {
     "7022 AC" => 0.68
     "7211" => 0.68
     "7211 AC" => 0.68
+    "6406" => 0.19
+    "32008 X/VA983" => 0.38
+    "7212 BECBM" => 1.14
     _ => 0
 } }
 
@@ -159,6 +180,9 @@ pub fn bearing_x(code: Text) -> Ratio { match code {
     "7022 AC" => 0.41
     "7211" => 0.41
     "7211 AC" => 0.41
+    "6406" => 0.56
+    "32008 X/VA983" => 0.4
+    "7212 BECBM" => 0.35
     _ => 1
 } }
 
@@ -177,6 +201,9 @@ pub fn bearing_y(code: Text) -> Ratio { match code {
     "7022 AC" => 0.87
     "7211" => 0.87
     "7211 AC" => 0.87
+    "6406" => 2.3
+    "32008 X/VA983" => 1.6
+    "7212 BECBM" => 0.57
     _ => 0
 } }
 

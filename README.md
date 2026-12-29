@@ -22,7 +22,7 @@ It was in our first version. The drawing looked right. All 120 parts were there,
 
 Then we worked out the load. The worm pushes along its shaft with 8.7 kN, about the weight of a small car, and one bearing takes all of it. At full power it would be worn out in about 550 hours. [Here is the sum](docs/bearing.md).
 
-So we did the sum for every bearing, gear, shaft and key. With a belt pulling and the load jolting, not one bearing would have reached 20,000 hours, and three keys would have been crushed. The gearbox here has bigger ones. Each bearing now lasts 20,000 hours or more, and [a `require`](worm/calc/loads.arcl) fails the design if one does not.
+So we did the sum for every bearing, gear, shaft and key. With a belt pulling and the load jolting, not one bearing would have reached 20,000 hours, and three keys would have been crushed. The gearbox here has bigger ones. Each bearing now lasts 20,000 hours or more, and [a `require`](worm/stage/loads.arcl) fails the design if one does not.
 
 An app that is wrong shows you an error. A gearbox that is wrong looks perfect, right up until a conveyor stops, or a lift does. That is why agents write software every day and almost never design machines. Drawing the part was never the hard bit. Knowing it will hold is.
 

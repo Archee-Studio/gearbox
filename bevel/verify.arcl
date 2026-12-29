@@ -4,7 +4,11 @@ use golden.{BevelHelicalReducer}
 
 use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec}
 
+use strength.{BevelProof}
+
 use std.mcad.drives.bevel.{bevel_gear_cone_angle, bevel_max_face_width, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_speed_ratio, bevel_tip_dia}
+
+pub fn at_power(power: Power) -> BevelProof { BevelProof(cfg: GearboxSpec(drum_power: power), enforce: false) }
 
 test "bevel_angles_orthogonal" (z1: Count in 16..40, z2: Count in 40..120) {
     abs(bevel_pinion_cone_angle(z1, z2) + bevel_gear_cone_angle(z1, z2) - 90 deg) < 0.001 deg
@@ -58,10 +62,73 @@ test "assembly and detail models instantiate cleanly" {
     require d.pitch_d == 400 mm && d.teeth == 100, "detail bevel wheel wired"
 }
 
-test "deliberate fault: face width exceeding Re/3 violates bevel rule" {
-    let re = bevel_outer_cone_distance(4 mm, 32, 100)
-    let too_wide = 75 mm
-    require too_wide > bevel_max_face_width(re), "75 mm violates Re/3 limit"
-    let bad_a = 0.5 * (141.36 mm + 358.64 mm) + 12 mm
-    require abs(bad_a - 250 mm) > 1 mm, "wrong centre distance detected"
+test "twice the power pits the bevel teeth" {
+    let small = at_power(1.5 kW)
+    let twice = at_power(3 kW)
+    require small.bevel.contact_ok && !twice.bevel.contact_ok, "bevel flank"
+}
+
+test "twice the power breaks the roots of the bevel teeth" {
+    let small = at_power(8 kW)
+    let twice = at_power(16 kW)
+    require small.bevel.root_ok && !twice.bevel.root_ok, "bevel root"
+}
+
+test "twice the power breaks the roots of the helical teeth" {
+    let small = at_power(2 kW)
+    let twice = at_power(4 kW)
+    require small.helical.root_ok && !twice.helical.root_ok, "helical root"
+}
+
+test "twice the power wears out the bearings of all three shafts" {
+    let small = at_power(4 kW)
+    let twice = at_power(8 kW)
+    require small.near1_life.ok && !twice.near1_life.ok, "shaft I inner"
+    require small.far1_life.ok && !twice.far1_life.ok, "shaft I outer"
+    require small.pair2.ok && !twice.pair2.ok, "shaft II"
+    require small.pair3.ok && !twice.pair3.ok, "shaft III"
+}
+
+test "twice the power crushes every key" {
+    let small = at_power(3 kW)
+    let twice = at_power(6 kW)
+    require small.key_pinion1.ok && !twice.key_pinion1.ok, "pinion1"
+    require small.key_stub1.ok && !twice.key_stub1.ok, "stub1"
+    require small.key_bevel2.ok && !twice.key_bevel2.ok, "bevel2"
+    require small.key_helical2.ok && !twice.key_helical2.ok, "helical2"
+    require small.key_helical3.ok && !twice.key_helical3.ok, "helical3"
+    require small.key_stub3.ok && !twice.key_stub3.ok, "stub3"
+}
+
+test "twice the power breaks the thin places of the shafts" {
+    let small = at_power(3.5 kW)
+    let twice = at_power(7 kW)
+    require small.spot_pinion1.ok && !twice.spot_pinion1.ok, "pinion1"
+    require small.spot_near1.ok && !twice.spot_near1.ok, "near1"
+    require small.spot_stub1.ok && !twice.spot_stub1.ok, "stub1"
+    require small.spot_step2.ok && !twice.spot_step2.ok, "step2"
+    require small.spot_helical2.ok && !twice.spot_helical2.ok, "helical2"
+    require small.spot_stub3.ok && !twice.spot_stub3.ok, "stub3"
+}
+
+test "twice the power breaks the bevel seat, the outer bearing seats and the motor" {
+    let small = at_power(7.5 kW)
+    let twice = at_power(15 kW)
+    require small.spot_far1.ok && !twice.spot_far1.ok, "shaft I outer bearing"
+    require small.spot_bevel2.ok && !twice.spot_bevel2.ok, "bevel wheel seat"
+    require small.spot_far3.ok && !twice.spot_far3.ok, "shaft III outer bearing"
+    require small.motor_ok && !twice.motor_ok, "motor"
+}
+
+test "twice the power breaks the seat of the helical wheel" {
+    let small = at_power(12 kW)
+    let twice = at_power(24 kW)
+    require small.spot_helical3.ok && !twice.spot_helical3.ok, "helical wheel seat"
+}
+
+test "at the wanted power these rules fail and the others hold" {
+    let p = at_power(5.3 kW)
+    require !p.bevel.contact_ok && !p.helical.contact_ok && !p.helical.root_ok, "teeth too soft and cut too coarsely"
+    require !p.near1_life.ok && !p.keys_ok && !p.thin_ok, "inner bearing, keys and thin places"
+    require p.bevel.root_ok && p.far1_life.ok && p.pair2.ok && p.pair3.ok && p.thick_ok && p.motor_ok, "the rest"
 }
