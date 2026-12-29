@@ -114,7 +114,7 @@ pub part HelicalWheel(helical: HelicalStageSpec) {
     let bore = 80 mm
     let r_hub = 47 mm
     let r_root = root_d / 2
-    let r_rim_in = 158 mm
+    let r_rim_in = r_root - 3.6 * module
     let web_t = 24.5 mm
     let w0 = (rim_w - web_t) / 2
     let w1 = w0 + web_t
