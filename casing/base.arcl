@@ -88,7 +88,7 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
         back = if band { 1.8 * w } else { half - back_wide / 2 }
         top = -1 mm
     }
-    let foot = CastFoot(long: p.length, wide: p.foot_width, high: foot_z, body: p.body_width, wall: w, bolt_d: p.foot_d, hole_d: p.foot_hole, pad_rise: p.pad_rise, bolt_at: p.foot_at, bolt_y: p.foot_bolt_y)
+    let foot = CastFoot(long: p.length, wide: p.foot_width, high: foot_z, body: p.body_width, wall: w, bolt_d: p.foot_d, hole_d: p.foot_hole, pad_rise: p.pad_rise, sole_round: p.foot_round, bolt_at: p.foot_at, bolt_y: p.foot_bolt_y)
     join foot.slab on walls {
         left = 0 mm
         centred = true
@@ -102,17 +102,38 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
     let main_right = if p.drain_right { p.length - land } else { p.length }
     land_width = 4.2 * w
     let beside = (p.inner_width - land_width) / 2
-    under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: [[main_left, 0 mm], [main_left, roof_left + fall * main_left], [main_right, roof_left + fall * main_right], [main_right, 0 mm]]))
-    under_ends = cut(extrude(view: "front", length: beside, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_left], [p.length, roof_right], [p.length, 0 mm]]))
+    let roof_low = min(roof_left, roof_right)
+    let slant = roof_left + fall * land
+    let under_line = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [main_right - slant, roof_left + fall * (main_right - slant)], [main_right, 0 mm]] } else { [[main_left, 0 mm], [main_left + slant, roof_left + fall * (main_left + slant)], [p.length, roof_right], [p.length, 0 mm]] }
+    let soft = min(0.5 * w, 0.8 * roof_low)
+    under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: under_line))
+    under_ends = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [beside, roof_low, soft], [beside, 0 mm]]))
     join under on walls {
         left = main_left
         centred = true
         bottom = 0 mm
     }
     join under_ends on walls {
-        left = 0 mm
+        left = if p.drain_right { p.length - land - slant } else { 0 mm }
         front = [w, p.body_width - w - beside]
         bottom = 0 mm
+    }
+    let dip_to = seat_l - in_l - 1 mm
+    let dip_front = web_f - band_f + 0.8 * w
+    let dip_back = band_b - web_b + 0.8 * w
+    let dip = [[0 mm, 1 mm], [0 mm, p.floor_left - p.foot_top], [dip_to, min(fall * dip_to + p.floor_left - p.foot_top, 0 mm)], [dip_to, 1 mm]]
+    let sunk = band && !p.drain_right
+    dip_near = cut(if sunk { extrude(view: "front", length: dip_front, cad: Cad { hidden: true }, outline: dip) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    dip_far = cut(if sunk { extrude(view: "front", length: dip_back, cad: Cad { hidden: true }, outline: dip) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    join dip_near on walls {
+        left = if sunk { w } else { mid }
+        front = if sunk { half + web_f - dip_front } else { hide_y }
+        top = if sunk { -p.foot_top - 1 mm } else { 2 * w }
+    }
+    join dip_far on walls {
+        left = if sunk { w } else { mid }
+        front = if sunk { half + web_b } else { hide_y }
+        top = if sunk { -p.foot_top - 1 mm } else { 2 * w }
     }
     let rim_line = if e.used { p.rim_end } else if c.used { p.rim_third } else { p.rim_plain }
     rim = extrude(view: "top", length: p.rim_down, outline: rim_line)
@@ -395,19 +416,28 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
         front = if p.rim_sides { bolt_rows } else { p.rim_front }
     }
     let drain_view = if p.drain_right { "left" } else { "right" }
-    drain_boss = cylinder(view: drain_view, d: 36 mm, length: 7 mm)
-    drain_hole = cut(cylinder(view: drain_view, d: 20 mm, length: 6 * w, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
+    let out = p.drain_out
+    let cove = min(0.6 * w, out - 2.5 mm)
+    let plug_d = 20 mm
+    drain_boss = cylinder(view: drain_view, d: 1.8 * plug_d, length: out + 1 mm, start_round: 2 mm)
+    drain_foot = revolve(view: drain_view, sweep: 180 deg, outline: [[0 mm, 0 mm], [0 mm, 0.9 * plug_d], [cove, 0.9 * plug_d, cove - 0.01 mm], [cove, 0.9 * plug_d + cove], [cove + 1 mm, 0.9 * plug_d + cove], [cove + 1 mm, 0 mm]])
+    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: 2 * w + out + 2 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
     join drain_boss on walls {
-        left = if p.drain_right { p.length } else { -7 mm }
+        left = if p.drain_right { p.length - 1 mm } else { -out }
         centred = true
+        bottom = p.drain_z - p.ground
+    }
+    join drain_foot on walls {
+        left = if p.drain_right { p.length - 1 mm } else { -cove }
+        back = half
         bottom = p.drain_z - p.ground
     }
     join drain_hole on walls {
-        left = if p.drain_right { p.length + 9 mm - 6 * w } else { -9 mm }
+        left = if p.drain_right { p.length - 2 * w } else { -out - 2 mm }
         centred = true
         bottom = p.drain_z - p.ground
     }
-    let stick = StickBoss(wall: w, out: p.stick_out * w)
+    let stick = StickBoss(wall: w, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall)
     join stick.root on walls {
         left = stick.root_x - stick.root_half
         centred = true

@@ -16,13 +16,19 @@ pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft
     thick = 1.4 * d
     let r = seat.bore / 2
     let edge = seat.boss_r
+    let dish = seat.dish
+    let dish_r = min(r, seat.pcd / 2 - 0.9 * d)
     let lip = max(4 mm, 0.12 * r)
     let bottom = if shaft_d > 0 mm { max(seal_w + 3 mm, 0.6 * thick) } else { 0.6 * thick }
     let middle = if shaft_d > 0 mm { shaft_d / 2 + 0.5 mm } else { 0 mm }
     let recess = if seal_d > 0 mm { seal_d } else { 2 * middle }
     require r - lip > middle, "the shaft passes inside the spigot"
-    let sealed = [[0 mm, recess / 2], [seal_w, recess / 2], [seal_w, middle], [bottom, middle], [bottom, r - lip, 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick, r], [thick, edge], [0 mm, edge, 1.5 mm]]
-    let closed = [[0 mm, 0 mm], [bottom, 0 mm], [bottom, r - lip, 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick, r], [thick, edge], [0 mm, edge, 1.5 mm]]
+    let ch = seat.cap_edge
+    let hollow = r - lip - (spigot + thick - bottom - dish) * tan(8 deg)
+    let deep = bottom + dish
+    let relief = min(3 mm, spigot / 2)
+    let sealed = [[0 mm, recess / 2], [seal_w, recess / 2], [seal_w, middle], [bottom, middle], [bottom, max(hollow, middle + 4 mm), 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick + relief, r], [thick + relief, r - 1 mm], [thick, r - 1 mm], [thick, edge], [ch, edge], [0 mm, edge - ch]]
+    let closed = [[dish, 0 mm], [deep, 0 mm], [deep, hollow, 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick + relief, r], [thick + relief, r - 1 mm], [thick, r - 1 mm], [thick, edge], [ch, edge], [0 mm, edge - ch], [0 mm, dish_r], [dish, dish_r - dish]]
     body = revolve(outline: if shaft_d > 0 mm { sealed } else { closed })
     holes = hole(d: 1.1 * d, depth: thick + 1 mm)
     join holes on body {

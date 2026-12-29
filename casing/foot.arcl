@@ -1,6 +1,6 @@
-use std.mcad.shape.{cone, cylinder, extrude, fillet}
+use std.mcad.shape.{cylinder, extrude, fillet, revolve}
 
-pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: Length, bolt_d: Length, hole_d: Length, pad_rise: Length = 0 mm, bolt_at: List<Length>, bolt_y: Length) require wide > body + 2 * wall, "the foot reaches past the walls" {
+pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: Length, bolt_d: Length, hole_d: Length, pad_rise: Length = 0 mm, sole_round: Length = 0 mm, bolt_at: List<Length>, bolt_y: Length) require wide > body + 2 * wall, "the foot reaches past the walls" {
     about = "Foot of a cast housing under its two side walls: rounded edges, a round into the wall, and a machined face for each foundation bolt, raised or sunk by pad_rise"
     let out = wide / 2
     let side = body / 2
@@ -10,14 +10,18 @@ pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: 
     spot_d = 2.25 * bolt_d
     let up = max(pad_rise, 0 mm)
     let rows = [out - bolt_y, out + bolt_y]
-    let soft = out - edge_round - 1 mm
     let neck = side + wall_round + 1 mm
     require high >= bolt_d, "the foot is at least one bolt diameter thick"
     require out - bolt_y >= 1.2 * bolt_d, "the bolt stands clear of the edge of the foot"
-    slab = extrude(view: "left", length: long, outline: [[-out, 0 mm], [-out, high - line, edge_round], [-soft, high - line], [-soft, high], [-neck, high], [-neck, high + line], [-side, high + line, wall_round], [-side, high + 2 * wall], [side, high + 2 * wall], [side, high + line, wall_round], [neck, high + line], [neck, high], [soft, high], [soft, high - line], [out, high - line, edge_round], [out, 0 mm]])
-    corners = fillet(r: edge_round - 0.01 mm, edges: ["slab.side1 slab.start", "slab.side1 slab.end", "slab.side15 slab.start", "slab.side15 slab.end"])
-    pads = cone(view: "top", d: spot_d + 2 mm, d_end: spot_d - 2 * up, length: up + 1.2 mm)
-    spots = cut(cylinder(view: "top", d: spot_d - 2 * up, length: 8 mm))
+    slab = extrude(view: "left", length: long, outline: [[-out, 0 mm], [-out, high, edge_round], [-neck, high], [-neck, high + line], [-side, high + line, wall_round], [-side, high + 2 * wall], [side, high + 2 * wall], [side, high + line, wall_round], [neck, high + line], [neck, high], [out, high, edge_round], [out, 0 mm]])
+    corners = fillet(r: edge_round - 0.01 mm, edges: ["slab.side1 slab.start", "slab.side1 slab.end", "slab.side11 slab.start", "slab.side11 slab.end"])
+    sole = if sole_round > 0 mm { fillet(r: sole_round, edges: ["slab.side12 slab.start", "slab.side12 slab.end"]) } else { fillet(r: 0.05 mm, edges: ["slab.side12 slab.start", "slab.side12 slab.end"]) }
+    let q = min(0.6 * up, 0.3 * wall)
+    let steep = [[0 mm, 0 mm], [0 mm, spot_d / 2 + 1 mm], [1 mm, spot_d / 2], [1.2 mm + up, spot_d / 2 - up - 0.2 mm], [1.2 mm + up, 0 mm]]
+    let low = [[0 mm, 0 mm], [0 mm, spot_d / 2 + q], [1 mm, spot_d / 2 + q], [1 mm, spot_d / 2, q], [1.2 mm + up, spot_d / 2], [1.2 mm + up, 0 mm]]
+    let flush = [[0 mm, 0 mm], [0 mm, spot_d / 2], [0.5 mm, spot_d / 2], [0.5 mm, 0 mm]]
+    pads = revolve(view: "top", outline: if up > 0.4 * wall { steep } else if up > 0 mm { low } else { flush })
+    spots = cut(cylinder(view: "top", d: if up > 0.4 * wall { spot_d - 2 * up } else { spot_d }, length: 8 mm))
     holes = cut(cylinder(view: "top", d: hole_d, length: high + 20 mm))
     join pads on slab {
         left = bolt_at

@@ -4,8 +4,8 @@ pub part Wheel(x: Length, r: Length) require r > 0 mm, "a wheel needs a tip radi
     about = "The largest gear at one end of the housing: its axis along the housing and its tip radius"
 }
 
-pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
-    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore"
+pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, cap_edge: Length = 0.1 mm, dish: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
+    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore; cap_edge is the chamfer of the cap and dish the depth of its cast face inside the bolts"
     let d = bolt_nominal_dia(bolt)
     turn = if bolts == 4 { 45 deg } else { 30 deg }
     cap = if cap_d > 0 mm { cap_d } else { bore + 4.5 * d }
@@ -41,7 +41,7 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
 
 pub fn no_middle_seat() -> MiddleSeat { MiddleSeat(x: 0 mm, y: 0 mm, bore: 1 mm, width: 1 mm, used: false) }
 
-pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, eye_hole: Length = 30 mm, eye_thick: Ratio = 3, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = false, pin_d: Length = 0 mm, pin_length: Length = 40 mm, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length, foot_bolt: BoltSize = .M20, foot_hole: Length = 22 mm, pad_rise: Length = 0 mm, rib_tip: Ratio = 0.5, boss_draft: Angle = 0 deg) {
+pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, eye_hole: Length = 30 mm, eye_thick: Ratio = 3, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, stick_tilt: Angle = 30 deg, stick_wall: Ratio = 1.25, drain_out: Length = 7 mm, foot_round: Length = 0 mm, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = false, pin_d: Length = 0 mm, pin_length: Length = 40 mm, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length, foot_bolt: BoltSize = .M20, foot_hole: Length = 22 mm, pad_rise: Length = 0 mm, rib_tip: Ratio = 0.5, boss_draft: Angle = 0 deg) {
     about = "Every size of the housing, worked out from the wheels, the seats and the oil; c is a third seat between a and b"
     let tilt = 42 deg
     w = if rule_wall > 0 mm { rule_wall } else { max(8 mm, floor(0.025 * abs(b.x - a.x) / (1 mm) + 3) * 1 mm) }
@@ -78,8 +78,6 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     in_left_top = first.x + ((top - w) * sin(tilt) - left_r + w) / cos(tilt)
     in_right_knee = (right_r - w - (x_right - w - last.x) * cos(tilt)) / sin(tilt)
     in_right_top = last.x + (right_r - w - (top - w) * sin(tilt)) / cos(tilt)
-    mid_left_top = left_top + 0.5 * w / cos(tilt)
-    mid_right_top = right_top - 0.5 * w / cos(tilt)
     eye_r = 2.7 * w
     eye_z = top - eye_r
     eye_left = if round_roof { x_left + eye_r } else { first.x - (left_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
@@ -117,16 +115,19 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     pin_split = pin_end + rim_down / 100
     pin_head = pin_split + rim_up / 100
     corner_at = [-0.5 * rim_over, length + 0.5 * rim_over]
+    roof_soft = 40 mm
+    roof_run = roof_soft * tan((90 deg - tilt) / 2) + 1 mm
     window_x = (left_top + right_top) / 2
     drain_z = max(foot_top - floor_drop + 10 mm, ground + 19 mm)
     stick_z = oil_high + stick_rise
-    let neck_y = boss_face - 1 mm
-    let neck_r = 0.35 * w
-    let r_a = a.boss_r - 0.1 mm
-    let r_b = b.boss_r - 0.1 mm
-    let r_ab = a_back.boss_r - 0.1 mm
-    let r_bb = b_back.boss_r - 0.1 mm
-    let r_c = c.boss_r - 0.1 mm
+    let neck_r = 0.25 * w
+    let neck_y = rim_half + neck_r + 0.1 mm
+    let hidden = max(rim_down, rim_up)
+    let r_a = sqrt(a.boss_r * a.boss_r - hidden * hidden) - 0.1 mm
+    let r_b = sqrt(b.boss_r * b.boss_r - hidden * hidden) - 0.1 mm
+    let r_ab = sqrt(a_back.boss_r * a_back.boss_r - hidden * hidden) - 0.1 mm
+    let r_bb = sqrt(b_back.boss_r * b_back.boss_r - hidden * hidden) - 0.1 mm
+    let r_c = if c.used { sqrt(c.boss_r * c.boss_r - hidden * hidden) - 0.1 mm } else { 1 mm }
     rim_plain = [[rim_left, -rim_half, 30 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_right, -rim_half, 30 mm], [rim_right, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [a.x + r_ab, rim_half, neck_r], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 30 mm]]
     rim_third = [[rim_left, -rim_half, 30 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half], [c.x - r_c, -rim_half], [c.x - r_c, -neck_y], [c.x + r_c, -neck_y], [c.x + r_c, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_right, -rim_half, 30 mm], [rim_right, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [c.x + r_c, rim_half, neck_r], [c.x + r_c, neck_y], [c.x - r_c, neck_y], [c.x - r_c, rim_half], [a.x + r_ab, rim_half], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 30 mm]]
     rim_end = [[rim_left, -rim_half, 40 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_turn, -rim_half, 30 mm], [rim_right, end.y - end.side / 2 - 0.6 * w], [rim_right, end.y + end.side / 2 + 0.6 * w], [rim_turn, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [a.x + r_ab, rim_half, neck_r], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 40 mm]]
