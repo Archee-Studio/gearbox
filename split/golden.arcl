@@ -153,7 +153,7 @@ pub part SplitReducer() {
         overlap = [s1.shaft, s2.hs_r, s2.hs_l]
     }
     join s2.shaft.s_end_r on base.bore_c_back {
-        at = start + 134 mm
+        at = start + 135.75 mm
         around = 180 deg
         flip = true
         overlap = [s1.shaft, s2.hs_r, s2.hs_l, s2.ls_pin, s3.wheel]
