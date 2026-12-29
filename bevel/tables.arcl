@@ -1,3 +1,5 @@
+use calc.print.{two}
+
 use specs.{GearboxSpec}
 
 use std.paper.sheet.{Split, Table}
@@ -13,13 +15,6 @@ pub fn bevel_assembly_notes() -> List<Text> { [
     "Keyway fits: P9/h9 on shafts, JS9/h9 in hubs."
     "Unspecified tolerances: H8 holes, h8 shafts."
 ] }
-
-pub fn two(x: Ratio) -> Text {
-    let cents = round(x * 100)
-    let whole = floor(cents / 100)
-    let rest = cents - 100 * whole
-    if rest == 0 { "${whole}" } else if rest < 10 { "${whole}.0${rest}" } else { "${whole}.${rest}" }
-}
 
 pub part BevelTechData(cfg: GearboxSpec) {
     about = "Power, speed and torque of every shaft, as worked out by DutySpec"

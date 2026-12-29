@@ -1,3 +1,5 @@
+use calc.steel.{Steel, shaft_tensile}
+
 pub fn step_notch_bend(d: Length, wide: Length, radius: Length, tensile: Stress) -> Ratio {
     let ratio = (wide - d) / (2 * max(radius, 0.25 mm))
     let q_t = min(0.95, 0.55 + 0.0003 * (tensile / (1 MPa)))
@@ -26,4 +28,14 @@ pub part ShaftFatigue(place: Text, d: Length, moment: Torque, torque: Torque, te
     factor = (s_b * s_t) / sqrt(s_b ^ 2 + s_t ^ 2)
     ok = factor >= safety
     require !enforce || factor >= safety, "shaft section fatigue factor is below 1.5"
+}
+
+pub part ShaftSpot(place: Text, d: Length, moment: Torque, torque: Torque, steel: Steel, wide: Length = 0 mm, key: Bool = false, enforce: Bool = true) {
+    about = "Fatigue of one shaft section with a shoulder of 1 mm radius, a keyway, or both"
+    let tensile = shaft_tensile(steel, max(d, wide))
+    let step_b = if wide > d { step_notch_bend(d, wide, 1 mm, tensile) } else { 1 }
+    let step_t = if wide > d { step_notch_shear(d, wide, 1 mm, tensile) } else { 1 }
+    check = ShaftFatigue(place: place, d: d, moment: moment, torque: torque, tensile: tensile, notch: if key { max(2.14, step_b) } else { step_b }, notch_shear: if key { max(3.0, step_t) } else { step_t }, enforce: enforce)
+    factor = check.factor
+    ok = check.ok
 }

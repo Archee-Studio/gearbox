@@ -2,7 +2,7 @@ use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
 
 use calc.duty.{Duty, steady_load}
 
-use std.mcad.drives.belt.{belt_wrap_angle_small}
+use calc.loads.{belt_pull}
 
 use std.norms.iso.gears.{IsoGearGrade}
 
@@ -44,9 +44,7 @@ pub part DutySpec(drum_power: Power = 5.30 kW, drum_speed: AngularVelocity = 55 
     torque_ii = power_ii / speed_ii
     torque_iii = power_iii / speed_iii
     torque_drum = drum_power / speed_iii
-    let grip = exp(0.5123 * (belt_wrap_angle_small(belt_d1, belt_d2, belt_centre) / (1 rad))) per "ISO 5292:1995#4"
-    belt_tangential = 2 * torque_motor * (1 rad) / belt_d1
-    belt_radial = belt_tangential * (grip + 1) / (grip - 1) * sin(belt_wrap_angle_small(belt_d1, belt_d2, belt_centre) / 2)
+    belt_radial = belt_pull(torque_motor, belt_d1, belt_d2, belt_centre)
     coupling_radial = 0.25 * 2 * torque_iii * (1 rad) / coupling_pcd
     require abs(speed_iii / drum_speed - 1) <= 0.04, "the drum turns more than 4 percent away from the wanted speed"
 }

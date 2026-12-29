@@ -1,8 +1,8 @@
-pub part Duty(power: Power, speed: AngularVelocity, years: Ratio, days: Count, shifts: Count, shift_hours: Ratio, shock: Ratio, hours_override: Time = 0 h, start_peak: Ratio = 1.5, room_heat: Ratio = 25, oil_heat: Ratio = 90, full_share: Ratio = 1, part_load: Ratio = 1) {
+pub part Duty(power: Power, speed: AngularVelocity, years: Ratio, days: Count, shifts: Count, shift_hours: Ratio, shock: Ratio, hours_override: Time = 0 h, start_peak: Ratio = 1.5, room_heat: Ratio = 25, oil_heat: Ratio = 90, full_share: Ratio = 1, part_load: Ratio = 1, third_share: Ratio = 0, third_load: Ratio = 0) {
     about = "What the machine has to do: power and speed of its shaft, required life, shock factor and thermal envelope"
     hours = if hours_override > 0 h { hours_override / (1 h) } else { years * days * shifts * shift_hours }
     life = hours * 1 h
-    require full_share > 0 && full_share <= 1 && part_load >= 0 && part_load <= 1, "full_share and part_load are shares of 1"
+    require full_share > 0 && third_share >= 0 && full_share + third_share <= 1 && part_load >= 0 && part_load <= 1 && third_load >= 0 && third_load <= 1, "time and load of each step are shares of 1"
     require power > 0 kW, "power must be more than zero"
     require speed > 0 rpm, "speed must be more than zero"
     require hours > 0, "the machine must run for some hours"
@@ -10,6 +10,8 @@ pub part Duty(power: Power, speed: AngularVelocity, years: Ratio, days: Count, s
     require start_peak >= 1, "start_peak must be at least 1"
 }
 
-pub fn steady_load(duty: Duty, wear: Ratio) -> Ratio per "ISO 281:2007#5" { (duty.full_share + (1 - duty.full_share) * duty.part_load ^ wear) ^ (1 / wear) }
+pub fn worn_share(duty: Duty, wear: Ratio) -> Ratio per "ISO 6336-6:2019#5" { duty.full_share + (1 - duty.full_share - duty.third_share) * duty.part_load ^ wear + duty.third_share * duty.third_load ^ wear }
 
-pub fn steady_hours(duty: Duty, wear: Ratio) -> Ratio per "ISO 6336-6:2019#5" { duty.hours * (duty.full_share + (1 - duty.full_share) * duty.part_load ^ wear) }
+pub fn steady_load(duty: Duty, wear: Ratio) -> Ratio per "ISO 281:2007#5" { worn_share(duty, wear) ^ (1 / wear) }
+
+pub fn steady_hours(duty: Duty, wear: Ratio) -> Ratio per "ISO 6336-6:2019#5" { duty.hours * worn_share(duty, wear) }

@@ -2,13 +2,13 @@ use calc.bearings.{BearingLifeSum, FacingPair}
 
 use calc.duty.{steady_hours, steady_load}
 
-use calc.fatigue.{ShaftFatigue, step_notch_bend, step_notch_shear}
+use calc.fatigue.{ShaftSpot}
 
 use calc.keys.{KeySeat}
 
 use calc.loads.{GearForce, LineBeam, beam_bend}
 
-use calc.steel.{Steel, shaft_tensile}
+use calc.steel.{Steel}
 
 use calc.teeth.{BevelTeeth, HelicalTeeth}
 
@@ -18,16 +18,6 @@ use std.mcad.drives.bevel.{bevel_axial_force, bevel_radial_force}
 
 pub part KnownFaults(bevel_flank: Bool = false, helical_flank: Bool = false, helical_root: Bool = false, inner_bearing: Bool = false, keys: Bool = false, thin_spots: Bool = false) {
     about = "Rules this gearbox is known to break; every other rule stops the build"
-}
-
-pub part ShaftSpot(place: Text, d: Length, moment: Torque, torque: Torque, steel: Steel, wide: Length = 0 mm, key: Bool = false, enforce: Bool = true) {
-    about = "Fatigue of one shaft section with a shoulder of 1 mm radius, a keyway, or both"
-    let tensile = shaft_tensile(steel, max(d, wide))
-    let step_b = if wide > d { step_notch_bend(d, wide, 1 mm, tensile) } else { 1 }
-    let step_t = if wide > d { step_notch_shear(d, wide, 1 mm, tensile) } else { 1 }
-    check = ShaftFatigue(place: place, d: d, moment: moment, torque: torque, tensile: tensile, notch: if key { max(2.14, step_b) } else { step_b }, notch_shear: if key { max(3.0, step_t) } else { step_t }, enforce: enforce)
-    factor = check.factor
-    ok = check.ok
 }
 
 pub part BevelProof(cfg: GearboxSpec, known: KnownFaults = KnownFaults(), gear_steel: Steel = .C45, pinion_brinell: Ratio = 250, wheel_brinell: Ratio = 230, shaft_steel: Steel = .C45, thrust_opposed: Bool = false, enforce: Bool = true) {

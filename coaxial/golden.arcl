@@ -14,6 +14,8 @@ use shafts.out.{MiddleSupportAssembly, ShaftIIIAssembly}
 
 use specs.{CoaxialSpec}
 
+use strength.{CoaxialProof, KnownFaults}
+
 use std.mcad.fasteners.bolt.{bolt}
 
 use std.mcad.fasteners.nut.{nut}
@@ -30,6 +32,7 @@ pub part CoaxialReducer() {
     about = "Two-stage coaxial helical gearbox (a_w = 250 mm, u = 16, 240 kg) in a cast housing that grows round its shafts"
     name = "Coaxial two-stage helical gearbox"
     duty = CoaxialSpec()
+    proof = CoaxialProof(spec: duty, known: KnownFaults(fast_flank: true, slow_flank: true, slow_root: true, pulley_key: true))
     holds = CoaxialHousing(duty: duty)
     let p = holds.plan
     let xl = p.x_left
@@ -172,7 +175,7 @@ pub part CoaxialReducer() {
         at = -5.6 mm
         overlap = [shaft_i.brg_r]
     }
-    tech = TechData()
+    tech = TechData(spec: duty)
     let windows = [Open { of: "base.drain_boss", view: "front", at: 0 mm, outline: [[-55, 130], [3.5, 130], [23, 119], [46, 106], [66, 92], [84, 76], [96, 58], [99, 44], [95, 28], [88, 12], [77, -4], [62, -28], [-55, -28]] mm }, Open { of: "insp_gasket", view: "front", at: 0 mm, outline: [[-114, 46], [-114, -14], [-104, -24], [-84, -31], [-50, -34], [-10, -32], [40, -29], [80, -27], [102, -23], [114, -13], [114, 46]] mm }, Open { of: "base.rim", view: "front", at: p.bolt_y, outline: [[-310, 41], [-316, 20], [-308, 0], [-314, -18], [-266, -18], [-260, 0], [-268, 20], [-263, 41]] mm }, Open { of: "base.rim", view: "front", at: p.bolt_y, outline: [[224, 11.2], [222, 31.2], [215.6, 51.2], [205.8, 68], [262, 68], [262, 41], [272, 41], [278, 25], [270, 8], [276, -8], [272, -18], [262, -18], [262, -43], [218.8, -43], [222.6, -9]] mm }, Open { of: "base.foot", view: "left", at: -302.5 mm, outline: [[-243, -20], [-243, 22], [-171, 20], [-161.5, 27], [-161.5, 60], [-150, 55], [-135, 42], [-128, 22], [-134, 2], [-138, -20]] mm }, Open { of: "lid.eye_left_hole", view: "left", at: 0 mm, outline: [[-17, 32], [17, 32], [17, -22], [11, -30], [2, -34], [-9, -31], [-17, -24]] mm }, Open { of: "pin_l", view: "left", at: 0 mm, outline: [[-14, -30], [-17, -8], [-13, 4], [-16, 30], [14, 30], [17, 8], [13, -6], [15, -30]] mm }, Open { of: "shaft_i.key_in", view: "left", at: 0 mm, slice: ["shaft_i.shaft"], exclude: ["shaft_i.key_in"], outline: [[-27, 5], [-27, -6], [-12, -11], [8, -12], [24, -8], [29, -2], [29, 5]] mm }, Open { of: "shaft_iii.key_out", view: "left", at: 0 mm, slice: ["shaft_iii.shaft"], exclude: ["shaft_iii.key_out"], outline: [[-31, 8], [-31, -4], [-22, -12], [-6, -17], [14, -16], [28, -11], [28, 8]] mm }, Open { of: "shaft_ii.w2", view: "section_top", at: 0 mm, mode: "exterior", outline: [[-208, -28], [-158, -28], [-163, -8], [-156, 8], [-162, 28], [-208, 28]] mm }, Open { of: "shaft_iii.w4", view: "section_top", at: 0 mm, mode: "exterior", outline: [[208, -50], [158, -50], [165, -20], [157, 5], [163, 28], [158, 50], [208, 50]] mm }]
     cad = Cad { mend: false, sheet: "A0", scale: 0.5, standard: "TCVN", language: "en", style: Style { pitch: 6 mm, hatch: [2.2, 1.6] mm }, views: ["front", "left", "section_top"], roughness: "Rz 40", general: "H14 / h14 / ±IT12/2", limits: true, hidden: false, sheets: [SheetOf { of: "shaft_ii.w2", accuracy: "9-B" }], medium: [Medium { of: "base.room", kind: "oil", mode: "bath", high: p.oil_high, low: p.oil_low, views: ["front", "left"] }], open: windows, shafts: false, requirements: false, notes: assembly_notes(), tables: [tech.table], title: Title { project: "Chain conveyor drive", name: "Coaxial two-stage helical gearbox", number: "COAX-A0-01", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
 }

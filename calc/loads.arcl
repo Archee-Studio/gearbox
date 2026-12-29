@@ -1,3 +1,5 @@
+use std.mcad.drives.belt.{belt_wrap_angle_small}
+
 pub fn hypot_force(a: Force, b: Force) -> Force { sqrt(a ^ 2 + b ^ 2) }
 
 pub fn tooth_angle() -> Angle { 20 deg }
@@ -60,3 +62,9 @@ pub fn line_bend(near_up: Force, near_side: Force, far_up: Force, far_side: Forc
 }
 
 pub fn beam_bend(beam: LineBeam, x: Length) -> Torque { line_bend(beam.near_up, beam.near_side, beam.far_up, beam.far_side, beam.span, beam.a1, beam.up1, beam.side1, beam.turn1, beam.a2, beam.up2, beam.side2, beam.turn2, x) }
+
+pub fn belt_pull(torque: Torque, small_d: Length, large_d: Length, centre: Length) -> Force per "ISO 5292:1995#4" {
+    let wrap = belt_wrap_angle_small(small_d, large_d, centre)
+    let grip = exp(0.5123 * (wrap / (1 rad)))
+    2 * torque * (1 rad) / small_d * (grip + 1) / (grip - 1) * sin(wrap / 2)
+}

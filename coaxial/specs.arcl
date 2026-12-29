@@ -1,23 +1,40 @@
+use calc.duty.{Duty}
+
+use calc.loads.{belt_pull}
+
 pub type PositiveLen = Length require self > 0 mm
 
-pub part CoaxialSpec() {
+pub part CoaxialSpec(work_power: Power = 7 kW) {
     about = "Golden 1:1 specification for the two-stage coaxial helical gearbox (a_w = 250 mm, u = 16)"
-    motor_power = 7.907 kW
-    shaft_i_power = 7.437 kW
-    shaft_ii_power = 7.215 kW
-    shaft_iii_power = 7.0 kW
+    load = Duty(power: work_power, speed: 41 rpm, years: 5, days: 268, shifts: 2, shift_hours: 8, shock: 1.25 per "ISO 6336-1:2006#5", full_share: 22 / 92, part_load: 0.3, third_share: 18 / 92, third_load: 0.9)
+    eta_belt = 0.95
+    eta_bearing = 0.99
+    eta_helical = 0.98
     motor_speed = 1455 rpm
+    motor_power_rated = 7.5 kW
     belt_ratio = 2.22
-    fast_ratio = 4.0
-    slow_ratio = 4.0
+    belt_d1 = 160 mm
+    belt_d2 = 355 mm
+    belt_centre = 383 mm
+    coupling_pcd = 242 mm
+    coupling_hub = 170 mm
+    coupling_key = 140 mm
+    fast_ratio = z2 / z1
+    slow_ratio = z4 / z3
     total_ratio = fast_ratio * slow_ratio
-    shaft_i_speed = 655.41 rpm
-    shaft_ii_speed = 163.85 rpm
-    shaft_iii_speed = 40.96 rpm
-    motor_torque = 51.8988 Nm
-    shaft_i_torque = 108.360 Nm
-    shaft_ii_torque = 420.523 Nm
-    shaft_iii_torque = 1631.967 Nm
+    shaft_iii_power = work_power
+    shaft_ii_power = shaft_iii_power / (eta_helical * eta_bearing)
+    shaft_i_power = shaft_ii_power / (eta_helical * eta_bearing)
+    motor_power = shaft_i_power / (eta_belt * eta_bearing)
+    shaft_i_speed = motor_speed / belt_ratio
+    shaft_ii_speed = shaft_i_speed / fast_ratio
+    shaft_iii_speed = shaft_ii_speed / slow_ratio
+    motor_torque = motor_power / motor_speed
+    shaft_i_torque = shaft_i_power / shaft_i_speed
+    shaft_ii_torque = shaft_ii_power / shaft_ii_speed
+    shaft_iii_torque = shaft_iii_power / shaft_iii_speed
+    belt_radial = belt_pull(motor_torque, belt_d1, belt_d2, belt_centre)
+    coupling_radial = 0.25 * 2 * shaft_iii_torque * (1 rad) / coupling_pcd
     assembly_mass = 240 kg
     module_n = 3 mm
     z1 = 33
@@ -79,59 +96,5 @@ pub part CoaxialSpec() {
     require abs(aw_fast - 250 mm) < 0.05 mm, "fast stage center distance matches 250 mm"
     require abs(aw_slow - 250 mm) < 0.05 mm, "slow stage center distance matches 250 mm"
     require abs(aw_fast - aw_slow) < 0.001 mm, "coaxial center distance lock"
-    require total_ratio == 16.0, "total reducer ratio is 16"
-}
-
-pub fn bearing_bore(code: Text) -> Length require result > 0 mm { if code == "307" { 35 mm } else if code == "46211" { 55 mm } else if code == "217" { 85 mm } else { 0 mm } }
-
-pub fn bearing_od(code: Text) -> Length require result > 0 mm { if code == "307" { 80 mm } else if code == "46211" { 100 mm } else if code == "217" { 150 mm } else { 0 mm } }
-
-pub fn bearing_w(code: Text) -> Length require result > 0 mm { if code == "307" { 21 mm } else if code == "46211" { 21 mm } else if code == "217" { 28 mm } else { 0 mm } }
-
-pub fn bearing_dyn_c(code: Text) -> Force require result > 0 N { if code == "307" { 33.4 kN } else if code == "46211" { 49.0 kN } else if code == "217" { 83.2 kN } else { 0 N } }
-
-pub fn bearing_stat_c0(code: Text) -> Force require result > 0 N { if code == "307" { 19.3 kN } else if code == "46211" { 40.0 kN } else if code == "217" { 64.0 kN } else { 0 N } }
-
-pub fn bearing_life_hours(dyn_c: Force, radial: Force, axial: Force, speed: AngularVelocity) -> Time require dyn_c > 0 N && radial >= 0 N && axial >= 0 N && speed > 0 rpm, "positive bearing load inputs" {
-    let equiv = max(radial, 0.56 * radial + 1.5 * axial)
-    let p_eff = max(equiv, 1 N)
-    let l10_rev = (dyn_c / p_eff) ^ 3 * 1_000_000
-    l10_rev / (speed / (1 rpm) * 60) * 1 h
-}
-
-pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress require torque >= 0 Nm && shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key inputs" {
-    let f_t = 2 * torque * (1 rad) / shaft_d
-    let eff_len = max(1 mm, key_len)
-    f_t / (eff_len * 0.5 * key_h)
-}
-
-pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_w: Length, key_len: Length) -> Stress require torque >= 0 Nm && shaft_d > 0 mm && key_w > 0 mm && key_len > 0 mm, "positive key inputs" {
-    let f_t = 2 * torque * (1 rad) / shaft_d
-    let eff_len = max(1 mm, key_len)
-    f_t / (eff_len * key_w)
-}
-
-pub fn gear_ft(torque: Torque, pitch_d: Length) -> Force require torque >= 0 Nm && pitch_d > 0 mm, "positive gear inputs" { 2 * torque * (1 rad) / pitch_d }
-
-pub fn gear_fr(ft: Force, beta: Angle) -> Force require ft >= 0 N, "non-negative tangential load" { ft * tan(20 deg) / cos(beta) }
-
-pub fn gear_fa(ft: Force, beta: Angle) -> Force require ft >= 0 N, "non-negative tangential load" { ft * tan(beta) }
-
-pub part BearingCheck(label: Text, code: Text, speed: AngularVelocity, radial: Force, axial: Force, min_hours: Time = 10000 h, enforce: Bool = true) {
-    about = "ISO 281 dynamic bearing life verification"
-    bore = bearing_bore(code)
-    od = bearing_od(code)
-    width = bearing_w(code)
-    c_dyn = bearing_dyn_c(code)
-    life = bearing_life_hours(c_dyn, radial, axial, speed)
-    ok = life >= min_hours
-    require !enforce || ok, "${label} (${code}) L10h life below target"
-}
-
-pub part KeyCheck(label: Text, torque: Torque, shaft_d: Length, width: Length, height: Length, length: Length, allow_crush: Stress = 120 MPa, allow_shear: Stress = 80 MPa, enforce: Bool = true) {
-    about = "TCVN 2261 parallel key crushing and shear stress check"
-    crush = key_crush_stress(torque, shaft_d, height, length)
-    shear = key_shear_stress(torque, shaft_d, width, length)
-    ok = crush <= allow_crush && shear <= allow_shear
-    require !enforce || ok, "${label} key stress exceeds allowable"
+    require abs(shaft_iii_speed / load.speed - 1) <= 0.04, "the output shaft turns more than 4 percent away from the wanted speed"
 }

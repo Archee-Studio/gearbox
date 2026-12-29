@@ -60,6 +60,22 @@ What the sums take for granted:
 - Every shaft shoulder has a radius of 1 mm. The drawing does not say.
 - The teeth have the largest errors their grade allows, and no crowning. Grade 9 teeth fail in contact on their errors alone, so a measured gear would do better.
 - The bevel pair is rated by method B1 of ISO 10300 with 0.85 of the face width in contact and no correction for the shape of the contact patch.
-- The coefficients were checked against public sources, not against the full text of each standard.
+- Some coefficients were checked against public pages. Those for the root strength and the flank strength of alloy steel, and some clause numbers, were not. None was read in the standard itself.
 
 Not checked: how many belts it needs, static load on the bearings, the coupling, and bending of the shafts.
+
+# The coaxial gearbox
+
+`coaxial/strength.arcl` makes the same sums for 7 kW at 41 rpm over 21,440 hours, on the same assumptions. Here too `golden.arcl` names the broken rules.
+
+| Rule it breaks | Value | Limit |
+| --- | --- | --- |
+| Fast teeth, contact | 818 MPa | 406 MPa |
+| Slow teeth, contact | 843 MPa | 424 MPa |
+| Slow pinion, tooth root | 326 MPa | 286 MPa |
+| Slow wheel, tooth root | 337 MPa | 294 MPa |
+| Key of the belt pulley, in cast iron | 63 MPa | 53 MPa |
+
+Bearings, the other keys, shafts and motor pass. Grade 6 teeth in 42CrMo4 at 340 and 320 HB pass on the fast pair and miss by 0.3 percent on the slow pair.
+
+The load ratings of bearings 307, 46211 and 217 are the ones the design already had. They were not checked in a catalogue.

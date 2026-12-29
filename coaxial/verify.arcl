@@ -6,7 +6,11 @@ use golden.{CoaxialReducer}
 
 use housing.{CoaxialHousing}
 
-use specs.{BearingCheck, CoaxialSpec, KeyCheck, bearing_bore, bearing_od, bearing_w, gear_fa, gear_fr, gear_ft}
+use specs.{CoaxialSpec}
+
+use strength.{CoaxialProof}
+
+use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
 
 test "coaxial center distance lock and powertrain ratio match golden spec" {
     let s = CoaxialSpec()
@@ -36,44 +40,90 @@ test "a larger output bearing takes its boss, cap and bolts along" {
     require abs(large.boss_r - small.boss_r - 10 mm) < 0.01 mm && abs(large.pcd - small.pcd - 20 mm) < 0.01 mm, "boss and bolt circle follow the bore"
 }
 
-test "all 3 bearing sizes fit golden journals and achieve target life" {
-    let s = CoaxialSpec()
-    let ft1 = gear_ft(s.shaft_i_torque, s.d_pitch_1)
-    let fr1 = gear_fr(ft1, s.helix_angle)
-    let fa1 = gear_fa(ft1, s.helix_angle)
-    let ft3 = gear_ft(s.shaft_ii_torque, s.d_pitch_3)
-    let fr3 = gear_fr(ft3, s.helix_angle)
-    let fa3 = gear_fa(ft3, s.helix_angle)
-    let b307 = BearingCheck(label: "Shaft I", code: "307", speed: s.shaft_i_speed, radial: max(fr1, 1.5 kN), axial: fa1, min_hours: 10000 h)
-    let b46211 = BearingCheck(label: "Shaft II", code: "46211", speed: s.shaft_ii_speed, radial: max(fr3, 3.0 kN), axial: abs(fa3 - fa1), min_hours: 10000 h)
-    let b217 = BearingCheck(label: "Shaft III", code: "217", speed: s.shaft_iii_speed, radial: max(fr3, 5.0 kN), axial: fa3, min_hours: 10000 h)
-    require bearing_bore("307") == 35 mm && bearing_od("307") == 80 mm && bearing_w("307") == 21 mm, "307 dims exact"
-    require bearing_bore("46211") == 55 mm && bearing_od("46211") == 100 mm && bearing_w("46211") == 21 mm, "46211 dims exact"
-    require bearing_bore("217") == 85 mm && bearing_od("217") == 150 mm && bearing_w("217") == 28 mm, "217 dims exact"
-    require b307.ok && b46211.ok && b217.ok, "all golden bearings pass life check"
-}
-
-test "all parallel keys pass crushing and shear limits" {
-    let s = CoaxialSpec()
-    let k_in = KeyCheck(label: "I pulley", torque: s.shaft_i_torque, shaft_d: 30 mm, width: 12 mm, height: 8 mm, length: 50 mm)
-    let k_p1 = KeyCheck(label: "I fast pinion", torque: s.shaft_i_torque, shaft_d: 45 mm, width: 14 mm, height: 9 mm, length: 45 mm)
-    let k_w2 = KeyCheck(label: "II fast wheel", torque: s.shaft_ii_torque, shaft_d: 65 mm, width: 18 mm, height: 11 mm, length: 63 mm)
-    let k_p3 = KeyCheck(label: "II slow pinion", torque: s.shaft_ii_torque, shaft_d: 65 mm, width: 18 mm, height: 11 mm, length: 80 mm)
-    let k_w4 = KeyCheck(label: "III slow wheel", torque: s.shaft_iii_torque, shaft_d: 95 mm, width: 25 mm, height: 14 mm, length: 100 mm)
-    require k_in.ok && k_p1.ok && k_w2.ok && k_p3.ok && k_w4.ok, "all keys pass crushing and shear"
-}
-
-test "deliberate faults are rejected by bearing life and key checks" {
-    let s = CoaxialSpec()
-    let undersized_brg = BearingCheck(label: "bad 307", code: "307", speed: s.shaft_i_speed, radial: 18 kN, axial: 6 kN, min_hours: 10000 h, enforce: false)
-    let overloaded_key = KeyCheck(label: "bad key", torque: s.shaft_iii_torque, shaft_d: 45 mm, width: 14 mm, height: 9 mm, length: 45 mm, enforce: false)
-    require !undersized_brg.ok, "overloaded 307 bearing rejected"
-    require !overloaded_key.ok, "undersized key on slow shaft torque rejected"
-}
-
 test "top-level assembly and detail gear instantiate cleanly" {
     let a = CoaxialReducer()
     let d = FastDrivenGear()
     require a.duty.total_ratio == 16.0, "assembly ratio ok"
     require d.tip_d == 406 mm && d.teeth == 132, "detail gear dims ok"
+}
+
+pub fn at_power(power: Power) -> CoaxialProof { CoaxialProof(spec: CoaxialSpec(work_power: power), enforce: false) }
+
+test "the sizes of the three bearings are those of the table" {
+    require bearing_bore_d("307") == 35 mm && bearing_outer_d("307") == 80 mm && bearing_width("307") == 21 mm, "307"
+    require bearing_bore_d("46211") == 55 mm && bearing_outer_d("46211") == 100 mm && bearing_width("46211") == 21 mm, "46211"
+    require bearing_bore_d("217") == 85 mm && bearing_outer_d("217") == 150 mm && bearing_width("217") == 28 mm, "217"
+}
+
+test "twice the power breaks the roots of all teeth" {
+    let small = at_power(4 kW)
+    let twice = at_power(8 kW)
+    require small.fast.root_ok && !twice.fast.root_ok, "fast root"
+    require small.slow.root_ok && !twice.slow.root_ok, "slow root"
+}
+
+test "twice the power wears out the bearings of all three shafts" {
+    let small = at_power(8 kW)
+    let twice = at_power(16 kW)
+    require small.near1_life.ok && !twice.near1_life.ok, "shaft I by the pulley"
+    require small.far1_life.ok && !twice.far1_life.ok, "shaft I middle"
+    require small.pair2.ok && !twice.pair2.ok, "shaft II"
+}
+
+test "twice the power wears out the bearings of the output shaft" {
+    let small = at_power(12 kW)
+    let twice = at_power(24 kW)
+    require small.near3_life.ok && !twice.near3_life.ok, "shaft III middle"
+    require small.far3_life.ok && !twice.far3_life.ok, "shaft III by the coupling"
+}
+
+test "twice the power crushes the keys of the wheels, the slow pinion and the coupling" {
+    let small = at_power(7 kW)
+    let twice = at_power(14 kW)
+    require small.key_wheel2.ok && !twice.key_wheel2.ok, "wheel2"
+    require small.key_pinion3.ok && !twice.key_pinion3.ok, "pinion3"
+    require small.key_wheel4.ok && !twice.key_wheel4.ok, "wheel4"
+    require small.key_coupling.ok && !twice.key_coupling.ok, "coupling"
+}
+
+test "twice the power crushes the key of the pulley" {
+    let small = at_power(5 kW)
+    let twice = at_power(10 kW)
+    require small.key_pulley.ok && !twice.key_pulley.ok, "pulley"
+}
+
+test "twice the power crushes the key of the fast pinion" {
+    let small = at_power(10 kW)
+    let twice = at_power(20 kW)
+    require small.key_pinion1.ok && !twice.key_pinion1.ok, "fast pinion"
+}
+
+test "twice the power breaks the input end of shaft I and stalls the motor" {
+    let small = at_power(8 kW)
+    let twice = at_power(16 kW)
+    require small.spot_pulley.ok && !twice.spot_pulley.ok, "pulley seat"
+    require small.spot_near1.ok && !twice.spot_near1.ok, "bearing by the pulley"
+    require small.motor_ok && !twice.motor_ok, "motor"
+}
+
+test "twice the power breaks the seats of the gears and of the coupling" {
+    let small = at_power(14 kW)
+    let twice = at_power(28 kW)
+    require small.spot_pinion1.ok && !twice.spot_pinion1.ok, "fast pinion"
+    require small.spot_pinion3.ok && !twice.spot_pinion3.ok, "slow pinion"
+    require small.spot_wheel4.ok && !twice.spot_wheel4.ok, "slow wheel"
+    require small.spot_far3.ok && !twice.spot_far3.ok, "output bearing"
+    require small.spot_coupling.ok && !twice.spot_coupling.ok, "coupling"
+}
+
+test "twice the power breaks the seat of the fast wheel" {
+    let small = at_power(25 kW)
+    let twice = at_power(50 kW)
+    require small.spot_wheel2.ok && !twice.spot_wheel2.ok, "fast wheel"
+}
+
+test "at the wanted power these rules fail and the others hold" {
+    let p = at_power(7 kW)
+    require !p.fast.contact_ok && !p.slow.contact_ok && !p.slow.root_ok && !p.key_pulley.ok, "teeth too soft and cut too coarsely, pulley key too short"
+    require p.fast.root_ok && p.near1_life.ok && p.far1_life.ok && p.pair2.ok && p.near3_life.ok && p.far3_life.ok && p.keys_ok && p.shafts_ok && p.motor_ok, "the rest"
 }

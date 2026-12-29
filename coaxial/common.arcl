@@ -1,4 +1,6 @@
-use specs.{PositiveLen, bearing_bore, bearing_od, bearing_w}
+use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
+
+use specs.{PositiveLen}
 
 use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
 
@@ -29,9 +31,9 @@ pub part BallBearingPart(item_name: Text, code_name: Text, corner: Length = 2.0 
     code = code_name
     material = "CT3"
     cad = Cad { carries: "both" }
-    let low = bearing_bore(code_name) / 2
-    let high = bearing_od(code_name) / 2
-    let w = bearing_w(code_name)
+    let low = bearing_bore_d(code_name) / 2
+    let high = bearing_outer_d(code_name) / 2
+    let w = bearing_width(code_name)
     let wall = high - low
     let mid = (low + high) / 2
     let ball = 0.32 * wall
@@ -66,9 +68,9 @@ pub part AngularBallBearingPart(item_name: Text, code_name: Text, corner: Length
     code = code_name
     material = "CT3"
     cad = Cad { carries: "end" }
-    let low = bearing_bore(code_name) / 2
-    let high = bearing_od(code_name) / 2
-    let w = bearing_w(code_name)
+    let low = bearing_bore_d(code_name) / 2
+    let high = bearing_outer_d(code_name) / 2
+    let w = bearing_width(code_name)
     let wall = high - low
     let b = w / 2
     let ball = 0.32 * wall

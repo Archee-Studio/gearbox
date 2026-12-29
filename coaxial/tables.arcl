@@ -1,3 +1,7 @@
+use calc.print.{two}
+
+use specs.{CoaxialSpec}
+
 use std.paper.sheet.{Row, Split, Table}
 
 pub fn assembly_notes() -> List<Text> { [
@@ -19,12 +23,12 @@ pub fn gear_detail_notes() -> List<Text> { [
     "Outer hub face and inner rim wall draft angle: 5 deg."
 ] }
 
-pub part TechData() {
-    about = "Exact golden technical data table for the coaxial two-stage helical reducer"
+pub part TechData(spec: CoaxialSpec) {
+    about = "Power, speed and torque of every shaft, as worked out by CoaxialSpec"
     header_row = [Split { split: ["Parameter", "Shaft"] }, "Motor", "Shaft I", "Shaft II", "Shaft III", "Driven"]
-    power_row = ["Power P, kW", "7.907", "7.437", "7.215", "7.0", "7.0"]
-    ratio_row = ["Ratio u", "2.22", "4", "4", "1", "-"]
-    speed_row = ["Speed n, rpm", "1455", "655.41", "163.85", "40.96", "40.96"]
-    torque_row = ["Torque T, N·m", "51.90", "108.36", "420.52", "1631.97", "1631.97"]
+    power_row = ["Power P, kW", two(spec.motor_power / (1 kW)), two(spec.shaft_i_power / (1 kW)), two(spec.shaft_ii_power / (1 kW)), two(spec.shaft_iii_power / (1 kW)), two(spec.shaft_iii_power / (1 kW))]
+    ratio_row = ["Ratio u", two(spec.belt_ratio), two(spec.fast_ratio), two(spec.slow_ratio), "1", "-"]
+    speed_row = ["Speed n, rpm", two(spec.motor_speed / (1 rpm)), two(spec.shaft_i_speed / (1 rpm)), two(spec.shaft_ii_speed / (1 rpm)), two(spec.shaft_iii_speed / (1 rpm)), two(spec.shaft_iii_speed / (1 rpm))]
+    torque_row = ["Torque T, N·m", two(spec.motor_torque / (1 Nm)), two(spec.shaft_i_torque / (1 Nm)), two(spec.shaft_ii_torque / (1 Nm)), two(spec.shaft_iii_torque / (1 Nm)), two(spec.shaft_iii_torque / (1 Nm))]
     table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [54, 22, 22, 22, 22, 22] mm, row: 9 mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row] }
 }

@@ -18,6 +18,9 @@ pub fn bearing_kind(code: Text) -> Text { match code {
     "6406" => "ball"
     "32008 X/VA983" => "taper"
     "7212 BECBM" => "angular"
+    "307" => "ball"
+    "46211" => "angular"
+    "217" => "ball"
     _ => "unknown"
 } }
 
@@ -39,6 +42,9 @@ pub fn bearing_bore_d(code: Text) -> Length { match code {
     "6406" => 30 mm
     "32008 X/VA983" => 40 mm
     "7212 BECBM" => 60 mm
+    "307" => 35 mm
+    "46211" => 55 mm
+    "217" => 85 mm
     _ => 0 mm
 } }
 
@@ -60,6 +66,9 @@ pub fn bearing_outer_d(code: Text) -> Length { match code {
     "6406" => 90 mm
     "32008 X/VA983" => 68 mm
     "7212 BECBM" => 110 mm
+    "307" => 80 mm
+    "46211" => 100 mm
+    "217" => 150 mm
     _ => 0 mm
 } }
 
@@ -81,6 +90,9 @@ pub fn bearing_width(code: Text) -> Length { match code {
     "6406" => 23 mm
     "32008 X/VA983" => 19 mm
     "7212 BECBM" => 22 mm
+    "307" => 21 mm
+    "46211" => 21 mm
+    "217" => 28 mm
     _ => 0 mm
 } }
 
@@ -120,6 +132,9 @@ pub fn bearing_dyn_c(code: Text) -> Force { match code {
     "6406" => 43.6 kN
     "32008 X/VA983" => 49.5 kN
     "7212 BECBM" => 61 kN
+    "307" => 33.4 kN
+    "46211" => 49 kN
+    "217" => 83.2 kN
     _ => 0 kN
 } }
 
@@ -141,6 +156,9 @@ pub fn bearing_stat_c0(code: Text) -> Force { match code {
     "6406" => 23.6 kN
     "32008 X/VA983" => 67 kN
     "7212 BECBM" => 50 kN
+    "307" => 19.3 kN
+    "46211" => 40 kN
+    "217" => 64 kN
     _ => 0 kN
 } }
 
@@ -162,6 +180,9 @@ pub fn bearing_e(code: Text) -> Ratio { match code {
     "6406" => 0.19
     "32008 X/VA983" => 0.38
     "7212 BECBM" => 1.14
+    "307" => 0.19
+    "46211" => 0.68
+    "217" => 0.19
     _ => 0
 } }
 
@@ -183,6 +204,9 @@ pub fn bearing_x(code: Text) -> Ratio { match code {
     "6406" => 0.56
     "32008 X/VA983" => 0.4
     "7212 BECBM" => 0.35
+    "307" => 0.56
+    "46211" => 0.41
+    "217" => 0.56
     _ => 1
 } }
 
@@ -204,6 +228,9 @@ pub fn bearing_y(code: Text) -> Ratio { match code {
     "6406" => 2.3
     "32008 X/VA983" => 1.6
     "7212 BECBM" => 0.57
+    "307" => 2.3
+    "46211" => 0.87
+    "217" => 2.3
     _ => 0
 } }
 
