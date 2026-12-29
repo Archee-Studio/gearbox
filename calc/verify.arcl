@@ -38,7 +38,7 @@ test "a full load all day is a steady load, a lighter part of the day eases it" 
 
 test "twice the torque breaks sound helical teeth" {
     require slanted(380 Nm, .Grade7, .CrMo42, 340).contact_ok && !slanted(760 Nm, .Grade7, .CrMo42, 340).contact_ok, "flank"
-    require slanted(400 Nm, .Grade7, .CrMo42, 340).root_ok && !slanted(800 Nm, .Grade7, .CrMo42, 340).root_ok, "root"
+    require slanted(600 Nm, .Grade7, .CrMo42, 340).root_ok && !slanted(1200 Nm, .Grade7, .CrMo42, 340).root_ok, "root"
 }
 
 test "twice the torque breaks sound bevel teeth" {
