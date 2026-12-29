@@ -340,19 +340,15 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     win_dx = min(8 mm, 0.45 * win_mx)
     win_dz = min(11.5 mm, 0.77 * win_mz)
     win_cut = cut(block(length: win_w, width: 2.2 * w, height: win_h))
-    win_holes = tapped_hole(size: hw.window.size, thread: hw.window.tap, depth: hw.window.drill)
-    win_pad = block(length: wpl, width: 12 mm, height: wph, round: 3 mm, corners: ["left top", "left bottom", "right top", "right bottom"])
+    let pad_t = 12 mm
+    win_holes = tapped_hole(size: hw.window.size, thread: pad_t + hw.window.tap, depth: pad_t + hw.window.drill)
+    win_pad = block(length: wpl, width: pad_t, height: wph, round: 3 mm, corners: ["left top", "left bottom", "right top", "right bottom"])
     win_pad_fil_b = extrude(view: "left", length: wpl - 6 mm, outline: [[0 mm, 0 mm], [0 mm, 3 mm], [-3 mm, 3 mm], Arc { at: [-3 mm, 0 mm], r: 3 mm, hollow: true }])
     win_pad_fil_t = extrude(view: "left", length: wpl - 6 mm, outline: [[0 mm, 0 mm], [-3 mm, 0 mm], Arc { at: [-3 mm, 3 mm], r: 3 mm, hollow: true }, [0 mm, 3 mm]])
     win_pad_cut = cut(block(length: win_w, width: 14 mm, height: win_h))
-    win_pad_holes = hole(d: hw.window.hole_d, depth: 14 mm)
     join win_cut in bonnet.back {
         left = wpx + win_mx
         bottom = wpb + win_mz
-    }
-    join win_holes in bonnet.back {
-        left = [wpx + win_dx, wpx + wpl - win_dx]
-        bottom = [wpb + win_dz, wpb + wph - win_dz]
     }
     join win_pad on bonnet.back {
         left = wpx
@@ -369,7 +365,7 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     join win_pad_cut in win_pad.back {
         centred = true
     }
-    join win_pad_holes in win_pad.back {
+    join win_holes in win_pad.back {
         left = [win_dx, wpl - win_dx]
         bottom = [win_dz, wph - win_dz]
     }
