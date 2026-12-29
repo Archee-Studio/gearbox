@@ -90,8 +90,8 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
     join brg_l on shaft.s0 {
         at = 132 mm
     }
-    join ring_l on shaft.s0 {
-        at = 153 mm
+    join ring_l on brg_l.inner.end {
+        centred = true
     }
     join pinion on shaft.s0 {
         at = 180 mm
@@ -100,9 +100,8 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
         at = 2 mm
         lift = 5.5 mm
     }
-    join ring_r on shaft.s0 {
-        at = 260 mm - ring_r.length
-        flip = true
+    join ring_r on brg_r.inner.start {
+        centred = true
     }
     join brg_r on shaft.s0 {
         at = 260 mm

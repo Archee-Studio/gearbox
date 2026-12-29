@@ -216,7 +216,9 @@ pub part ShaftIOpenCap(side: Length, bore: Length, spigot: Length, thick: Length
     join flange on plug {
         at = spigot
     }
-    join hollow on plug
+    join hollow on plug {
+        at = -1 mm
+    }
     join holes on plug {
         at = spigot - 1 mm
         across = bolt_off / cos(45 deg)
@@ -254,9 +256,8 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
         at = 10 mm
         lift = 3 mm
     }
-    join flinger on shaft.s_pinion {
-        at = 76 mm - flinger.length
-        flip = true
+    join flinger on brg_in.inner.start {
+        centred = true
     }
     join brg_in on shaft.s_pinion {
         at = 76 mm
@@ -278,6 +279,7 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     }
     join lip on shaft.s_pinion {
         at = cap_at + 4 mm
+        flip = true
     }
     join bolts on shaft.s_pinion {
         at = cap_at + 11 mm - 40 mm
@@ -342,8 +344,8 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
         at = 0 mm
         flip = true
     }
-    join flinger1 on shaft.s_brg1 {
-        at = 19 mm
+    join flinger1 on brg1.inner.start {
+        centred = true
     }
     join wheel on shaft.s_brg1 {
         at = 54.0 mm
@@ -359,9 +361,8 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
         at = 6 mm
         lift = 3.5 mm
     }
-    join flinger2 on shaft.s_brg1 {
-        at = 234.5 mm - flinger2.length
-        flip = true
+    join flinger2 on brg2.inner.start {
+        centred = true
     }
     join brg2 on shaft.s_brg1 {
         at = 234.5 mm
@@ -446,8 +447,8 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
         at = 0 mm
         flip = true
     }
-    join flinger1 on shaft.s_brg1 {
-        at = 22 mm
+    join flinger1 on brg1.inner.start {
+        centred = true
     }
     join wheel on shaft.s_brg1 {
         at = 145.0 mm
@@ -456,9 +457,8 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
         at = 6 mm
         lift = 5 mm
     }
-    join flinger2 on shaft.s_brg1 {
-        at = 242.5 mm - flinger2.length
-        flip = true
+    join flinger2 on brg2.inner.start {
+        centred = true
     }
     join brg2 on shaft.s_brg1 {
         at = 242.5 mm
@@ -468,6 +468,7 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
     }
     join lip on shaft.s_brg1 {
         at = 264.5 mm + high + shim_t + cover2.thick - 7.6 mm
+        flip = true
     }
     join cover1 on shaft.s_brg1 {
         at = -cover1.thick - low - shim_t

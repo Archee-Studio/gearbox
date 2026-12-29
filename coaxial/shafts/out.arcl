@@ -113,8 +113,8 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     w4 = SlowWheel()
     brg_l = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"))
     brg_r = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"))
-    ring_l = oil_ring(title: "Oil ring, shaft III, inner", d: 85 mm, hub: 97 mm, seat: seat.bore, length: 15 mm, wall: middle)
-    ring_r = oil_ring(title: "Oil ring, shaft III, outer", d: 85 mm, hub: 97 mm, seat: seat.bore, length: 17 mm, wall: depth - high - 28 mm)
+    ring_l = oil_ring(title: "Oil ring, shaft III, inner", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 15 mm, wall: middle)
+    ring_r = oil_ring(title: "Oil ring, shaft III, outer", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 17 mm, wall: depth - high - 28 mm)
     key_w4 = BomKey(item_name: "Key, slow wheel", item_code: "25x14x100", width: 25 mm, height: 14 mm, length: 100 mm)
     key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 52 mm)
     let shim_t = 1 mm
@@ -126,8 +126,8 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     join brg_l on shaft.s0 {
         at = 0.5 mm
     }
-    join ring_l on shaft.s0 {
-        at = 28.5 mm
+    join ring_l on brg_l.inner.end {
+        centred = true
     }
     join w4 on shaft.s0 {
         at = 43.5 mm
@@ -136,9 +136,8 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
         at = 4.5 mm
         lift = 9 mm
     }
-    join ring_r on shaft.s0 {
-        at = 180.5 mm - ring_r.length
-        flip = true
+    join ring_r on brg_r.inner.start {
+        centred = true
     }
     join brg_r on shaft.s0 {
         at = 180.5 mm

@@ -72,12 +72,11 @@ pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_hal
     join brg_b on shaft.s_rear {
         at = 4.9 mm
     }
-    join slg_r on shaft.s_rear {
-        at = 21.9 mm
+    join slg_r on brg_b.inner.end {
+        centred = true
     }
-    join slg_l on shaft.s_rear {
-        at = 254.9 mm - slg_l.length
-        flip = true
+    join slg_l on brg_a.inner.start {
+        centred = true
     }
     join brg_a on shaft.s_rear {
         at = 254.9 mm
@@ -246,8 +245,8 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     join clip_b_r on shaft.s_end_r {
         at = 23 mm
     }
-    join slg_r on shaft.s_end_r {
-        at = 23 mm
+    join slg_r on brg_r.inner.end {
+        centred = true
     }
     join hs_r on shaft.s_end_r {
         at = 56.5 mm
@@ -264,9 +263,8 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     join hs_l on shaft.s_end_r {
         at = 196.5 mm
     }
-    join slg_l on shaft.s_end_r {
-        at = 255 mm - slg_l.length
-        flip = true
+    join slg_l on brg_l.inner.start {
+        centred = true
     }
     join clip_b_l on shaft.s_end_r {
         at = 253 mm
@@ -419,8 +417,8 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     join brg_a on shaft.s_stub {
         at = 115 mm
     }
-    join slg_a on shaft.s_stub {
-        at = 135 mm
+    join slg_a on brg_a.inner.end {
+        centred = true
     }
     join sp_a on shaft.s_stub {
         at = 167.5 mm
@@ -431,9 +429,8 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     join sp_b on shaft.s_stub {
         at = 290 mm
     }
-    join slg_b on shaft.s_stub {
-        at = 365 mm - slg_b.length
-        flip = true
+    join slg_b on brg_b.inner.start {
+        centred = true
     }
     join brg_b on shaft.s_stub {
         at = 365 mm

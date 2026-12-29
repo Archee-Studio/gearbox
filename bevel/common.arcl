@@ -109,7 +109,7 @@ pub part TaperBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: 
     let rib = max(off, 0.21 * b)
     let x_end = 0.92 * b
     let s_rib = b - x_end
-    let roll = 0.36 * wall
+    let roll = 0.42 * wall
     let h_mid = 0.5 * roll * ca
     let r_mid = low + 0.50 * wall
     let tan_b = h_mid * sa / r_mid

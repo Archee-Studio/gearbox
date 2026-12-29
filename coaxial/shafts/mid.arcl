@@ -122,8 +122,8 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
     join brg_l on shaft.s0 {
         at = 0 mm
     }
-    join ring_l on shaft.s0 {
-        at = 21 mm
+    join ring_l on brg_l.inner.end {
+        centred = true
     }
     join w2 on shaft.s0 {
         at = 43 mm
@@ -139,9 +139,8 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
         at = 7 mm
         lift = 7 mm
     }
-    join ring_r on shaft.s0 {
-        at = 350 mm - ring_r.length
-        flip = true
+    join ring_r on brg_r.inner.start {
+        centred = true
     }
     join brg_r on shaft.s0 {
         at = 350 mm
