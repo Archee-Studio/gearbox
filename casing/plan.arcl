@@ -41,7 +41,7 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
 
 pub fn no_middle_seat() -> MiddleSeat { MiddleSeat(x: 0 mm, y: 0 mm, bore: 1 mm, width: 1 mm, used: false) }
 
-pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, eye_hole: Length = 30 mm, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, round_room: Bool = false, inside: Bool = false, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = false, pin_d: Length = 0 mm, pin_length: Length = 40 mm, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length) {
+pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, eye_hole: Length = 30 mm, eye_thick: Ratio = 3, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = false, pin_d: Length = 0 mm, pin_length: Length = 40 mm, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length, foot_bolt: BoltSize = .M20, foot_hole: Length = 22 mm, pad_rise: Length = 0 mm, rib_tip: Ratio = 0.5, boss_draft: Angle = 0 deg) {
     about = "Every size of the housing, worked out from the wheels, the seats and the oil; c is a third seat between a and b"
     let tilt = 42 deg
     w = if rule_wall > 0 mm { rule_wall } else { max(8 mm, floor(0.025 * abs(b.x - a.x) / (1 mm) + 3) * 1 mm) }
@@ -62,7 +62,11 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     ground = -axis_height
     foot_top = sump
     foot_height = foot_top - ground
-    foot_recess = 0.9 * w
+    foot_d = bolt_nominal_dia(foot_bolt)
+    floor_drop = min((length - 2 * w) * tan(1.5 deg), foot_height - 1.5 * w)
+    floor_left = if drain_right { foot_top } else { foot_top - floor_drop }
+    floor_right = if drain_right { foot_top - floor_drop } else { foot_top }
+    rib_foot = min(rib_tip * w, boss_reach - 0.4 * w)
     crown_r = top
     left_r = first.r + left_slope + w
     right_r = last.r + right_slope + w
@@ -81,14 +85,14 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     eye_left = if round_roof { x_left + eye_r } else { first.x - (left_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
     eye_right = if round_roof { x_right - eye_r } else { last.x + (right_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
     eye_left_foot = (left_r - 0.5 * w + (eye_left - eye_r - first.x) * cos(tilt)) / sin(tilt)
-    eye_width = 3 * w
+    eye_width = eye_thick * w
     rim_over = if rim_reach > 0 mm { rim_reach } else { max(2.6 * w, 2.8 * rim_d) }
     rim_left = x_left - rim_over
     rim_right = if end.used { end.face } else { x_right + rim_over }
     rim_turn = x_right + 3.2 * w
     rim_down = max(1.5 * w, 1.4 * rim_d)
     rim_up = max(1.4 * w, 1.4 * rim_d)
-    let reach = bolt_across_flats(lug_bolt) / 2 + 0.15 * lug_d
+    let reach = bolt_across_flats(lug_bolt) / 2 + 0.15 * lug_d + boss_reach * tan(boss_draft) / 2
     lug_height = 2.9 * lug_d
     lug_half = 1.8 * lug_d
     boss_a = max(a.boss_r, a_back.boss_r)
@@ -97,6 +101,8 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     let beside_b = if close_lugs { sqrt(boss_b * boss_b - lug_height * lug_height) } else { boss_b }
     let gap_l = (a.x + boss_a + c.x - c.boss_r) / 2
     let gap_r = (c.x + c.boss_r + b.x - boss_b) / 2
+    small_front = if c.used { min(a.boss_r, min(b.boss_r, c.boss_r)) } else { min(a.boss_r, b.boss_r) }
+    small_back = if c.used { min(a_back.boss_r, min(b_back.boss_r, c.boss_r)) } else { min(a_back.boss_r, b_back.boss_r) }
     lug_x = if c.used { [a.x - beside_a - reach, gap_l, gap_r, b.x + beside_b + reach] } else { [a.x - beside_a - reach, a.x + beside_a + reach, b.x - beside_b - reach, b.x + beside_b + reach] }
     lug_hole = lug_d + 1 mm
     rim_hole = rim_d + 1 mm
@@ -112,8 +118,18 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     pin_head = pin_split + rim_up / 100
     corner_at = [-0.5 * rim_over, length + 0.5 * rim_over]
     window_x = (left_top + right_top) / 2
-    drain_z = ground + 25 mm
+    drain_z = max(foot_top - floor_drop + 10 mm, ground + 19 mm)
     stick_z = oil_high + stick_rise
+    let neck_y = boss_face - 1 mm
+    let neck_r = 0.35 * w
+    let r_a = a.boss_r - 0.1 mm
+    let r_b = b.boss_r - 0.1 mm
+    let r_ab = a_back.boss_r - 0.1 mm
+    let r_bb = b_back.boss_r - 0.1 mm
+    let r_c = c.boss_r - 0.1 mm
+    rim_plain = [[rim_left, -rim_half, 30 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_right, -rim_half, 30 mm], [rim_right, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [a.x + r_ab, rim_half, neck_r], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 30 mm]]
+    rim_third = [[rim_left, -rim_half, 30 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half], [c.x - r_c, -rim_half], [c.x - r_c, -neck_y], [c.x + r_c, -neck_y], [c.x + r_c, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_right, -rim_half, 30 mm], [rim_right, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [c.x + r_c, rim_half, neck_r], [c.x + r_c, neck_y], [c.x - r_c, neck_y], [c.x - r_c, rim_half], [a.x + r_ab, rim_half], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 30 mm]]
+    rim_end = [[rim_left, -rim_half, 40 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_turn, -rim_half, 30 mm], [rim_right, end.y - end.side / 2 - 0.6 * w], [rim_right, end.y + end.side / 2 + 0.6 * w], [rim_turn, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [a.x + r_ab, rim_half, neck_r], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 40 mm]]
     require w >= 8 mm, "a cast-iron housing wall is at least 8 mm"
     require b.x - a.x > boss_a + boss_b + 4 * lug_d, "the bosses and the bolts between them need room"
     require !c.used || c.x - a.x > boss_a + c.boss_r && b.x - c.x > c.boss_r + boss_b, "neighbouring bosses stay apart"
@@ -124,6 +140,6 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     require !close_lugs || (boss_a > lug_height && boss_b > lug_height), "bolts stand against a boss that is higher than their lug"
     require !middle.used || middle.width / 2 + abs(middle.y) < inner_half, "the middle seat stands inside the walls"
     require oil_low < oil_high && oil_low > sump && oil_low > -max(first.r, last.r), "the lowest oil still reaches the largest wheel"
-    require foot_height >= 2 * w && foot_top - ground - foot_recess >= 8 mm, "the foot is thick enough"
+    require foot_height >= 2 * w && foot_height - floor_drop >= 8 mm, "the foot is thick enough"
     require boss_face > bolt_y, "the boss reaches past the bolts beside it"
 }

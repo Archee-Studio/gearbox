@@ -1,0 +1,16 @@
+use std.mcad.shape.{extrude, revolve}
+
+pub part SeatBoss(r: Length, reach: Length, draft: Angle = 0 deg, back: Bool = false, upper: Bool = false) require reach > 0 mm, "a bearing boss stands out from the wall" {
+    about = "Round boss of a bearing seat, drafted towards its face; upper leaves only the half above the split"
+    root = r + reach * tan(draft)
+    body = revolve(view: if back { "back" } else { "front" }, sweep: if upper { 180 deg } else { 360 deg }, outline: [[-1 mm, 0 mm], [-1 mm, root], [0 mm, root], [reach, r], [reach, 0 mm]])
+}
+
+pub part BoltLug(wide: Length, deep: Length, high: Length, draft: Angle = 0 deg, r: Length = 4 mm, down: Bool = false) require wide > 2 * r, "a bolt lug is wider than its two rounds" {
+    about = "Lug that carries the bolts beside a bearing seat; it narrows away from the split so that the pattern draws"
+    let h = wide / 2
+    let n = h - high * tan(draft)
+    let up = [[-h, 0 mm], [-n, high, r], [n, high, r], [h, 0 mm]]
+    let under = [[-h, high], [-n, 0 mm, r], [n, 0 mm, r], [h, high]]
+    body = extrude(view: "front", length: deep, outline: if down { under } else { up })
+}

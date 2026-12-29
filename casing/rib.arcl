@@ -1,0 +1,24 @@
+use std.mcad.shape.{extrude}
+
+pub part CastRib(t: Length, high: Length, deep: Length, tip: Length = 0 mm, r: Length = 4 mm, down: Bool = false, back: Bool = false) require t > 0 mm && high > 2 * r && deep > tip, "a rib is higher than its two rounds and grows towards the boss" {
+    about = "Cast rib between a boss and a wall: it runs into both with a round, and its edge slopes from deep at the boss to tip at the far end; down puts the boss on top"
+    let h = t / 2
+    let s = h + r + 1 mm
+    let e = 2 mm
+    let far = deep + 2 * e
+    let m = if back { -1 } else { 1 }
+    let blend = 20 mm
+    let run = blend * tan(atan2((deep - tip) / (1 mm), high / (1 mm)) / 2)
+    flares = extrude(view: "front", length: deep + 1 mm, outline: [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, high, r], [-s, high], [-s, high + e], [s, high + e], [s, high], [h, high, r], [h, 0 mm, r], [s, 0 mm], [s, -e]])
+    let bite = 1.5 mm
+    let near = deep - (deep - tip) * bite / high
+    let lid_wall = [[m * far, high + 30 mm], [m * 0 mm, high + 30 mm], [m * 0 mm, high - run, blend], [m * near, bite], [m * far, bite]]
+    let lid_ledge = [[m * far, high + 2 * e], [m * tip, high + 2 * e], [m * tip, high], [m * near, bite], [m * far, bite]]
+    let to_foot = [[m * far, high - bite], [m * near, high - bite], [m * tip, 0 mm], [m * far, 0 mm]]
+    edge = cut(extrude(view: "left", length: 2 * s + 2 mm, outline: if down { to_foot } else if tip > 0 mm { lid_ledge } else { lid_wall }))
+    join edge on flares {
+        centred = true
+        front = if back { 1 mm + tip } else { deep - far }
+        bottom = if down { e } else { e + bite }
+    }
+}

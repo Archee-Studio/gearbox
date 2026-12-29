@@ -1,10 +1,20 @@
+use casing.boss.{BoltLug, SeatBoss}
+
+use casing.foot.{CastFoot}
+
 use casing.plan.{CasingPlan}
+
+use casing.rib.{CastRib}
+
+use casing.room.{CastRoom}
+
+use casing.stick.{StickBoss}
 
 use std.mcad.fasteners.bolt.{BoltSize}
 
 use std.mcad.fasteners.hole.{hole, tapped_hole}
 
-use std.mcad.shape.{Arc, block, cylinder, extrude, revolve}
+use std.mcad.shape.{block, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
@@ -25,8 +35,6 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
     let c = p.c
     let tap_back = deep_y + p.boss_reach - 24 mm
     let bore_len = p.boss_reach + 4 * w
-    let rib_z = p.foot_top - 1 mm
-    let rib_out = p.boss_face - 1 mm
     let bolt_rows = [half - p.bolt_y, half + p.bolt_y]
     let lug = p.lug_half
     let hide_y = half - 2 mm
@@ -41,13 +49,11 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
     let tap = Cad { thread: Thread { size: "M10", pitch: 1.5 mm } }
     let e = p.end
     let face = -p.boss_reach
-    let slope = 0.6 * w
     wall_thickness = w
-    floor_thickness = foot_z - p.foot_recess - slope
+    floor_thickness = min(w, foot_z - p.floor_drop)
     require wall_thickness >= 8 mm && floor_thickness >= 7.999 mm, "walls and floor are at least 8 mm"
     walls = extrude(view: "front", length: p.body_width, outline: [[xl, 0 mm], [xl, p.ground, 5 mm], [xr, p.ground, 5 mm], [xr, 0 mm]])
     let m = p.middle
-    let deep = p.foot_top - slope
     let in_l = xl + w
     let in_r = xr - w
     let web_f = m.y - m.web / 2
@@ -58,91 +64,110 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
     let seat_r = m.x + m.half
     let seat_f = m.y - m.width / 2
     let seat_b = m.y + m.width / 2
-    let rooms = [[in_l, -p.inner_half, 8 mm], [in_r, -p.inner_half, 8 mm], [in_r, web_f, 8 mm], [seat_r, web_f, 3 mm], [seat_r, seat_f, 6 mm], [seat_l, seat_f, 6 mm], [seat_l, web_f, 3 mm], [slot_r, web_f, 3 mm], [slot_r, web_b, 3 mm], [seat_l, web_b, 3 mm], [seat_l, seat_b, 6 mm], [seat_r, seat_b, 6 mm], [seat_r, web_b, 3 mm], [in_r, web_b, 8 mm], [in_r, p.inner_half, 8 mm], [in_l, p.inner_half, 8 mm], [in_l, web_b, 8 mm], [slot_l, web_b, 3 mm], [slot_l, web_f, 3 mm], [in_l, web_f, 8 mm]]
-    let one_room = [[in_l, -p.inner_half, 8 mm], [in_r, -p.inner_half, 8 mm], [in_r, p.inner_half, 8 mm], [in_l, p.inner_half, 8 mm]]
-    room = cut(if m.used || p.round_room { extrude(view: "top", length: 1 mm - deep, cad: Cad { hidden: p.inside }, outline: if m.used { rooms } else { one_room }) } else { extrude(view: "front", length: p.inner_width, outline: [[xl + w, 1 mm], [xl + w, if p.drain_right { p.foot_top } else { p.foot_top - slope }, 6 mm], [xr - w, if p.drain_right { p.foot_top - slope } else { p.foot_top }, 12 mm], [xr - w, 1 mm]]) })
-    join room on walls {
-        left = w
-        centred = true
+    let band_f = seat_f - 3 mm
+    let band_b = seat_b + 3 mm
+    let rooms_line = [[in_l, band_f], [in_r, band_f], [in_r, web_f, 8 mm], [seat_r, web_f, 3 mm], [seat_r, seat_f, 6 mm], [seat_l, seat_f, 6 mm], [seat_l, web_f, 3 mm], [slot_r, web_f, 3 mm], [slot_r, web_b, 3 mm], [seat_l, web_b, 3 mm], [seat_l, seat_b, 6 mm], [seat_r, seat_b, 6 mm], [seat_r, web_b, 3 mm], [in_r, web_b, 8 mm], [in_r, band_b], [in_l, band_b], [in_l, web_b, 8 mm], [slot_l, web_b, 3 mm], [slot_l, web_f, 3 mm], [in_l, web_f, 8 mm]]
+    let band = m.used
+    rooms = cut(if band { extrude(view: "top", length: 1 mm - p.foot_top, cad: Cad { hidden: true }, outline: rooms_line) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    join rooms on walls {
+        left = if band { w } else { mid }
+        back = if band { half - band_b } else { half }
+        top = if band { -1 mm } else { 2 * w }
+    }
+    let front_wide = if band { seat_f + p.inner_half - 1 mm } else { p.inner_width }
+    let back_wide = if band { p.inner_half - seat_b - 1 mm } else { p.inner_width / 2 }
+    let room = CastRoom(long: p.length - 2 * w, wide: front_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: 0.8 * w)
+    let room_back = CastRoom(long: if band { p.length - 2 * w } else { p.length / 2 }, wide: back_wide, left_deep: if band { -p.floor_left } else { 4 * w }, right_deep: if band { -p.floor_right } else { 4 * w }, r: 0.8 * w)
+    join room.core on walls {
+        left = w + room.from_left
+        back = if band { p.body_width - w - front_wide + 0.8 * w } else { 1.8 * w }
         top = -1 mm
     }
-    foot = block(length: p.length, width: p.foot_width, height: foot_z, round: 6 mm, corners: ["upright"])
-    foot_recess = cut(block(length: p.length - 6 * w, width: p.inner_width, height: p.foot_recess, cad: Cad { hidden: p.inside }))
-    foot_faces = cut(cylinder(d: 45 mm, length: 3.2 mm))
-    foot_holes = hole(d: 24 mm, depth: foot_z + 6 mm)
-    foot_round = extrude(view: "left", length: p.length, outline: [[half - 1 mm, 0 mm], [half + 0.5 * w, 0 mm], Arc { at: [half + 0.5 * w, 0.5 * w], r: 0.5 * w, hollow: true }, [half - 1 mm, 0.5 * w]])
-    foot_round_back = extrude(view: "left", length: p.length, outline: [[-half - 0.5 * w, 0 mm], [1 mm - half, 0 mm], [1 mm - half, 0.5 * w], Arc { at: [-half - 0.5 * w, 0.5 * w], r: 0.5 * w, hollow: true }])
-    join foot on walls {
+    join room_back.core on walls {
+        left = if band { w + room_back.from_left } else { p.length / 4 }
+        back = if band { 1.8 * w } else { half - back_wide / 2 }
+        top = -1 mm
+    }
+    let foot = CastFoot(long: p.length, wide: p.foot_width, high: foot_z, body: p.body_width, wall: w, bolt_d: p.foot_d, hole_d: p.foot_hole, pad_rise: p.pad_rise, bolt_at: p.foot_at, bolt_y: p.foot_bolt_y)
+    join foot.slab on walls {
         left = 0 mm
         centred = true
         bottom = 0 mm
     }
-    join foot_recess in foot.bottom {
-        left = 6 * w
+    let fall = (p.floor_right - p.floor_left) / (p.length - 2 * w)
+    let roof_left = p.floor_left - w - fall * w - p.ground
+    let roof_right = p.floor_right - w + fall * w - p.ground
+    let land = 6 * w
+    let main_left = if p.drain_right { 0 mm } else { land }
+    let main_right = if p.drain_right { p.length - land } else { p.length }
+    land_width = 4.2 * w
+    let beside = (p.inner_width - land_width) / 2
+    under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: [[main_left, 0 mm], [main_left, roof_left + fall * main_left], [main_right, roof_left + fall * main_right], [main_right, 0 mm]]))
+    under_ends = cut(extrude(view: "front", length: beside, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_left], [p.length, roof_right], [p.length, 0 mm]]))
+    join under on walls {
+        left = main_left
         centred = true
+        bottom = 0 mm
     }
-    let foot_y = [half - p.foot_bolt_y, half + p.foot_bolt_y]
-    join foot_faces in foot.top {
-        from = walls
-        left = p.foot_at
-        front = foot_y
-        lift = 0.2 mm
-    }
-    join foot_holes in foot.top {
-        from = walls
-        left = p.foot_at
-        front = foot_y
-    }
-    join foot_round on walls {
+    join under_ends on walls {
         left = 0 mm
-        front = -0.5 * w
-        bottom = foot_z
+        front = [w, p.body_width - w - beside]
+        bottom = 0 mm
     }
-    join foot_round_back on walls {
-        left = 0 mm
-        back = -0.5 * w
-        bottom = foot_z
-    }
-    let rim_line = if e.used { [[p.rim_left, -p.rim_half, 40 mm], [p.rim_turn, -p.rim_half, 30 mm], [p.rim_right, e.y - e.side / 2 - 0.6 * w], [p.rim_right, e.y + e.side / 2 + 0.6 * w], [p.rim_turn, p.rim_half, 30 mm], [p.rim_left, p.rim_half, 40 mm]] } else { [[p.rim_left, -p.rim_half, 30 mm], [p.rim_right, -p.rim_half, 30 mm], [p.rim_right, p.rim_half, 30 mm], [p.rim_left, p.rim_half, 30 mm]] }
+    let rim_line = if e.used { p.rim_end } else if c.used { p.rim_third } else { p.rim_plain }
     rim = extrude(view: "top", length: p.rim_down, outline: rim_line)
     join rim on walls {
         left = p.rim_left - xl
         centred = true
         top = 0 mm
     }
-    let arc_a = [Arc { from: [a.boss_r, 0 mm], to: [-a.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: a.boss_r, round: 0 mm }]
-    let arc_a_back = [Arc { from: [a_back.boss_r, 0 mm], to: [-a_back.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: a_back.boss_r, round: 0 mm }]
-    let arc_b = [Arc { from: [b.boss_r, 0 mm], to: [-b.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b.boss_r, round: 0 mm }]
-    let arc_b_back = [Arc { from: [b_back.boss_r, 0 mm], to: [-b_back.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b_back.boss_r, round: 0 mm }]
-    boss_a = extrude(view: "front", length: p.boss_reach, outline: arc_a)
-    boss_a_back = extrude(view: "front", length: p.boss_reach, outline: arc_a_back)
-    boss_b = extrude(view: "front", length: p.boss_reach, outline: arc_b)
-    boss_b_back = extrude(view: "front", length: p.boss_reach, outline: arc_b_back)
-    join boss_a on walls {
-        left = a.x - a.boss_r - xl
+    let boss_a = SeatBoss(r: a.boss_r, reach: p.boss_reach, draft: p.boss_draft)
+    let boss_a_back = SeatBoss(r: a_back.boss_r, reach: p.boss_reach, draft: p.boss_draft, back: true)
+    let boss_b = SeatBoss(r: b.boss_r, reach: p.boss_reach, draft: p.boss_draft)
+    let boss_b_back = SeatBoss(r: b_back.boss_r, reach: p.boss_reach, draft: p.boss_draft, back: true)
+    let boss_c = SeatBoss(r: if c.used { c.boss_r } else { a.boss_r }, reach: p.boss_reach, draft: p.boss_draft)
+    let boss_c_back = SeatBoss(r: if c.used { c.boss_r } else { a_back.boss_r }, reach: p.boss_reach, draft: p.boss_draft, back: true)
+    let third_x = if c.used { c.x } else { a.x }
+    air = cut(block(length: p.length + 400 mm, width: p.body_width + 400 mm, height: p.top + 200 mm))
+    join air on walls {
+        centred = true
+        bottom = -p.ground
+    }
+    join boss_a.body on walls {
+        left = a.x - xl
         front = face
         top = 0 mm
     }
-    join boss_a_back on walls {
-        left = a.x - a_back.boss_r - xl
-        front = deep_y
+    join boss_a_back.body on walls {
+        left = a.x - xl
+        back = face
         top = 0 mm
     }
-    join boss_b on walls {
-        left = b.x - b.boss_r - xl
+    join boss_b.body on walls {
+        left = b.x - xl
         front = face
         top = 0 mm
     }
-    join boss_b_back on walls {
-        left = b.x - b_back.boss_r - xl
-        front = deep_y
+    join boss_b_back.body on walls {
+        left = b.x - xl
+        back = face
+        top = 0 mm
+    }
+    join boss_c.body on walls {
+        left = third_x - xl
+        front = face
+        top = 0 mm
+    }
+    join boss_c_back.body on walls {
+        left = third_x - xl
+        back = face
         top = 0 mm
     }
     let lug_x = 2 * lug
     let lug_y = p.rim_half - half
-    lugs = block(length: if c.used { p.lug_x[3] - p.lug_x[0] + lug_x } else { lug_x }, width: lug_y, height: p.lug_height, round: 4 mm, corners: ["left bottom", "right bottom"])
+    let lugs = BoltLug(wide: if c.used { p.lug_x[3] - p.lug_x[0] + lug_x } else { lug_x }, deep: lug_y, high: p.lug_height, draft: p.boss_draft, down: true)
     lug_webs = block(length: 0.8 * lug, width: lug_y, height: p.lug_height)
-    join lugs on walls {
+    join lugs.body on walls {
         left = if c.used { l0 - lug } else { [l0 - lug, l1 - lug, l2 - lug, l3 - lug] }
         front = [-lug_y, deep_y]
         top = 0 mm
@@ -152,30 +177,59 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
         front = [-lug_y, deep_y]
         top = 0 mm
     }
-    let rib_foot = half + 0.5 * w
-    ribs_a = extrude(view: "left", length: w, outline: [[half - 1 mm, 3 mm - a.boss_r], [half - 1 mm, rib_z], [rib_foot, rib_z], [rib_out, 3 mm - a.boss_r]])
-    ribs_a_back = extrude(view: "left", length: w, outline: [[1 mm - half, 3 mm - a_back.boss_r], [1 mm - p.boss_face, 3 mm - a_back.boss_r], [-rib_foot, rib_z], [1 mm - half, rib_z]])
-    ribs_b = extrude(view: "left", length: w, outline: [[half - 1 mm, 3 mm - b.boss_r], [half - 1 mm, rib_z], [rib_foot, rib_z], [rib_out, 3 mm - b.boss_r]])
-    ribs_b_back = extrude(view: "left", length: w, outline: [[1 mm - half, 3 mm - b_back.boss_r], [1 mm - p.boss_face, 3 mm - b_back.boss_r], [-rib_foot, rib_z], [1 mm - half, rib_z]])
-    join ribs_a on walls {
-        left = a.x - w / 2 - xl
-        front = face + 1 mm
-        bottom = foot_z - 1 mm
+    let reach = p.boss_reach - 1 mm
+    let rib_half = w / 2 + 5 mm
+    let lean_front = (reach - p.rib_foot) / (-p.small_front - p.foot_top)
+    let lean_back = (reach - p.rib_foot) / (-p.small_back - p.foot_top)
+    let third = if c.used { c.boss_r } else { a.boss_r }
+    let third_back = if c.used { c.boss_r } else { a_back.boss_r }
+    let high_a = -sqrt(a.boss_r * a.boss_r - rib_half * rib_half) - p.foot_top
+    let deep_a = min(reach, p.rib_foot + lean_front * high_a)
+    let rib_a = CastRib(t: w, high: high_a, deep: deep_a, tip: p.rib_foot, down: true)
+    let high_a_back = -sqrt(a_back.boss_r * a_back.boss_r - rib_half * rib_half) - p.foot_top
+    let deep_a_back = min(reach, p.rib_foot + lean_back * high_a_back)
+    let rib_a_back = CastRib(t: w, high: high_a_back, deep: deep_a_back, tip: p.rib_foot, down: true, back: true)
+    let high_b = -sqrt(b.boss_r * b.boss_r - rib_half * rib_half) - p.foot_top
+    let deep_b = min(reach, p.rib_foot + lean_front * high_b)
+    let rib_b = CastRib(t: w, high: high_b, deep: deep_b, tip: p.rib_foot, down: true)
+    let high_b_back = -sqrt(b_back.boss_r * b_back.boss_r - rib_half * rib_half) - p.foot_top
+    let deep_b_back = min(reach, p.rib_foot + lean_back * high_b_back)
+    let rib_b_back = CastRib(t: w, high: high_b_back, deep: deep_b_back, tip: p.rib_foot, down: true, back: true)
+    let high_c = -sqrt(third * third - rib_half * rib_half) - p.foot_top
+    let deep_c = min(reach, p.rib_foot + lean_front * high_c)
+    let rib_c = CastRib(t: w, high: high_c, deep: deep_c, tip: p.rib_foot, down: true)
+    let high_c_back = -sqrt(third_back * third_back - rib_half * rib_half) - p.foot_top
+    let deep_c_back = min(reach, p.rib_foot + lean_back * high_c_back)
+    let rib_c_back = CastRib(t: w, high: high_c_back, deep: deep_c_back, tip: p.rib_foot, down: true, back: true)
+    join rib_a.flares on walls {
+        left = a.x - rib_half - xl
+        front = -deep_a
+        bottom = foot_z - 2 mm
     }
-    join ribs_a_back on walls {
-        left = a.x - w / 2 - xl
-        back = face + 1 mm
-        bottom = foot_z - 1 mm
+    join rib_a_back.flares on walls {
+        left = a.x - rib_half - xl
+        back = -deep_a_back
+        bottom = foot_z - 2 mm
     }
-    join ribs_b on walls {
-        left = b.x - w / 2 - xl
-        front = face + 1 mm
-        bottom = foot_z - 1 mm
+    join rib_b.flares on walls {
+        left = b.x - rib_half - xl
+        front = -deep_b
+        bottom = foot_z - 2 mm
     }
-    join ribs_b_back on walls {
-        left = b.x - w / 2 - xl
-        back = face + 1 mm
-        bottom = foot_z - 1 mm
+    join rib_b_back.flares on walls {
+        left = b.x - rib_half - xl
+        back = -deep_b_back
+        bottom = foot_z - 2 mm
+    }
+    join rib_c.flares on walls {
+        left = third_x - rib_half - xl
+        front = -deep_c
+        bottom = foot_z - 2 mm
+    }
+    join rib_c_back.flares on walls {
+        left = third_x - rib_half - xl
+        back = -deep_c_back
+        bottom = foot_z - 2 mm
     }
     bore_a = cut(cylinder(view: "front", d: a.bore @ H7, length: bore_len))
     bore_a_back = cut(cylinder(view: "front", d: a_back.bore @ H7, length: bore_len))
@@ -237,25 +291,6 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
         left = if m.used { [m.x - m.bolt_x - xl, m.x + m.bolt_x - xl] } else { [mid] }
         back = half - m.y
         top = if m.used { 0 mm } else { 2 * w }
-    }
-    let arc_c = [Arc { from: [c.boss_r, 0 mm], to: [-c.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: c.boss_r, round: 0 mm }]
-    boss_c = if c.used { extrude(view: "front", length: p.boss_reach, outline: arc_c) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) }
-    join boss_c on walls {
-        left = if c.used { c.x - c.boss_r - xl } else { hide }
-        front = if c.used { [face, deep_y] } else { hide_y }
-        top = if c.used { 0 mm } else { 2 * w }
-    }
-    rib_c = if c.used { extrude(view: "left", length: w, outline: [[half - 1 mm, 3 mm - c.boss_r], [half - 1 mm, rib_z], [rib_foot, rib_z], [rib_out, 3 mm - c.boss_r]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) }
-    join rib_c on walls {
-        left = if c.used { c.x - w / 2 - xl } else { hide }
-        front = if c.used { face + 1 mm } else { hide_y }
-        bottom = if c.used { foot_z - 1 mm } else { 2 * w }
-    }
-    rib_c_back = if c.used { extrude(view: "left", length: w, outline: [[1 mm - half, 3 mm - c.boss_r], [1 mm - p.boss_face, 3 mm - c.boss_r], [-rib_foot, rib_z], [1 mm - half, rib_z]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) }
-    join rib_c_back on walls {
-        left = if c.used { c.x - w / 2 - xl } else { hide }
-        front = if c.used { deep_y - 1 mm } else { hide_y }
-        bottom = if c.used { foot_z - 1 mm } else { 2 * w }
     }
     bore_c = cut(if c.used { cylinder(view: "front", d: c.bore @ H7, length: bore_len) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join bore_c on walls {
@@ -372,33 +407,11 @@ pub part CasingBase(p: CasingPlan, metal: Text) {
         centred = true
         bottom = p.drain_z - p.ground
     }
-    let sn = sin(30 deg)
-    let cs = cos(30 deg)
-    let seat_x = xl - p.stick_out * w
-    let seat_z = p.stick_z
-    let near = p.stick_out * w / cs
-    let far = 1.75 * w
-    let tip_x = seat_x - far * cs
-    let tip_z = seat_z - far * sn
-    let core_x = seat_x - 0.7 * w * cs + 1.5 * w * sn
-    let core_z = seat_z - 0.7 * w * sn - 1.5 * w * cs
-    let core_run = xl + w + 1 mm - core_x
-    stick_lug = extrude(view: "front", length: 3.6 * w, outline: [[xl + 1 mm, seat_z + near * sn + 0.6 mm], [tip_x, tip_z, 5 mm], [xl + 1 mm, tip_z - (xl + 1 mm - tip_x) / sn * cs]])
-    stick_core = cut(extrude(view: "front", length: 1.8 * w, outline: [[core_x, core_z, 2 mm], [xl + w + 1 mm, core_z - core_run / sn * cs], [xl + w + 1 mm, core_z + core_run / cs * sn]]))
-    stick_hole = cut(cylinder(d: 12 mm, length: 2.2 * w, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
-    join stick_lug on walls {
-        left = tip_x - xl
+    let stick = StickBoss(wall: w, out: p.stick_out * w)
+    join stick.root on walls {
+        left = stick.root_x - stick.root_half
         centred = true
-        top = -seat_z - near * sn - 0.6 mm
-    }
-    join stick_core on walls {
-        left = core_x - xl
-        centred = true
-        top = -core_z - core_run / cs * sn
-    }
-    join stick_hole in stick_lug.side1 {
-        at = 1.8 * w
-        across = near + 1 mm
+        top = -p.stick_z - stick.root_z - stick.root_rise
     }
     pin_left = cut(if pinned { revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, p.pin_end], [p.rim_down, p.pin_split], [p.rim_down, 0 mm]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join pin_left on walls {

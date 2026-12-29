@@ -1,0 +1,31 @@
+use std.mcad.shape.{cylinder, extrude}
+
+use std.paper.sheet.{Cad, Thread}
+
+pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: Angle = 30 deg) require out > 0 mm, "the seat of the dipstick stands outside the wall" {
+    about = "Round boss for the dipstick, tilted from the vertical and run through the wall, hollow below its thread; the seat centre is out from the wall face"
+    let sn = sin(tilt)
+    let cs = cos(tilt)
+    boss_d = thread_d + 2.5 * wall
+    core_d = thread_d + 0.5 * wall
+    thread_length = 2.2 * wall
+    long = (out + boss_d / 2 * cs + 0.3 * wall) / sn
+    let half = 2 mm
+    root_x = long * sn - out
+    root_z = -long * cs
+    root_half = half * cs
+    root_rise = half * sn
+    root = extrude(view: "front", length: 4 mm, outline: [[-half * cs, -half * sn], [half * cs, half * sn], [half * cs, -half * sn]])
+    tube = cylinder(d: boss_d, length: long)
+    core = cut(cylinder(d: core_d, length: long - thread_length + 1 mm))
+    thread = cut(cylinder(d: thread_d, length: thread_length, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
+    join tube on root.side1 {
+        centred = true
+    }
+    join core in tube.start {
+        centred = true
+    }
+    join thread in tube.end {
+        centred = true
+    }
+}

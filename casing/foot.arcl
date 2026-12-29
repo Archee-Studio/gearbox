@@ -1,0 +1,37 @@
+use std.mcad.shape.{cone, cylinder, extrude, fillet}
+
+pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: Length, bolt_d: Length, hole_d: Length, pad_rise: Length = 0 mm, bolt_at: List<Length>, bolt_y: Length) require wide > body + 2 * wall, "the foot reaches past the walls" {
+    about = "Foot of a cast housing under its two side walls: rounded edges, a round into the wall, and a machined face for each foundation bolt, raised or sunk by pad_rise"
+    let out = wide / 2
+    let side = body / 2
+    let line = 0.15 mm
+    edge_round = 0.8 * wall
+    wall_round = 0.45 * wall
+    spot_d = 2.25 * bolt_d
+    let up = max(pad_rise, 0 mm)
+    let rows = [out - bolt_y, out + bolt_y]
+    let soft = out - edge_round - 1 mm
+    let neck = side + wall_round + 1 mm
+    require high >= bolt_d, "the foot is at least one bolt diameter thick"
+    require out - bolt_y >= 1.2 * bolt_d, "the bolt stands clear of the edge of the foot"
+    slab = extrude(view: "left", length: long, outline: [[-out, 0 mm], [-out, high - line, edge_round], [-soft, high - line], [-soft, high], [-neck, high], [-neck, high + line], [-side, high + line, wall_round], [-side, high + 2 * wall], [side, high + 2 * wall], [side, high + line, wall_round], [neck, high + line], [neck, high], [soft, high], [soft, high - line], [out, high - line, edge_round], [out, 0 mm]])
+    corners = fillet(r: edge_round - 0.01 mm, edges: ["slab.side1 slab.start", "slab.side1 slab.end", "slab.side15 slab.start", "slab.side15 slab.end"])
+    pads = cone(view: "top", d: spot_d + 2 mm, d_end: spot_d - 2 * up, length: up + 1.2 mm)
+    spots = cut(cylinder(view: "top", d: spot_d - 2 * up, length: 8 mm))
+    holes = cut(cylinder(view: "top", d: hole_d, length: high + 20 mm))
+    join pads on slab {
+        left = bolt_at
+        front = rows
+        bottom = high - 1 mm
+    }
+    join spots on slab {
+        left = bolt_at
+        front = rows
+        bottom = high + pad_rise
+    }
+    join holes on slab {
+        left = bolt_at
+        front = rows
+        bottom = -2 mm
+    }
+}
