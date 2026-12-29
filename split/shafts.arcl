@@ -53,8 +53,8 @@ pub part ShaftISolid(cfg: SplitSpec) {
 pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_half: Length) {
     about = "Shaft I sub-assembly along +Y with 6305 bearings and split opposite-hand HS pinions"
     shaft = ShaftISolid(cfg: cfg)
-    brg_b = ball_bearing(title: "Ball bearing 6305", number: "6305", d: bearing_bore_d("6305"), outside: bearing_outer_d("6305"), width: bearing_width("6305"))
-    brg_a = ball_bearing(title: "Ball bearing 6305", number: "6305", d: bearing_bore_d("6305"), outside: bearing_outer_d("6305"), width: bearing_width("6305"))
+    brg_b = ball_bearing(title: "Ball bearing 6305", number: "6305", d: bearing_bore_d("6305"), outside: bearing_outer_d("6305"), width: bearing_width("6305"), corner: 2 mm)
+    brg_a = ball_bearing(title: "Ball bearing 6305", number: "6305", d: bearing_bore_d("6305"), outside: bearing_outer_d("6305"), width: bearing_width("6305"), corner: 2 mm)
     key_in = BomKey(item_name: "Input stub key", item_code: "8x7x37", width: 8 mm, height: 7 mm, length: 37 mm)
     let shim_t = 1 mm
     let middle = 138.4 mm
@@ -390,8 +390,8 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     shaft = ShaftIIISolid(cfg: cfg)
     wheel = SpurWheel(cfg: cfg)
     sp_a = PlainSleeve(item_name: "Shaft III spacer sleeve", bore: 52 mm, d: 64 mm, length: 42.5 mm)
-    brg_a = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"))
-    brg_b = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"))
+    brg_a = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"), corner: 3 mm)
+    brg_b = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"), corner: 3 mm)
     key_wheel = BomKey(item_name: "LS wheel key", item_code: "16x10x47", width: 16 mm, height: 10 mm, length: 47 mm)
     key_out = BomKey(item_name: "Output stub key", item_code: "16x10x63", width: 16 mm, height: 10 mm, length: 63 mm)
     let shim_t = 1 mm

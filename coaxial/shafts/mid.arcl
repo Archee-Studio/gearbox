@@ -96,8 +96,8 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
     shaft = MidShaftSolid()
     w2 = FastWheelMesh()
     p3 = SlowPinion()
-    brg_l = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211")
-    brg_r = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211")
+    brg_l = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211", corner: 2.5 mm)
+    brg_r = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211", corner: 2.5 mm)
     ring_l = oil_ring(title: "Oil ring, shaft II, wheel side", d: 60 mm, hub: 72 mm, seat: seat.bore, length: 22 mm, wall: depth - low - 21 mm)
     ring_r = oil_ring(title: "Oil ring, shaft II, pinion side", d: 60 mm, hub: 72 mm, seat: seat.bore, length: 35 mm, wall: depth - high - 21 mm)
     key_w2 = BomKey(item_name: "Key, fast wheel", item_code: "18x11x63", width: 18 mm, height: 11 mm, length: 63 mm)
@@ -125,8 +125,9 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
     }
     join brg_l on shaft.s0 {
         at = 0 mm
+        flip = true
     }
-    join ring_l on brg_l.inner.end {
+    join ring_l on brg_l.inner.start {
         centred = true
     }
     join w2 on shaft.s0 {

@@ -111,8 +111,8 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     about = "Shaft III sub-assembly along -Y from Y=-91.5 mm to Y=-438.8 mm; high is the distance from the outer bearing to the face of its boss, depth the length of its seat, middle the way from the inner bearing to the mouth of the middle seat"
     shaft = OutShaftSolid()
     w4 = SlowWheel()
-    brg_l = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"))
-    brg_r = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"))
+    brg_l = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"), corner: 3 mm)
+    brg_r = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"), corner: 3 mm)
     ring_l = oil_ring(title: "Oil ring, shaft III, inner", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 15 mm, wall: middle)
     ring_r = oil_ring(title: "Oil ring, shaft III, outer", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 17 mm, wall: depth - high - 28 mm)
     key_w4 = BomKey(item_name: "Key, slow wheel", item_code: "25x14x100", width: 25 mm, height: 14 mm, length: 100 mm)
