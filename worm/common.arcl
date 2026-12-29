@@ -8,24 +8,6 @@ use std.paper.sheet.{Cad, Tolerances}
 
 pub type PositiveLen = Length require self > 0 mm
 
-pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, flange_d: PositiveLen, total_len: PositiveLen, flange_at: Length, flange_len: PositiveLen) {
-    about = "Stepped cast-iron oil flinger ring with annular labyrinth grooves"
-    name = item_name
-    material = "GG15"
-    let r_in = bore / 2
-    let r_body = outer_d / 2
-    let r_fl = flange_d / 2
-    let g_d = 1.6 mm
-    let b_ch = 1.5 mm
-    let f1 = flange_at
-    let f2 = flange_at + flange_len
-    let p = flange_len / 5
-    let r_root = r_fl - g_d
-    let r_fil1 = if flange_at >= 2 mm { 1.5 mm } else { 0 mm }
-    let r_fil2 = if total_len - f2 >= 2 mm { 1.5 mm } else { 0 mm }
-    body = revolve(outline: [[0 mm, r_in + b_ch], [b_ch, r_in], [total_len - b_ch, r_in], [total_len, r_in + b_ch], [total_len, r_body], [f2, r_body, r_fil2], [f2, r_fl], [f1 + p * 4.5, r_root], [f1 + p * 4, r_fl], [f1 + p * 3.5, r_root], [f1 + p * 3, r_fl], [f1 + p * 2.5, r_root], [f1 + p * 2, r_fl], [f1 + p * 1.5, r_root], [f1 + p, r_fl], [f1 + p * 0.5, r_root], [f1, r_fl], [f1, r_body, r_fil1], [0 mm, r_body]])
-}
-
 pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "GG15") {
     about = "Cylindrical spacer or seal sleeve with shoulder-clearance chamfer"
     name = item_name

@@ -8,9 +8,11 @@ use stage.line.{WormLine}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomKey, BomKeyway, BomSeal, BomShim, CirclipPart, LockNutPart, OilFlinger, PlainSleeve, RollingBearing, TabWasherPart}
+use common.{BomBolt, BomKey, BomKeyway, BomSeal, BomShim, CirclipPart, LockNutPart, PlainSleeve, RollingBearing, TabWasherPart}
 
 use housing.hardware.{HousingHardware}
+
+use std.mcad.fittings.{oil_ring}
 
 use std.mcad.shape.{cone, cylinder, revolve, tube}
 
@@ -97,8 +99,8 @@ pub part WormOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, s
     }
 }
 
-pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: HousingHardware, face: Length, barrel_d: Length) {
-    about = "Shaft I sub-assembly along +X with datum X=0 at worm centre; face is where the housing takes the cartridge"
+pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: HousingHardware, face: Length, barrel_d: Length, post: Length) {
+    about = "Shaft I sub-assembly along +X with datum X=0 at worm centre; face is where the housing takes the cartridge, post where the far seat opens"
     let pick = choices.worm_shaft
     let fixed = Bearing(code: pick.fixed_bearing)
     let floating = Bearing(code: pick.far_bearing)
@@ -117,10 +119,9 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     let shim_at = cart_at - hw.worm_cover.shim_thick
     let cover_flange = 8 mm
     let cover_at = shim_at - cover_flange
-    let lip_len = 14 mm
+    let lip_len = pick.ring_length - 8 mm
+    let back = fixed.width - fixed.cone
     let lip_bore = fixed.od - 8 mm
-    let web_len = min(6.95 mm, pick.ring_length / 3)
-    let web_at = 0.425 * pick.ring_length
     datum_x = line.worm_centre
     shaft = WormShaftSolid(pair: pair, line: line, choices: choices)
     key_in = BomKey(item_name: "Key, input shaft", item_code: line.key.code, width: line.key.width, height: line.key.height, length: line.key.length, mat: choices.materials.keys)
@@ -133,8 +134,8 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     bolts = BomBolt(item_name: "Screw, input cover", size: hw.worm_cover.size, length: hw.worm_cover.length)
     brg_l = RollingBearing(item_name: "${fixed.title}, input", code_name: pick.fixed_bearing)
     brg_r = RollingBearing(item_name: "${fixed.title}, input", code_name: pick.fixed_bearing)
-    ring_4 = OilFlinger(item_name: "Oil flinger, input, bearing side", bore: pick.seat_d, outer_d: pick.seat_d + 12 mm, flange_d: lip_bore - 1 mm, total_len: pick.ring_length, flange_at: web_at, flange_len: web_len)
-    ring_15 = OilFlinger(item_name: "Oil flinger, input, far side", bore: pick.far_seat_d, outer_d: pick.far_seat_d + 12 mm, flange_d: floating.od - 1 mm, total_len: pick.ring_length, flange_at: web_at, flange_len: web_len)
+    ring_4 = oil_ring(title: "Oil ring, input, bearing side", metal: "GG15", d: pick.seat_d, hub: pick.seat_d + 12 mm, seat: lip_bore, length: pick.ring_length + back, wall: lip_len + back)
+    ring_15 = oil_ring(title: "Oil ring, input, far side", metal: "GG15", d: pick.far_seat_d, hub: pick.far_seat_d + 12 mm, seat: floating.od, length: pick.ring_length, wall: line.far_start - line.worm_centre - post)
     brg_far = RollingBearing(item_name: "${floating.title}, input", code_name: pick.far_bearing)
     join key_in in shaft.s_stub.side {
         at = line.key.at
@@ -150,8 +151,8 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     join brg_r on shaft.s_stub {
         at = line.second
     }
-    join ring_4 on shaft.s_stub {
-        at = line.ring
+    join ring_4 on brg_r.inner.end {
+        centred = true
     }
     join cart on shaft.s_stub {
         at = cart_at
@@ -175,8 +176,8 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
         angle = -15 deg
         count = bolt_count
     }
-    join ring_15 on shaft.s_stub {
-        at = line.far_step
+    join ring_15 on brg_far.inner.start {
+        centred = true
     }
     join brg_far on shaft.s_stub {
         at = line.far_start

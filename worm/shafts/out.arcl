@@ -10,9 +10,11 @@ use stage.line.{OutputLine, setback}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, RollingBearing}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, PlainSleeve, RollingBearing}
 
 use housing.hardware.{HousingHardware}
+
+use std.mcad.fittings.{oil_ring}
 
 use std.mcad.shape.{cylinder, involute, revolve, Teeth, tube}
 
@@ -166,8 +168,8 @@ pub part OutClosedCover(bearing_od: Length, flange_d: Length, across: Length, bo
     }
 }
 
-pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: HousingHardware, face: Length) {
-    about = "Shaft III sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss"
+pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: HousingHardware, face: Length, inner_half: Length) {
+    about = "Shaft III sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss, inner_half to either inner wall"
     let pick = choices.output_shaft
     let rolling = Bearing(code: pick.bearing)
     let brg_od = rolling.od
@@ -182,13 +184,8 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     let cover_bolts = hw.out_cover.count
     let bolt_hole_d = hw.out_cover.hole_d
     let shim_thick = hw.out_cover.shim_thick
-    let flinger_outer_d = pick.seat_d + 24 mm
-    let flinger_flange_d = brg_od - 0.8 mm
+    let ring_hub = pick.seat_d + 24 mm
     let neg_len = pick.left_gap - (if pick.collar_d > pick.gear_seat_d { 8 mm } else { 0 mm })
-    let flinger_neg_len = min(7 mm, max(3 mm, neg_len - 6 mm))
-    let flinger_neg_at = min(max(neg_len - 12.7 mm, 2 mm), max(2 mm, neg_len - flinger_neg_len - 2 mm))
-    let flinger_pos_len = min(6.9 mm, max(3 mm, pick.right_gap - 6 mm))
-    let flinger_pos_at = min(max(pick.right_gap - flinger_pos_len - 2.2 mm, 2 mm), max(2 mm, pick.right_gap - flinger_pos_len - 2 mm))
     let flange_len = 19 mm
     let seal_x = 3 mm
     let open_spigot = face + shim_thick - (line.centre - line.first)
@@ -204,8 +201,8 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     lip = BomSeal(item_name: "Shaft seal, output shaft", bore: pick.seat_d, outside: seal_od, width: seal_w)
     brg_neg = RollingBearing(item_name: "${rolling.title}, output shaft", code_name: pick.bearing)
     brg_pos = RollingBearing(item_name: "${rolling.title}, output shaft", code_name: pick.bearing)
-    flinger_neg = OilFlinger(item_name: "Oil flinger, output shaft, coupling side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: neg_len, flange_at: flinger_neg_at, flange_len: flinger_neg_len)
-    flinger_pos = OilFlinger(item_name: "Oil flinger, output shaft, closed side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.right_gap, flange_at: flinger_pos_at, flange_len: flinger_pos_len)
+    ring_neg = oil_ring(title: "Oil ring, output shaft, coupling side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: neg_len, wall: line.centre - inner_half - line.ring)
+    ring_pos = oil_ring(title: "Oil ring, output shaft, closed side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.right_gap, wall: line.far - line.centre - inner_half)
     cover_neg = OutOpenCover(bearing_od: brg_od, seal_bore: pick.seat_d, seal_od: seal_od, seal_w: seal_w, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: open_spigot, flange_len: flange_len, seal_x: seal_x)
     cover_pos = OutClosedCover(bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: closed_spigot, flange_len: flange_len)
     shim_neg = BomShim(item_name: "Shim, output shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
@@ -240,7 +237,7 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
         at = line.first
         flip = true
     }
-    join flinger_neg on shaft.s_stub {
+    join ring_neg on shaft.s_stub {
         at = line.ring
     }
     join gear on shaft.s_stub {
@@ -252,8 +249,8 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
         lift = line.gear_key.lift
         count = pick.gear_keys
     }
-    join flinger_pos on shaft.s_stub {
-        at = line.far_ring
+    join ring_pos on brg_pos.inner.start {
+        centred = true
     }
     join brg_pos on shaft.s_stub {
         at = line.far

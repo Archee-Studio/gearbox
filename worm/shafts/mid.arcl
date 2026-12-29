@@ -10,11 +10,13 @@ use stage.line.{MiddleLine, setback}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilFlinger, RollingBearing}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, RollingBearing}
 
 use housing.hardware.{HousingHardware}
 
 use std.mcad.drives.gear.{gear}
+
+use std.mcad.fittings.{oil_ring}
 
 use std.mcad.shape.{cylinder, revolve, tube}
 
@@ -178,8 +180,8 @@ pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, a
     }
 }
 
-pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLine, choices: Choices, hw: HousingHardware, face: Length) {
-    about = "Shaft II sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss"
+pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLine, choices: Choices, hw: HousingHardware, face: Length, inner_half: Length) {
+    about = "Shaft II sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss, inner_half to either inner wall"
     let pick = choices.middle_shaft
     let rolling = Bearing(code: pick.bearing)
     let brg_od = rolling.od
@@ -195,12 +197,7 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     let cover_flange_len = 15 mm
     let spigot = face + shim_thick - (line.centre - line.first)
     let cover_depth = cover_flange_len + spigot
-    let flinger_outer_d = pick.seat_d + 20 mm
-    let flinger_flange_d = brg_od - 0.6 mm
-    let flinger_neg_len = min(7 mm, max(3 mm, pick.left_gap - 6 mm))
-    let flinger_neg_at = min(max(pick.left_gap - 10.3 mm, 2 mm), max(2 mm, pick.left_gap - flinger_neg_len - 2 mm))
-    let flinger_pos_len = min(6.9 mm, max(3 mm, pick.right_gap - 6 mm))
-    let flinger_pos_at = min(2.2 mm, max(0 mm, pick.right_gap - flinger_pos_len - 2 mm))
+    let ring_hub = pick.seat_d + 20 mm
     require line.far_end - line.first >= 2 * brg_w, "shaft II must fit both bearings"
     datum_y = line.centre
     shaft = MidShaftSolid(line: line, choices: choices)
@@ -210,8 +207,8 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     key_w = BomKey(item_name: "Key, worm wheel", item_code: line.wheel_key.code, width: line.wheel_key.width, height: line.wheel_key.height, length: line.wheel_key.length, mat: choices.materials.keys)
     brg_neg = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
     brg_pos = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
-    flinger_neg = OilFlinger(item_name: "Oil flinger, middle shaft, pinion side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.left_gap, flange_at: flinger_neg_at, flange_len: flinger_neg_len)
-    flinger_pos = OilFlinger(item_name: "Oil flinger, middle shaft, wheel side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.right_gap, flange_at: flinger_pos_at, flange_len: flinger_pos_len)
+    ring_neg = oil_ring(title: "Oil ring, middle shaft, pinion side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.left_gap, wall: line.centre - inner_half - line.first - brg_w)
+    ring_pos = oil_ring(title: "Oil ring, middle shaft, wheel side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.right_gap, wall: line.far - line.centre - inner_half)
     cover_neg = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
     cover_pos = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
     shim_neg = BomShim(item_name: "Shim, middle shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
@@ -222,7 +219,7 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
         at = line.first
         flip = true
     }
-    join flinger_neg on shaft.s_brg_neg {
+    join ring_neg on shaft.s_brg_neg {
         at = line.pinion - pick.left_gap
     }
     join pinion on shaft.s_brg_neg {
@@ -243,8 +240,8 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
         lift = line.wheel_key.lift
         count = pick.wheel_keys
     }
-    join flinger_pos on shaft.s_brg_neg {
-        at = line.ring
+    join ring_pos on brg_pos.inner.start {
+        centred = true
     }
     join brg_pos on shaft.s_brg_neg {
         at = line.far

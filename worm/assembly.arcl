@@ -307,9 +307,9 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = layout.mid_y - 2.9 mm
         top = -5 mm
     }
-    worm = WormAssembly(pair: worm_pair, line: worm_line, choices: choices, hw: hw, face: layout.lid_face, barrel_d: layout.worm_bore_d)
-    mid = MidAssembly(tooth_pair: tooth_pair, worm_pair: worm_pair, line: middle_line, choices: choices, hw: hw, face: layout.boss_face)
-    out = OutAssembly(pair: tooth_pair, line: output_line, choices: choices, hw: hw, face: layout.boss_face)
+    worm = WormAssembly(pair: worm_pair, line: worm_line, choices: choices, hw: hw, face: layout.lid_face, barrel_d: layout.worm_bore_d, post: layout.post_bore_x + layout.lid_x_left)
+    mid = MidAssembly(tooth_pair: tooth_pair, worm_pair: worm_pair, line: middle_line, choices: choices, hw: hw, face: layout.boss_face, inner_half: layout.inner_half)
+    out = OutAssembly(pair: tooth_pair, line: output_line, choices: choices, hw: hw, face: layout.boss_face, inner_half: layout.inner_half)
     join mid.shaft.s_brg_neg on base.bore2 {
         at = layout.mid_join_at
         flip = true
