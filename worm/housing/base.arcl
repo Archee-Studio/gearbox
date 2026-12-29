@@ -36,7 +36,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let b3_x = layout.boss3_x
     let rim_h = layout.base_rim_h
     wall_thickness = w
-    floor_thickness = max(w, z_recess - z_bot - 1 mm)
+    floor_thickness = w
     sump_depth = layout.sump_depth
     require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "casting walls and floor must be at least 8 mm"
     require bw == iw + 2 * w, "wall_sym"
@@ -64,48 +64,43 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let r_c15 = min(15 mm, 1.5 * w)
     let r_c25 = min(25 mm, 2.5 * w)
     let core_bend_z = min(-1.5 * w, wall_drop - 0.5 * w)
-    let core_mid_z = min(-0.5 * w, core_bend_z + 1.12 * w)
-    let core_sump_z = z_foot_top - 0.1 * w
+    let core_sump_z = z_recess + w
     let core_drain_z = z_recess + 0.232 * w
     let foot_len = x_right - foot_x_left
-    let drain_len = min(6.25 * w, 0.3 * foot_len)
-    let foot_recess_len = foot_len - drain_len + 0.055 * w
-    let core_sump_x0 = foot_x_left + 0.282 * w
-    let core_sump_x1 = foot_x_left + foot_recess_len + 0.395 * w
-    let core_drain_x0 = min(x_right - 4.2 * w, core_sump_x1 + 1.6 * w)
-    let core_right_x = x_right - 2 * w
+    let gully_x0 = x_right - min(6.15 * w, 0.3 * foot_len)
+    let gully_x1 = gully_x0 + 2.2 * w
+    let gully_half = min(3 * w, ih - 2 * w)
+    let recess_half = ih - 1.3 * w
+    let core_right_x = x_right - w
+    let core_left_x = foot_x_left + 0.65 * w
     let foot_top_drop = z_foot_top - z_recess
     walls = extrude(view: "front", length: bw, outline: [[x_left, 0 mm], [x_left, wall_drop, r_wall], [foot_x_left, z_recess], [foot_x_left, z_foot_top], [x_right, z_foot_top], [x_right, 0 mm]])
-    room_top = cut(block(length: (x_right - x_left) - 2 * w, cad: Cad { dims: false }, width: iw, height: -core_bend_z + 1 mm, round: w, corners: ["upright"]))
-    room_core = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, dims: false }, outline: [[x_left + w, core_mid_z], [x_left + w, core_bend_z, r_wall], [core_sump_x0, core_sump_z, r_wall], [core_sump_x1, core_sump_z, r_c15], [core_drain_x0, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_mid_z]]))
-    room_lower_r = cut(block(length: 2 * w, width: iw, height: core_mid_z - core_drain_z, round: w, corners: ["front right", "back right"]))
-    room_sump_bot = cut(extrude(view: "left", length: core_sump_x1 - core_sump_x0, cad: Cad { dims: false }, outline: [[-ih, w], [-ih, 0 mm, r_wall], [ih, 0 mm, r_wall], [ih, w]]))
+    room_top = cut(block(length: core_right_x - x_left - w, width: iw, height: rim_h + 1 mm, cad: Cad { hidden: true, dims: false }, round: w, corners: ["upright"]))
+    room_core = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, dims: false }, outline: [[x_left + w, -rim_h], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z + 0.6 * w], [core_right_x - w, core_sump_z + 0.6 * w], [core_right_x - w, -rim_h]]))
+    room_end = cut(block(length: 2 * w, width: iw, height: -rim_h - core_sump_z - 0.6 * w, cad: Cad { hidden: true, dims: false }, round: w, corners: ["front right", "back right"]))
     join room_top on walls {
         left = w
         front = w
         top = -1 mm
     }
+    room_floor = cut(extrude(view: "left", length: core_right_x - core_left_x, cad: Cad { hidden: true, dims: false }, outline: [[-ih, 0.7 * w], [-ih, 0 mm, 0.5 * w], [ih, 0 mm, 0.5 * w], [ih, 0.7 * w]]))
     join room_core on walls {
         left = w
         front = w
-        top = -core_mid_z
+        top = rim_h
     }
-    join room_lower_r on walls {
-        left = (x_right - x_left) - 3 * w
+    join room_end on walls {
+        left = core_right_x - 2 * w - x_left
         front = w
-        top = -core_mid_z
+        top = rim_h
     }
-    join room_sump_bot on walls {
-        left = core_sump_x0 - x_left
+    join room_floor on walls {
+        left = core_left_x - x_left
         centred = true
-        bottom = foot_top_drop - 0.9 * w
+        bottom = w
     }
     let foot_left = foot_x_left - x_left
     let foot_round = min(8 mm, 0.8 * w)
-    let r_recess = min(6 mm, 0.6 * w)
-    let drain_x_slope = min(1.8 * w, 0.5 * drain_len)
-    let drain_floor_h = max(1 mm, 0.406 * w)
-    let drain_top_h = z_recess - z_bot - 0.01 mm
     foot = block(length: foot_len, width: foot_width, height: z_foot_top - z_bot)
     join foot on walls {
         left = foot_left
@@ -114,19 +109,25 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     }
     foot_corners = fillet(r: foot_round, edges: ["foot.start foot.front", "foot.start foot.back", "foot.end foot.front", "foot.end foot.back"])
     foot_bot_round = fillet(r: 0.4 * w, edges: ["foot.front foot.bottom", "foot.back foot.bottom"])
-    foot_notch = cut(extrude(view: "left", length: foot_len, outline: [[-3 * w, 0 mm], [3 * w, 0 mm], [3 * w, z_recess - z_bot + 0.5 * w, 0.4 * w], [-3 * w, z_recess - z_bot + 0.5 * w, 0.4 * w]]))
-    drain_recess = cut(extrude(view: "front", length: bw, outline: [[0 mm, -0.5 mm], [drain_len, -0.5 mm], [drain_len, drain_floor_h], [drain_x_slope, drain_floor_h, r_c25], [0 mm, drain_top_h]]))
-    join foot_notch in foot.bottom {
+    foot_recess = cut(extrude(view: "left", length: foot_len, cad: Cad { hidden: true, dims: false }, outline: [[-recess_half, 0 mm], [recess_half, 0 mm], [recess_half, z_recess - z_bot, 0.6 * w], [-recess_half, z_recess - z_bot, 0.6 * w]]))
+    join foot_recess in foot.bottom {
         left = 0
         centred = true
     }
-    join drain_recess on foot {
-        left = foot_recess_len
-        bottom = -0.5 mm
+    gully = extrude(view: "front", length: 2 * gully_half, outline: [[gully_x0, z_recess + 0.5 * w], [gully_x0, z_recess], [gully_x1, z_recess - 0.5 * w, r_c25], [x_right, z_recess - 0.5 * w], [x_right, z_recess + 0.5 * w]])
+    gully_room = cut(extrude(view: "front", length: 2 * (gully_half - w), cad: Cad { hidden: true, dims: false }, outline: [[gully_x0, core_sump_z + 1 mm], [gully_x0, core_sump_z], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_sump_z + 1 mm]]))
+    join gully on walls {
+        left = gully_x0 - x_left
         centred = true
+        bottom = -0.5 * w
     }
-    foot_spotface = cut(cylinder(d: hw.foot_spotface_d, length: hw.foot_spotface_depth + 0.2 mm))
-    foot_holes = hole(d: hw.foundation.hole_d, depth: hw.foot_hole_depth)
+    join gully_room on walls {
+        left = gully_x0 - x_left
+        centred = true
+        bottom = core_drain_z - z_recess
+    }
+    foot_spotface = cut(cylinder(d: hw.foot_spotface_d, length: hw.foot_spotface_depth + 0.2 mm, cad: Cad { hidden: true }))
+    foot_holes = cut(cylinder(d: hw.foundation.hole_d, length: hw.foot_hole_depth, cad: Cad { hidden: true }))
     join foot_spotface in foot.top {
         from = walls
         left = layout.foot_bolt_x
@@ -354,7 +355,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = layout.pin_r_x
         front = layout.pin_r_y
     }
-    drain_boss = cylinder(d: 36 mm, length: 4.07 mm, view: "right", start_fillet: 2 mm)
+    drain_boss = cylinder(d: 30 mm, length: 4.07 mm, view: "right", start_fillet: 2 mm)
     drain_hole = cut(cylinder(d: 20 mm, length: 2 * w + 2 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
     join drain_boss on walls.right {
         bottom = core_drain_z + 10 mm - z_recess
