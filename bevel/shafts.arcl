@@ -43,7 +43,7 @@ pub part BevelPinion(bevel: BevelStageSpec) {
     cad = Cad { kind: "bevel", circles: [128 mm] }
     let hub_l = 58.0 mm
     blank = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, 59.43 mm], [0.55 mm, 42.49 mm], [0 mm, 42.49 mm]])
-    teeth_ring = revolve(cad: Cad { hatch: false, dims: false }, outline: [[1.92 mm, 42.49 mm], [0 mm, 48.48 mm, 0.5 mm], [56.65 mm, 67.81 mm, 0.6 mm], [59.33 mm, 59.43 mm]])
+    teeth_ring = revolve(cad: Cad { hatch: false, dims: false }, outline: [[1.92 mm, 42.49 mm], [0 mm, 48.48 mm], [56.65 mm, 67.81 mm], [59.33 mm, 59.43 mm]])
     bore_cut = cut(cylinder(d: 25 mm @ H7, length: hub_l, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { dims: ["d"] }))
     slot = BomHubKeyway(bore: 25 mm, width: 8 mm, hub_depth: 3.3 mm, length: hub_l)
     join teeth_ring on blank {
