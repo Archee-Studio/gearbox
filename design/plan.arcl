@@ -1,92 +1,11 @@
-arc 0.1.0
+arcl 0.1.0
 
-export seal life = 20000 h
-export seal shock = 1.3
-export seal start_peak = 1.5
-export seal room_heat = 25
-export seal oil_heat = 90
-export seal housing_area = 1.7 m^2 measured "outside faces of base and lid in the 3D model, without the foot"
-export seal motor_power = 10.45 kW
-export seal motor_speed = 1460 rpm
-export seal belt_ratio = 1.66
-export seal belt_change = 5000 h
-export seal small_pulley = 200 mm
-export seal large_pulley = 315 mm
-export seal pulley_centre = 900 mm
-export seal belt_efficiency = 0.971
-export seal worm_efficiency = 0.7873
-export seal gear_efficiency = 0.9497
-export seal input_speed = motor_speed / belt_ratio
-
-export seal worm_module = 10 mm
-export seal worm_starts = 2
-export seal worm_q = 10
-export seal worm_play = 0.6 mm
-export seal wheel_teeth = 40
-export seal wheel_width = 90 mm
-export seal rim_metal = "CuSn10P"
-
-export seal gear_module = 5 mm
-export seal pinion_teeth = 29
-export seal gear_teeth = 92
-export seal input_torque = motor_power / motor_speed * (1 rad) * belt_ratio * belt_efficiency
-export seal wheel_torque = input_torque * wheel_teeth / worm_starts * worm_efficiency
-export seal output_torque = wheel_torque * gear_teeth / pinion_teeth * gear_efficiency
-export seal middle_speed = input_speed * worm_starts / wheel_teeth
-export seal output_speed = middle_speed * pinion_teeth / gear_teeth
-export seal gear_helix = 16.2 deg
-export seal pinion_width = 104.2 mm
-export seal gear_width = 99.2 mm
-export seal gear_steel = "42CrMo4"
-export seal gear_hardness = 300
-
-export seal worm_steel = "40Cr"
-export seal middle_steel = "C45"
-export seal output_steel = "C45"
-
-export seal worm_pair = "32310"
-export seal worm_far = "NU308"
-export seal middle_pair = "32216"
-export seal output_pair = "30222"
-
-export seal worm_end_d = 35 mm
-export seal worm_thread_d = 48 mm
-export seal worm_seat_d = 50 mm
-export seal worm_collar_d = 60 mm
-export seal worm_far_d = 40 mm
-export seal worm_root_d = 76 mm
-export seal worm_end_length = 70 mm
-export seal worm_key_length = 56 mm
-export seal worm_start_at = -352 mm
-export seal worm_pair_at = -199.2 mm
-export seal worm_thread_at = -255 mm
-export seal worm_seat_at = -238.2 mm
-export seal worm_shoulder_at = -137.34 mm
-export seal worm_far_at = 184.4 mm
-export seal worm_far_width = 23 mm
-export seal worm_far_shoulder_at = 162.54 mm
-
-export seal middle_seat_d = 80 mm
-export seal middle_wheel_d = 85 mm
-export seal middle_collar_d = 95 mm
-export seal middle_length = 317 mm
-export seal middle_pinion_at = 57 mm
-export seal middle_wheel_at = 171.2 mm
-export seal pinion_key_length = 90 mm
-export seal wheel_key_length = 84 mm
-
-export seal output_end_d = 100 mm
-export seal output_seat_d = 110 mm
-export seal output_gear_d = 120 mm
-export seal output_collar_d = 136 mm
-export seal output_step_at = 241.3 mm
-export seal output_first_at = 239.3 mm
-export seal output_last_at = 549 mm
-export seal output_gear_at = 298.3 mm
-export seal output_collar_at = 290.3 mm
-export seal output_end_key = 165 mm
-export seal output_end_key_at = 6 mm
-export seal output_gear_key = 160 mm
-
-export seal small_round = 1.5 mm
-export seal wide_round = 2 mm
+pub part Plan(life: Time = 20000 h, shock: Ratio = 1.3, start_peak: Ratio = 1.5, room_heat: Ratio = 25, oil_heat: Ratio = 90, housing_area: Area = 1.7 m^2, motor_power: Power = 10.45 kW, motor_speed: AngularVelocity = 1460 rpm, belt_ratio: Ratio = 1.66, belt_change: Time = 5000 h, small_pulley: Length = 200 mm, large_pulley: Length = 315 mm, pulley_centre: Length = 900 mm, belt_efficiency: Ratio = 0.971, worm_efficiency: Ratio = 0.7873, gear_efficiency: Ratio = 0.9497, worm_module: Length = 10 mm, worm_starts: Count = 2, worm_q: Ratio = 10, worm_play: Length = 0.6 mm, wheel_teeth: Count = 40, wheel_width: Length = 90 mm, rim_metal: Text = "CuSn10P", gear_module: Length = 5 mm, pinion_teeth: Count = 29, gear_teeth: Count = 92, gear_helix: Angle = 16.2 deg, pinion_width: Length = 104.2 mm, gear_width: Length = 99.2 mm, gear_steel: Text = "42CrMo4", gear_hardness: Ratio = 300, worm_steel: Text = "40Cr", middle_steel: Text = "C45", output_steel: Text = "C45", worm_pair: Text = "32310", worm_far: Text = "NU308", middle_pair: Text = "32216", output_pair: Text = "30222", worm_end_d: Length = 35 mm, worm_thread_d: Length = 48 mm, worm_seat_d: Length = 50 mm, worm_collar_d: Length = 60 mm, worm_far_d: Length = 40 mm, worm_root_d: Length = 76 mm, worm_end_length: Length = 70 mm, worm_key_length: Length = 56 mm, worm_start_at: Length = -352 mm, worm_pair_at: Length = -199.2 mm, worm_thread_at: Length = -255 mm, worm_seat_at: Length = -238.2 mm, worm_shoulder_at: Length = -137.34 mm, worm_far_at: Length = 184.4 mm, worm_far_width: Length = 23 mm, worm_far_shoulder_at: Length = 162.54 mm, middle_seat_d: Length = 80 mm, middle_wheel_d: Length = 85 mm, middle_collar_d: Length = 95 mm, middle_length: Length = 317 mm, middle_pinion_at: Length = 57 mm, middle_wheel_at: Length = 171.2 mm, pinion_key_length: Length = 90 mm, wheel_key_length: Length = 84 mm, output_end_d: Length = 100 mm, output_seat_d: Length = 110 mm, output_gear_d: Length = 120 mm, output_collar_d: Length = 136 mm, output_step_at: Length = 241.3 mm, output_first_at: Length = 239.3 mm, output_last_at: Length = 549 mm, output_gear_at: Length = 298.3 mm, output_collar_at: Length = 290.3 mm, output_end_key: Length = 165 mm, output_end_key_at: Length = 6 mm, output_gear_key: Length = 160 mm, small_round: Length = 1.5 mm, wide_round: Length = 2 mm) {
+    about = "Editable top-level parameters of the 20,000 hour worm and helical gearbox; double motor_power or set worm_pair to 30307 to see checks fail"
+    input_speed = motor_speed / belt_ratio
+    input_torque = motor_power / motor_speed * belt_ratio * belt_efficiency
+    wheel_torque = input_torque * wheel_teeth / worm_starts * worm_efficiency
+    output_torque = wheel_torque * gear_teeth / pinion_teeth * gear_efficiency
+    middle_speed = input_speed * worm_starts / wheel_teeth
+    output_speed = middle_speed * pinion_teeth / gear_teeth
+}

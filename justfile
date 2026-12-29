@@ -4,4 +4,4 @@ check:
     bun run .github/check.ts
 
 verify:
-    {{arc}} verify design/assembly.arcl design/rules.arql --strict-rules
+    {{arc}} check design && {{arc}} test design

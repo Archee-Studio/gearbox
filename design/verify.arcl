@@ -1,0 +1,104 @@
+arcl 0.1.0
+
+use assembly.{Gearbox, WormHelicalReducer}
+
+use golden.{ConveyorSpec}
+
+use calc.bearings.{BearingLifeSum, bearing_bore_d}
+
+use calc.drive.{Drive, ToothPair, WormPair}
+
+use calc.duty.{Duty}
+
+use calc.fits.{apply_shaft_fit}
+
+use calc.keys.{KeySeat}
+
+use calc.strength.{HelicalGearStrength}
+
+use choices.{Choices, FitChoices, GearChoices, LayoutChoices, LossChoices, MaterialChoices, MiddleShaftChoices, OutputShaftChoices, SheetChoices, WormShaftChoices}
+
+use housing.hardware.{HardwareChoices}
+
+use housing.layout.{HousingChoices}
+
+pub part CompactReducer() {
+    about = "Second distinct reducer duty proving WormHelicalReducer abstracts cleanly across sizes and automatic rules"
+    duty = Duty(power: 4 kW, speed: 22 rpm, years: 2, days: 250, shifts: 2, shift_hours: 8, shock: 1.1)
+    gears = GearChoices(motor_speed: 1450 rpm, belt_ratio: 1.5, worm_ratio: 16, worm_starts: 2, worm_module: 6.3 mm, worm_q: 10, centre: 250 mm, module: 4 mm, width: 65 mm, small_pulley: 140 mm, large_pulley: 210 mm, pulley_centre: 650 mm, belt_count: 3, gear_hand: "left")
+    losses = LossChoices(belt: 0.96, worm: 0.8, helical: 0.98, bearings: 0.99, coupling: 0.98)
+    worm_shaft = WormShaftChoices(end_d: 25 mm, end_length: 60 mm, sleeve_length: 40 mm, seat_d: 30 mm, far_seat_d: 30 mm, step_d: 38 mm, shoulder_d: 48 mm, inset: 8 mm, ring_length: 18 mm, left_step: 35 mm, left_shoulder: 15 mm, right_shoulder: 12 mm, right_step: 50 mm, far_play: 0.5 mm, tail: 5 mm, fixed_bearing: "30306", far_bearing: "6206", belt_pull: 1500 N)
+    middle_shaft = MiddleShaftChoices(seat_d: 55 mm, gear_seat_d: 65 mm, collar_d: 75 mm, collar_length: 8 mm, left_gap: 24 mm, right_gap: 24 mm, bearing: "7211 AC")
+    output_shaft = OutputShaftChoices(end_d: 75 mm, end_length: 115 mm, sleeve_length: 42 mm, seat_d: 80 mm, gear_seat_d: 90 mm, collar_d: 100 mm, hub_length: 120 mm, left_gap: 24 mm, right_gap: 24 mm, tail: 5 mm, bearing: "7216 AC", coupling_pull: 3000 N)
+    fits = FitChoices(bearing: .K6, hub: .K6, end: .K6)
+    materials = MaterialChoices(worm_shaft: "40Cr", shafts: "C45", gears: "42CrMo4", keys: "C45", wheel_rim: "CuSn10P", wheel_hub: "C45", gear_hardness: 300, worm_tensile: 800 MPa, middle_tensile: 630 MPa, output_tensile: 560 MPa)
+    all = Choices(gears: gears, losses: losses, worm_shaft: worm_shaft, middle_shaft: middle_shaft, output_shaft: output_shaft, fits: fits, materials: materials, layout: LayoutChoices(), housing: HousingChoices(), hardware: HardwareChoices(), sheet: SheetChoices())
+    reducer = WormHelicalReducer(duty: duty, choices: all, housing_area: 1.3 m^2, enforce_strength: false)
+}
+
+pub prop duty_hours_linear_in_years(years: Ratio in 1..20) {
+    let base = Duty(power: 5 kW, speed: 20 rpm, years: years, days: 250, shifts: 2, shift_hours: 8, shock: 1)
+    let twice = Duty(power: 5 kW, speed: 20 rpm, years: 2 * years, days: 250, shifts: 2, shift_hours: 8, shock: 1)
+    abs(twice.hours - 2 * base.hours) < 0.001
+}
+
+pub prop drive_output_torque_linear_in_power(power: Power in 1 kW..25 kW) {
+    let g = GearChoices(motor_speed: 1450 rpm, belt_ratio: 1.5, worm_ratio: 16, worm_starts: 2, worm_module: 6.3 mm, worm_q: 10, centre: 250 mm, module: 4 mm, width: 65 mm, gear_hand: "left")
+    let l = LossChoices(belt: 0.96, worm: 0.8, helical: 0.98, bearings: 0.99, coupling: 0.98)
+    let r1 = Drive(duty: Duty(power: power, speed: 20 rpm, years: 2, days: 250, shifts: 2, shift_hours: 8, shock: 1), gears: g, losses: l)
+    let r2 = Drive(duty: Duty(power: 2 * power, speed: 20 rpm, years: 2, days: 250, shifts: 2, shift_hours: 8, shock: 1), gears: g, losses: l)
+    abs(r2.output_torque - 2 * r1.output_torque) < 0.001 Nm
+}
+
+test "golden 20,000 h conveyor spec passes all strength, bearing, key, fatigue and housing checks" {
+    let g = Gearbox().reducer
+    invariant g.worm_pair.centre == 250 mm && g.tooth_pair.centre == 315 mm, "centres match"
+    invariant g.proof.ok, "full strength proof passes"
+    invariant g.worm_loads.fixed_life.life >= 20000 h && g.worm_loads.far_life.life >= 20000 h, "worm bearings reach 20,000 h"
+    invariant g.middle_loads.life.min_life >= 20000 h && g.output_loads.life.min_life >= 20000 h, "mid and output bearings reach 20,000 h"
+    invariant g.proof.oil.oil <= 90, "oil stays below 90 degC"
+    invariant g.proof.gears.contact <= g.proof.gears.contact_limit, "42CrMo4 helical gear avoids pitting"
+    invariant g.proof.all_shafts_ok && g.proof.all_keys_ok, "all 11 shaft sections and 5 keys pass"
+    invariant g.base.wall_thickness >= 8 mm && g.base.floor_thickness >= 8 mm, "housing walls hold"
+}
+
+test "compact second duty proves WormHelicalReducer abstraction across sizes" {
+    let k = CompactReducer()
+    invariant abs(k.duty.power - 4 kW) < 0.001 kW && abs(k.duty.hours - 8000) < 0.001, "compact duty"
+    invariant abs(k.reducer.worm_pair.centre - 132.3 mm) < 0.001 mm && abs(k.reducer.tooth_pair.centre - 250 mm) < 0.001 mm, "compact centres"
+    invariant k.reducer.tooth_pair.pinion_teeth == 33 && k.reducer.tooth_pair.gear_teeth == 90, "auto tooth counts"
+    invariant k.reducer.drive.motor_power > k.duty.power && k.reducer.worm_line.key.length == 50 mm, "auto key sizing"
+    invariant abs(apply_shaft_fit(k.middle_shaft.seat_d, k.fits.bearing) - 55 mm) < 0.001 mm, "fit helper"
+}
+
+test "original 30307 worm bearing fails both 20,000 h life (~206 h) and bore fit" {
+    let s = ConveyorSpec()
+    let d = Drive(duty: s.duty, gears: s.gears, losses: s.losses, use_motor_power: s.motor_power)
+    let bad = BearingLifeSum(place: "worm 30307", size: "30307", speed: d.worm_speed, radial: 4446.59 N, axial: 8673.66 N, hours: 20000 h, shock: 1.3, enforce: false)
+    invariant bad.life_hours > 190 && bad.life_hours < 220, "30307 lasts about 206 hours under belt pull and shock 1.3"
+    invariant !bad.ok, "30307 fails the 20,000 h requirement"
+    invariant bearing_bore_d("30307") != s.worm_shaft.seat_d, "30307 bore (35 mm) does not fit the upgraded 50 mm worm seat"
+}
+
+test "doubling motor power breaks belts, worm, gears, bearings and shafts" {
+    let s = ConveyorSpec(motor_power_override: 20.9 kW)
+    let r = WormHelicalReducer(duty: s.duty, choices: s.all, use_motor_power: s.motor_power, housing_area: s.p.housing_area, enforce_strength: false)
+    invariant !r.proof.belt.ok, "belt overloaded at 2x motor_power"
+    invariant !r.proof.worm.ok, "worm wheel overloaded at 2x motor_power"
+    invariant !r.proof.oil.ok, "oil overheats at 2x motor_power"
+    invariant !r.proof.gears.ok, "helical gears pit at 2x motor_power"
+    invariant !r.proof.coupling.ok, "coupling overloaded at 2x motor_power"
+    invariant !r.proof.all_keys_ok, "keys crush at 2x motor_power"
+    invariant !r.proof.all_shafts_ok, "shaft fatigue drops below 1.5 at 2x motor_power"
+    invariant !r.worm_loads.fixed_life.ok, "worm thrust bearing fails 20,000 h at 2x motor_power"
+}
+
+test "C45 helical gears pit under the 20,000 h conveyor load while 42CrMo4 passes" {
+    let s = ConveyorSpec()
+    let d = Drive(duty: s.duty, gears: s.gears, losses: s.losses, use_motor_power: s.motor_power)
+    let pair = ToothPair(ratio: d.helical_ratio, gears: s.gears)
+    let c45 = HelicalGearStrength(pair: pair, torque: d.middle_torque, shock: s.duty.shock, steel: "C45", hardness: 220, enforce: false)
+    let cr_mo = HelicalGearStrength(pair: pair, torque: d.middle_torque, shock: s.duty.shock, steel: "42CrMo4", hardness: 300, enforce: false)
+    invariant !c45.ok && c45.contact > c45.contact_limit, "C45 pits at ~575 MPa > 455 MPa"
+    invariant cr_mo.ok && cr_mo.contact <= cr_mo.contact_limit, "42CrMo4 at 300 HB passes"
+}

@@ -1,0 +1,33 @@
+arcl 0.1.0
+
+use calc.duty.{Duty}
+
+use choices.{Choices, FitChoices, GearChoices, LayoutChoices, LossChoices, MaterialChoices, MiddleShaftChoices, OutputShaftChoices, SheetChoices, WormShaftChoices}
+
+use housing.hardware.{HardwareChoices}
+
+use housing.layout.{HousingChoices}
+
+use plan.{Plan}
+
+pub part ConveyorSpec(motor_power_override: Power = 0 kW, worm_pair_override: Text = "", gear_steel_override: Text = "", gear_hardness_override: Ratio = 0) {
+    about = "20,000 hour upgraded chain conveyor specification driven from Plan()"
+    p = Plan()
+    let m_power = if motor_power_override > 0 kW { motor_power_override } else { p.motor_power }
+    let w_pair = if worm_pair_override != "" { worm_pair_override } else { p.worm_pair }
+    let g_steel = if gear_steel_override != "" { gear_steel_override } else { p.gear_steel }
+    let g_hb = if gear_hardness_override > 0 { gear_hardness_override } else { p.gear_hardness }
+    motor_power = m_power
+    duty = Duty(power: 7.41 kW, speed: p.output_speed, years: 3, days: 264, shifts: 2, shift_hours: 8, shock: p.shock, hours_override: p.life, start_peak: p.start_peak, room_heat: p.room_heat, oil_heat: p.oil_heat)
+    gears = GearChoices(motor_speed: p.motor_speed, belt_ratio: p.belt_ratio, worm_ratio: p.wheel_teeth / p.worm_starts, worm_starts: p.worm_starts, worm_module: p.worm_module, worm_q: p.worm_q, centre: 315 mm, module: p.gear_module, pinion_teeth: p.pinion_teeth, gear_teeth: p.gear_teeth, helix: p.gear_helix, width: p.gear_width, pinion_width: p.pinion_width, wheel_width: p.wheel_width, wheel_outside_d: 435 mm, worm_length: 134 mm, small_pulley: p.small_pulley, large_pulley: p.large_pulley, pulley_centre: p.pulley_centre, belt_count: 4, gear_hand: "left")
+    losses = LossChoices(belt: p.belt_efficiency, worm: p.worm_efficiency, helical: p.gear_efficiency, bearings: 0.99, coupling: 0.98)
+    worm_shaft = WormShaftChoices(end_d: p.worm_end_d, end_length: p.worm_end_length, sleeve_length: 27 mm, seat_d: p.worm_seat_d, far_seat_d: p.worm_far_d, step_d: p.worm_thread_d, shoulder_d: p.worm_collar_d, inset: 16.8 mm, ring_length: 21.86 mm, left_step: 42 mm, left_shoulder: 65.34 mm, right_shoulder: 15 mm, right_step: 75.54 mm, far_play: 0 mm, tail: 5.6 mm, fixed_bearing: w_pair, far_bearing: p.worm_far, belt_pull: 1240.69 N, key_length: p.worm_key_length, key_at: 7 mm)
+    middle_shaft = MiddleShaftChoices(seat_d: p.middle_seat_d, gear_seat_d: p.middle_wheel_d, collar_d: p.middle_collar_d, collar_length: 10 mm, left_gap: 21.75 mm, right_gap: 20.55 mm, bearing: p.middle_pair, key_width: 0 mm, pinion_key: p.pinion_key_length, pinion_key_at: 6 mm, pinion_keys: 2, wheel_key: p.wheel_key_length, wheel_key_at: 2 mm, wheel_keys: 2)
+    output_shaft = OutputShaftChoices(end_d: p.output_end_d, end_length: 180 mm, sleeve_length: 59.3 mm, seat_d: p.output_seat_d, gear_seat_d: p.output_gear_d, collar_d: p.output_collar_d, hub_length: 194.7 mm, left_gap: 18 mm, right_gap: 15 mm, tail: 22.5 mm, bearing: p.output_pair, coupling_pull: 15485.8 N, end_key: p.output_end_key, end_key_at: p.output_end_key_at, end_keys: 2, gear_key: p.output_gear_key, gear_key_at: 18.4 mm, gear_keys: 1)
+    fits = FitChoices(bearing: .K6, hub: .K6, end: .K6)
+    materials = MaterialChoices(worm_shaft: p.worm_steel, shafts: p.middle_steel, gears: g_steel, keys: "C45", wheel_rim: p.rim_metal, wheel_hub: p.output_steel, gear_hardness: g_hb, worm_tensile: 800 MPa, middle_tensile: 630 MPa, output_tensile: 560 MPa)
+    housing = HousingChoices(wall: 10 mm, inner_half: 107 mm, base_x_left: -240 mm, base_x_right: 610 mm, lid_x_left: -240.36 mm, z_bot: -302.25 mm, z_foot_top: -274.28 mm, z_recess: -293.27 mm, z_top: 367.53 mm, foot_x_left: -134 mm, foot_width: 374 mm, flange_width: 322 mm, flange_x_left: -284 mm, flange_x_right: 654 mm, base_rim_h: 18.98 mm, lid_rim_h: 15.99 mm, boss2_od: 220 mm, boss3_od: 250 mm, boss_proj: 51.5 mm, lug_z_bot: -70 mm, lug_z_top: 70 mm, lug_proj: 42 mm, lug2_l_x: 91.4 mm, lug2_r_x: 332 mm, lug3_l_x: 396.2 mm, lug3_r_x: 657 mm, lug_bolt_x0: 125.17 mm, lug_bolt_x1: 354.83 mm, lug_bolt_x2: 429.99 mm, lug_bolt_x3: 680.02 mm, lug_bolt_back_off: 20 mm, end_x_l: -22.1 mm, end_x_r: 873.6 mm, end_y_off: 80 mm, pin_l_x: -21.8 mm, pin_l_y_off: 132.5 mm, pin_r_x: 873.4 mm, pin_r_y_off: -119.4 mm, jack_x: -21.8 mm, foot_bolt_x0: 178 mm, foot_bolt_x1: 478 mm, foot_bolt_x2: 778 mm, foot_bolt_y_off: 153 mm, worm_y_g: 60.04 mm, worm_bore_d: 160 mm, post_bore_x_g: 178.5 mm, post_end_bore_d: 64 mm, post_end_bore_x_g: 207.4 mm, worm_bolt_half: 62.93 mm, boss2_bolt_xy: 63.64 mm, boss3_bolt_x_off: 96.99 mm, boss3_bolt_y_low: 56 mm, boss3_bolt_y_high: 112 mm, oil_low: -195 mm, oil_high: -181.1 mm, sump_depth: 275.28 mm, gear_room: 280 mm, wheel_room: 230.36 mm)
+    hardware = HardwareChoices(foundation_d: 20 mm, foot_hole_d: 21 mm, foot_hole_depth: 31 mm, spotface_d: 37 mm, lug_d: 16 mm, lug_len: 170 mm, lug_hole_depth: 96 mm, flange_d: 16 mm, flange_len: 62 mm, pin_d: 8 mm, pin_len: 37 mm, pin_hole_d: 8 mm, jack_d: 14 mm, jack_len: 35 mm, jack_nut_h: 9 mm, win_d: 6 mm, win_len: 20 mm, win_tap: 14 mm, win_drill: 16 mm, worm_d: 8 mm, worm_n: 4, worm_pcd: 178 mm, worm_od: 200 mm, worm_len: 55 mm, worm_tap: 22 mm, worm_shim: 1 mm, worm_cart_shim: 0.9 mm, mid_d: 10 mm, mid_n: 4, mid_pcd: 180 mm, mid_od: 220 mm, mid_len: 30 mm, mid_tap: 35 mm, mid_shim: 1.5 mm, out_d: 12 mm, out_n: 6, out_pcd: 224 mm, out_od: 248 mm, out_shim_od: 248 mm, out_len: 40 mm, out_tap: 28 mm, out_shim: 3.5 mm, worm_seal_od: 62 mm, worm_seal_w: 8 mm, out_seal_od: 140 mm, out_seal_w: 10.5 mm)
+    sheet = SheetChoices(sheet: "A0", scale: 0.5, views: ["front", "left", "section"])
+    all = Choices(gears: gears, losses: losses, worm_shaft: worm_shaft, middle_shaft: middle_shaft, output_shaft: output_shaft, fits: fits, materials: materials, layout: LayoutChoices(), housing: housing, hardware: hardware, sheet: sheet)
+}
