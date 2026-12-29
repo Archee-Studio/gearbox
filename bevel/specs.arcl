@@ -253,6 +253,7 @@ pub part HousingSpec() {
     overall_w = 447 mm
     overall_h = 544 mm
     split_h = 250.5 mm
+    apex_offset = 15.2 mm
     wall = 11 mm
     inner_w = 187 mm
     inner_half = inner_w / 2

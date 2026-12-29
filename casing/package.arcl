@@ -1,0 +1,8 @@
+package {
+    name: "casing"
+    version: "0.1.0"
+    grants: []
+    deps: ["std"]
+    edition: "0.2.0"
+    description: "A split cast-iron housing that grows around the shafts and gears it is given"
+}

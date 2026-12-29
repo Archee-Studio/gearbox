@@ -1,0 +1,32 @@
+use casing.plan.{Seat}
+
+use std.mcad.fasteners.bolt.{bolt_nominal_dia}
+
+use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.shape.{revolve}
+
+pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft_d: Length = 0 mm, seal_d: Length = 0 mm, seal_w: Length = 0 mm) require spigot >= 5 mm, "the spigot must reach the bearing" {
+    about = "Bearing cap that follows its seat: flange on the boss, spigot down to the outer ring, closed or with a seal round the shaft"
+    name = item_name
+    material = metal
+    let d = bolt_nominal_dia(seat.bolt)
+    thick = 1.4 * d
+    let r = seat.bore / 2
+    let edge = seat.boss_r
+    let lip = max(4 mm, 0.12 * r)
+    let bottom = if shaft_d > 0 mm { max(seal_w + 3 mm, 0.6 * thick) } else { 0.6 * thick }
+    let middle = if shaft_d > 0 mm { shaft_d / 2 + 0.5 mm } else { 0 mm }
+    let recess = if seal_d > 0 mm { seal_d } else { 2 * middle }
+    require r - lip > middle, "the shaft passes inside the spigot"
+    let sealed = [[0 mm, recess / 2], [seal_w, recess / 2], [seal_w, middle], [bottom, middle], [bottom, r - lip, 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick, r], [thick, edge], [0 mm, edge, 1.5 mm]]
+    let closed = [[0 mm, 0 mm], [bottom, 0 mm], [bottom, r - lip, 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick, r], [thick, edge], [0 mm, edge, 1.5 mm]]
+    body = revolve(outline: if shaft_d > 0 mm { sealed } else { closed })
+    holes = hole(d: 1.1 * d, depth: thick + 1 mm)
+    join holes on body {
+        at = 0 mm
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
+    }
+}

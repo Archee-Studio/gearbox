@@ -1,0 +1,235 @@
+use casing.plan.{CasingPlan}
+
+use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.shape.{Arc, block, cylinder, extrude}
+
+use std.paper.sheet.{Cad, Thread}
+
+pub part CasingLid(p: CasingPlan, metal: Text) {
+    about = "Upper housing: a roof sloped round the wheels, a boss and a rib for each seat, lifting lugs and an inspection window"
+    name = "Upper housing"
+    material = metal
+    cad = Cad { kind: "cast" }
+    let w = p.w
+    let xl = p.x_left
+    let xr = p.x_right
+    let half = p.body_half
+    let zt = p.top
+    let a = p.a
+    let b = p.b
+    let e = p.end
+    let face = -p.boss_reach
+    window_length = 200 mm
+    window_width = 150 mm
+    window_edge = 27 mm
+    window_side = 20 mm
+    window_height = 1.35 * w
+    wall_thickness = w
+    require wall_thickness >= 8 mm, "lid walls are at least 8 mm"
+    require window_length + 2 * window_edge < p.right_top - p.left_top, "the inspection cover fits on the flat of the roof"
+    walls = extrude(view: "front", length: p.body_width, outline: [[xl, 0 mm], [xr, 0 mm], [xr, p.right_knee, 12 mm], [p.right_top, zt, 40 mm], [p.left_top, zt, 40 mm], [xl, p.left_knee, 45 mm]])
+    room = cut(extrude(view: "front", length: p.inner_width, outline: [[xl + w, -1 mm], [xr - w, -1 mm], [xr - w, p.in_right_knee, 8 mm], [p.in_right_top, zt - w, 30 mm], [p.in_left_top, zt - w, 30 mm], [xl + w, p.in_left_knee, 35 mm]]))
+    join room on walls {
+        left = w
+        centred = true
+        bottom = -1 mm
+    }
+    rim = extrude(view: "top", length: p.rim_up, outline: [[p.rim_left, -p.rim_half, 40 mm], [p.rim_turn, -p.rim_half, 30 mm], [p.rim_right, e.y - e.side / 2 - 0.6 * w], [p.rim_right, e.y + e.side / 2 + 0.6 * w], [p.rim_turn, p.rim_half, 30 mm], [p.rim_left, p.rim_half, 40 mm]])
+    join rim on walls {
+        left = p.rim_left - xl
+        centred = true
+        bottom = 0 mm
+    }
+    let arc_a = [Arc { from: [-a.boss_r, 0 mm], to: [a.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: a.boss_r, round: 0 mm }]
+    let arc_b = [Arc { from: [-b.boss_r, 0 mm], to: [b.boss_r, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b.boss_r, round: 0 mm }]
+    boss_a = extrude(view: "front", length: p.boss_reach, outline: arc_a)
+    boss_b = extrude(view: "front", length: p.boss_reach, outline: arc_b)
+    join boss_a on walls {
+        left = a.x - a.boss_r - xl
+        front = [face, p.body_width]
+        bottom = 0 mm
+    }
+    join boss_b on walls {
+        left = b.x - b.boss_r - xl
+        front = [face, p.body_width]
+        bottom = 0 mm
+    }
+    let lug_wide = 2 * p.lug_half
+    let lug_deep = p.rim_half - half
+    lugs = block(length: lug_wide, width: lug_deep, height: p.lug_height, round: 4 mm, corners: ["left top", "right top"])
+    lug_webs = block(length: 0.8 * p.lug_half, width: lug_deep, height: p.lug_height)
+    join lugs on walls {
+        left = [p.lug_x[0] - p.lug_half - xl, p.lug_x[1] - p.lug_half - xl, p.lug_x[2] - p.lug_half - xl, p.lug_x[3] - p.lug_half - xl]
+        front = [-lug_deep, p.body_width]
+        bottom = 0 mm
+    }
+    join lug_webs on walls {
+        left = [p.lug_x[0] + 0.4 * p.lug_half - xl, p.lug_x[1] - 1.2 * p.lug_half - xl, p.lug_x[2] + 0.4 * p.lug_half - xl, p.lug_x[3] - 1.2 * p.lug_half - xl]
+        front = [-lug_deep, p.body_width]
+        bottom = 0 mm
+    }
+    let rib_top = zt - 1.4 * w
+    let out = p.boss_face - 1 mm
+    let skin = half - 1 mm
+    ribs_a = extrude(view: "left", length: w, outline: [[skin, a.boss_r - 3 mm], [out, a.boss_r - 3 mm], [half, rib_top], [skin, rib_top]])
+    ribs_a_back = extrude(view: "left", length: w, outline: [[-out, a.boss_r - 3 mm], [-skin, a.boss_r - 3 mm], [-skin, rib_top], [-half, rib_top]])
+    ribs_b = extrude(view: "left", length: w, outline: [[skin, b.boss_r - 3 mm], [out, b.boss_r - 3 mm], [half, rib_top], [skin, rib_top]])
+    ribs_b_back = extrude(view: "left", length: w, outline: [[-out, b.boss_r - 3 mm], [-skin, b.boss_r - 3 mm], [-skin, rib_top], [-half, rib_top]])
+    join ribs_a on walls {
+        left = a.x - w / 2 - xl
+        front = face + 1 mm
+        bottom = a.boss_r - 3 mm
+    }
+    join ribs_a_back on walls {
+        left = a.x - w / 2 - xl
+        back = face + 1 mm
+        bottom = a.boss_r - 3 mm
+    }
+    join ribs_b on walls {
+        left = b.x - w / 2 - xl
+        front = face + 1 mm
+        bottom = b.boss_r - 3 mm
+    }
+    join ribs_b_back on walls {
+        left = b.x - w / 2 - xl
+        back = face + 1 mm
+        bottom = b.boss_r - 3 mm
+    }
+    bore_a = cut(cylinder(view: "front", d: a.bore @ H7, length: 2 * p.boss_face + 4 * w))
+    bore_b = cut(cylinder(view: "front", d: b.bore @ H7, length: 2 * p.boss_face + 4 * w))
+    join bore_a on walls {
+        left = a.x - xl
+        centred = true
+        bottom = 0 mm
+    }
+    join bore_b on walls {
+        left = b.x - xl
+        centred = true
+        bottom = 0 mm
+    }
+    let end_half = e.side / 2
+    end_boss = block(length: e.face - xr + 1 mm, width: e.side, height: end_half)
+    end_lugs = block(length: lug_wide, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height, round: 4 mm, corners: ["left top", "right top"])
+    end_bore = cut(cylinder(view: "right", d: e.bore @ H7, length: e.face - xr + 3 * w))
+    join end_boss on walls {
+        left = p.length - 1 mm
+        back = half - e.y - end_half
+        bottom = 0 mm
+    }
+    join end_lugs on walls {
+        left = e.bolt_x - p.lug_half - xl
+        back = half - e.y - e.bolt_y - 0.9 * p.lug_d
+        bottom = 0 mm
+    }
+    join end_bore on walls {
+        left = p.length - 2 * w
+        back = half - e.y
+        bottom = 0 mm
+    }
+    let eye_out_l = p.eye_left - p.eye_r
+    let eye_out_r = p.eye_right + p.eye_r
+    let knee = end_half + 0.7 * (e.face - eye_out_r)
+    let mid_wall = xr - w / 2
+    let mid_knee = p.right_knee - w / 2
+    eye_left = extrude(view: "front", length: p.eye_width, outline: [[p.mid_left_top, zt], [eye_out_l, zt, p.eye_r], [eye_out_l, p.eye_left_foot]])
+    eye_right = extrude(view: "front", length: p.eye_width, outline: [[p.mid_right_top, zt], [mid_wall, mid_knee], [mid_wall, end_half - 2 mm], [e.face, end_half - 2 mm], [e.face, end_half], [eye_out_r, knee, 40 mm], [eye_out_r, zt, p.eye_r]])
+    eye_left_hole = hole(d: p.eye_hole, depth: p.eye_width + 2 mm)
+    eye_right_hole = hole(d: p.eye_hole, depth: p.eye_width + 2 mm)
+    join eye_left on walls {
+        left = eye_out_l - xl
+        centred = true
+        top = 0 mm
+    }
+    join eye_right on walls {
+        left = p.mid_right_top - xl
+        centred = true
+        top = 0 mm
+    }
+    join eye_left_hole in eye_left.front {
+        from = walls
+        left = p.eye_left - xl
+        top = p.eye_r
+    }
+    join eye_right_hole in eye_right.front {
+        from = walls
+        left = p.eye_right - xl
+        top = p.eye_r
+    }
+    let pad_l = window_length + 2 * window_edge
+    let pad_w = window_width + 2 * window_side
+    pad = block(length: pad_l, width: pad_w, height: window_height + 1 mm, round: 6 mm, corners: ["upright"])
+    window = cut(block(length: window_length, width: window_width, height: window_height + 3 * w))
+    pad_taps = cut(cylinder(view: "top", d: 10 mm, length: 22 mm, cad: Cad { thread: Thread { size: "M10", pitch: 1.5 mm } }))
+    join pad on walls {
+        left = p.window_x - pad_l / 2 - xl
+        centred = true
+        top = -window_height
+    }
+    join window on walls {
+        left = p.window_x - window_length / 2 - xl
+        centred = true
+        top = -window_height - 2 * w
+    }
+    join pad_taps on walls {
+        left = [p.window_x - pad_l / 2 + 14 mm - xl, p.window_x - xl, p.window_x + pad_l / 2 - 14 mm - xl]
+        front = [half - pad_w / 2 + 10 mm, half + pad_w / 2 - 10 mm]
+        top = -window_height
+    }
+    let tap = Cad { thread: Thread { size: "M10", pitch: 1.5 mm } }
+    let tap_front = [face, p.body_width + p.boss_reach - 24 mm]
+    taps_a = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
+    taps_a_mid = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
+    join taps_a on walls {
+        left = [a.x - a.tap_x - xl, a.x + a.tap_x - xl]
+        front = tap_front
+        bottom = a.tap_z
+    }
+    join taps_a_mid on walls {
+        left = a.x + a.tap_mid_x - xl
+        front = tap_front
+        bottom = a.tap_mid_z
+    }
+    taps_b = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
+    taps_b_mid = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
+    join taps_b on walls {
+        left = [b.x - b.tap_x - xl, b.x + b.tap_x - xl]
+        front = tap_front
+        bottom = b.tap_z
+    }
+    join taps_b_mid on walls {
+        left = b.x + b.tap_mid_x - xl
+        front = tap_front
+        bottom = b.tap_mid_z
+    }
+    end_taps = cut(cylinder(view: "right", d: 10 mm, length: 24 mm, cad: tap))
+    join end_taps on walls {
+        left = e.face - 24 mm - xl
+        back = [half - e.y - e.cap_bolt, half - e.y + e.cap_bolt]
+        bottom = e.cap_bolt
+    }
+    lug_holes = hole(d: 15 mm, depth: p.lug_height + 2 mm)
+    end_lug_holes = hole(d: 15 mm, depth: p.lug_height + 2 mm)
+    rim_holes = hole(d: 11 mm, depth: p.rim_up + 2 mm)
+    rim_holes_right = hole(d: 11 mm, depth: p.rim_up + 2 mm)
+    join lug_holes in rim.bottom {
+        from = walls
+        left = [p.lug_x[0] - xl, p.lug_x[1] - xl, p.lug_x[2] - xl, p.lug_x[3] - xl]
+        front = [half - p.bolt_y, half + p.bolt_y]
+    }
+    join end_lug_holes in rim.bottom {
+        from = walls
+        left = e.bolt_x - xl
+        front = [half + e.y - e.bolt_y, half + e.y + e.bolt_y]
+    }
+    join rim_holes in rim.bottom {
+        from = walls
+        left = p.rim_bolt_left - xl
+        front = [half - p.rim_bolt_y, half, half + p.rim_bolt_y]
+    }
+    join rim_holes_right in rim.bottom {
+        from = walls
+        left = p.rim_bolt_right - xl
+        front = [half - p.bolt_y, half + p.bolt_y]
+    }
+}
