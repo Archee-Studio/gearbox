@@ -121,18 +121,23 @@ pub part ShaftIISolid(cfg: SplitSpec) {
     name = "Intermediate shaft (Shaft II)"
     material = "C45"
     cad = Cad { whole: true, kind: "turned" }
-    s_end_r = cylinder(view: "front", d: 38 mm, length: 5 mm, start_chamfer: 1.5 mm)
+    let short = 2 mm
+    let clip = 1.75 mm
+    s_end_r = cylinder(view: "front", d: 40 mm, length: 5 mm - clip, start_chamfer: 1.5 mm)
+    s_clip_r = cylinder(d: 37.5 mm, length: clip)
     s_brg_r = cylinder(d: 40 mm @ k6, length: 18 mm)
-    s_slg_r = cylinder(d: 42 mm, length: 33.5 mm)
-    s_hs_r = cylinder(d: 45 mm @ p6, length: cfg.b2)
-    s_sp_r = cylinder(d: 45 mm, length: 15 mm)
-    s_ls = cylinder(d: 50 mm @ p6, length: cfg.b3)
-    s_sp_l = cylinder(d: 45 mm, length: 15 mm)
-    s_hs_l = cylinder(d: 45 mm @ p6, length: cfg.b2)
-    s_slg_l = cylinder(d: 42 mm, length: 33.5 mm)
+    s_slg_r = cylinder(d: 42 mm, length: 33.5 mm + short)
+    s_hs_r = cylinder(d: 45 mm @ p6, length: cfg.b2 - short)
+    s_sp_r = cylinder(d: 45 mm, length: 15 mm + short)
+    s_ls = cylinder(d: 50 mm @ p6, length: cfg.b3 - short)
+    s_sp_l = cylinder(d: 60 mm, length: 15 mm)
+    s_hs_l = cylinder(d: 45 mm @ p6, length: cfg.b2 - short)
+    s_slg_l = cylinder(d: 42 mm, length: 33.5 mm + short)
     s_brg_l = cylinder(d: 40 mm @ k6, length: 18 mm)
-    s_end_l = cylinder(d: 38 mm, length: 5 mm, end_chamfer: 1.5 mm)
-    join s_brg_r on s_end_r.end
+    s_clip_l = cylinder(d: 37.5 mm, length: clip)
+    s_end_l = cylinder(d: 40 mm, length: 5 mm - clip, end_chamfer: 1.5 mm)
+    join s_clip_r on s_end_r.end
+    join s_brg_r on s_clip_r.end
     join s_slg_r on s_brg_r.end
     join s_hs_r on s_slg_r.end
     join s_sp_r on s_hs_r.end
@@ -141,15 +146,16 @@ pub part ShaftIISolid(cfg: SplitSpec) {
     join s_hs_l on s_sp_l.end
     join s_slg_l on s_hs_l.end
     join s_brg_l on s_slg_l.end
-    join s_end_l on s_brg_l.end
+    join s_clip_l on s_brg_l.end
+    join s_end_l on s_clip_l.end
     kw_hs_r = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 20 mm)
     kw_ls = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 56 mm)
     kw_hs_l = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 20 mm)
     join kw_hs_r in s_hs_r.side {
-        at = 2.5 mm
+        at = 2.5 mm - short
     }
     join kw_ls in s_ls.side {
-        at = 14.5 mm
+        at = 14.5 mm - short
     }
     join kw_hs_l in s_hs_l.side {
         at = 2.5 mm
@@ -214,11 +220,10 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     hs_l = HelicalDrivenGear(cfg: cfg, helix: cfg.beta_right, item_name: "High-speed gear (left)", item_code: "m2-z81-b-37.63")
     ls_pin = SpurPinion(cfg: cfg)
     sp_r = PlainSleeve(item_name: "Shaft II spacer sleeve", bore: 45 mm, d: 60 mm, length: 15 mm)
-    sp_l = PlainSleeve(item_name: "Shaft II spacer sleeve", bore: 45 mm, d: 60 mm, length: 15 mm)
     brg_r = roller_bearing(title: "Cylindrical roller bearing N 208 ECP", number: "N 208 ECP", d: bearing_bore_d("N 208 ECP"), outside: bearing_outer_d("N 208 ECP"), width: bearing_width("N 208 ECP"))
     brg_l = roller_bearing(title: "Cylindrical roller bearing N 208 ECP", number: "N 208 ECP", d: bearing_bore_d("N 208 ECP"), outside: bearing_outer_d("N 208 ECP"), width: bearing_width("N 208 ECP"))
-    clip_s_r = CirclipPart(item_name: "Shaft circlip II", d: 38 mm, od: 48 mm, thick: 2 mm)
-    clip_s_l = CirclipPart(item_name: "Shaft circlip II", d: 38 mm, od: 48 mm, thick: 2 mm)
+    clip_s_r = CirclipPart(item_name: "Shaft circlip II", d: 37.5 mm, od: 46.5 mm, thick: 1.75 mm)
+    clip_s_l = CirclipPart(item_name: "Shaft circlip II", d: 37.5 mm, od: 46.5 mm, thick: 1.75 mm)
     clip_b_r = CirclipPart(item_name: "Bore circlip II", d: 66.5 mm, od: 80 mm, thick: 2 mm)
     clip_b_l = CirclipPart(item_name: "Bore circlip II", d: 66.5 mm, od: 80 mm, thick: 2 mm)
     key_hs_r = BomKey(item_name: "HS driven gear key", item_code: "14x9x20", width: 14 mm, height: 9 mm, length: 20 mm)
@@ -237,7 +242,7 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     shim_l = BomShim(item_name: "Shim II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_l = BomBolt(item_name: "Cap screw II", size: .M10, length: 30 mm, mat: "CT3")
     join clip_s_r on shaft.s_end_r {
-        at = 2.5 mm
+        at = 3.25 mm
     }
     join brg_r on shaft.s_end_r {
         at = 5 mm
@@ -257,9 +262,6 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     join ls_pin on shaft.s_end_r {
         at = 96.5 mm
     }
-    join sp_l on shaft.s_end_r {
-        at = 181.5 mm
-    }
     join hs_l on shaft.s_end_r {
         at = 196.5 mm
     }
@@ -273,7 +275,7 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
         at = 255 mm
     }
     join clip_s_l on shaft.s_end_r {
-        at = 273.5 mm
+        at = 273 mm
     }
     join cap_r on shaft.s_end_r {
         at = 5 mm - low - shim_t - cap_r.thick
@@ -301,11 +303,11 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
         count = seat.bolts
     }
     join key_hs_r in shaft.s_hs_r.side {
-        at = 2.5 mm
+        at = 0.5 mm
         lift = 3.5 mm
     }
     join key_ls in shaft.s_ls.side {
-        at = 14.5 mm
+        at = 12.5 mm
         lift = 3.5 mm
     }
     join key_hs_l in shaft.s_hs_l.side {
@@ -320,15 +322,16 @@ pub part ShaftIIISolid(cfg: SplitSpec) {
     material = "C45"
     cad = Cad { whole: true, kind: "turned" }
     s_stub = cylinder(view: "front", d: 45 mm @ k6, length: 75 mm, start_chamfer: 2 mm)
-    s_seal = cylinder(d: 49 mm, length: 40 mm)
-    s_brg_a = cylinder(d: 50 mm @ k6, length: 20 mm)
+    let short = 2 mm
+    s_seal = cylinder(d: 49 mm, length: 40 mm - short)
+    s_brg_a = cylinder(d: 50 mm @ k6, length: 20 mm + short)
     s_slg_a = cylinder(d: 52 mm, length: 32.5 mm)
-    s_sp_a = cylinder(d: 52 mm, length: 42.5 mm)
-    s_wheel = cylinder(d: 55 mm @ p6, length: cfg.b4)
-    s_sp_b = cylinder(d: 52 mm, length: 42.5 mm)
+    s_sp_a = cylinder(d: 52 mm, length: 42.5 mm + short)
+    s_wheel = cylinder(d: 55 mm @ p6, length: cfg.b4 - short)
+    s_sp_b = cylinder(d: 64 mm, length: 42.5 mm)
     s_slg_b = cylinder(d: 52 mm, length: 32.5 mm)
     s_brg_b = cylinder(d: 50 mm @ k6, length: 20 mm)
-    s_rear = cylinder(d: 46 mm, length: 4 mm, end_chamfer: 1.5 mm)
+    s_rear = cylinder(d: 50 mm, length: 4 mm, end_chamfer: 1.5 mm)
     join s_seal on s_stub.end
     join s_brg_a on s_seal.end
     join s_slg_a on s_brg_a.end
@@ -344,7 +347,7 @@ pub part ShaftIIISolid(cfg: SplitSpec) {
         at = 6 mm
     }
     join kw_wheel in s_wheel.side {
-        at = 16.5 mm
+        at = 16.5 mm - short
     }
 }
 
@@ -387,7 +390,6 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     shaft = ShaftIIISolid(cfg: cfg)
     wheel = SpurWheel(cfg: cfg)
     sp_a = PlainSleeve(item_name: "Shaft III spacer sleeve", bore: 52 mm, d: 64 mm, length: 42.5 mm)
-    sp_b = PlainSleeve(item_name: "Shaft III spacer sleeve", bore: 52 mm, d: 64 mm, length: 42.5 mm)
     brg_a = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"))
     brg_b = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"))
     key_wheel = BomKey(item_name: "LS wheel key", item_code: "16x10x47", width: 16 mm, height: 10 mm, length: 47 mm)
@@ -426,9 +428,6 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     join wheel on shaft.s_stub {
         at = 210 mm
     }
-    join sp_b on shaft.s_stub {
-        at = 290 mm
-    }
     join slg_b on brg_b.inner.start {
         centred = true
     }
@@ -459,7 +458,7 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
         lift = 4 mm
     }
     join key_wheel in shaft.s_wheel.side {
-        at = 16.5 mm
+        at = 14.5 mm
         lift = 4 mm
     }
 }
