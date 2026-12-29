@@ -4,7 +4,7 @@ pub part Wheel(x: Length, r: Length) require r > 0 mm, "a wheel needs a tip radi
     about = "The largest gear at one end of the housing: its axis along the housing and its tip radius"
 }
 
-pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
+pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
     about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore"
     let d = bolt_nominal_dia(bolt)
     turn = if bolts == 4 { 45 deg } else { 30 deg }
@@ -17,6 +17,8 @@ pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, 
     tap_mid_z = if bolts == 4 { tap_z } else { pcd / 2 }
     require cap >= bore + 4 * d, "the cap needs a land for its bolts outside the bore"
 }
+
+pub fn no_seat() -> Seat { Seat(x: 0 mm, bore: 1 mm, used: false) }
 
 pub part EndSeat(face: Length, y: Length, bore: Length, side: Length, bolt_x: Length, bolt_y: Length, cap_bolt: Length, used: Bool = true) require side > bore, "the end boss must be larger than its bore" {
     about = "One bearing cartridge through the right end wall, on a square boss"
@@ -39,8 +41,8 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
 
 pub fn no_middle_seat() -> MiddleSeat { MiddleSeat(x: 0 mm, y: 0 mm, bore: 1 mm, width: 1 mm, used: false) }
 
-pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length) {
-    about = "Every size of the housing, worked out from the wheels, the seats and the oil"
+pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, eye_hole: Length = 30 mm, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, round_room: Bool = false, inside: Bool = false, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = false, pin_d: Length = 0 mm, pin_length: Length = 40 mm, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length) {
+    about = "Every size of the housing, worked out from the wheels, the seats and the oil; c is a third seat between a and b"
     let tilt = 42 deg
     w = if rule_wall > 0 mm { rule_wall } else { max(8 mm, floor(0.025 * abs(b.x - a.x) / (1 mm) + 3) * 1 mm) }
     lug_d = bolt_nominal_dia(lug_bolt)
@@ -52,8 +54,8 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     rim_half = boss_face - 0.5 * w
     bolt_y = min(rim_half - 0.9 * lug_d, (body_half + rim_half) / 2 + 0.25 * lug_d)
     boss_reach = boss_face - body_half
-    x_left = floor((first.x - first.r - left_room - w) / (0.5 mm)) * 0.5 mm
-    x_right = floor((last.x + last.r + right_room + w) / (0.5 mm)) * 0.5 mm
+    x_left = floor((first.x - first.r - left_room - w) / (0.5 mm) + 0.001) * 0.5 mm
+    x_right = floor((last.x + last.r + right_room + w) / (0.5 mm) + 0.001) * 0.5 mm
     length = x_right - x_left
     top = max(first.r, last.r) + over + w
     sump = -(max(first.r, last.r) + under)
@@ -79,9 +81,8 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     eye_left = if round_roof { x_left + eye_r } else { first.x - (left_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
     eye_right = if round_roof { x_right - eye_r } else { last.x + (right_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
     eye_left_foot = (left_r - 0.5 * w + (eye_left - eye_r - first.x) * cos(tilt)) / sin(tilt)
-    eye_hole = 30 mm
     eye_width = 3 * w
-    rim_over = max(2.6 * w, 2.8 * rim_d)
+    rim_over = if rim_reach > 0 mm { rim_reach } else { max(2.6 * w, 2.8 * rim_d) }
     rim_left = x_left - rim_over
     rim_right = if end.used { end.face } else { x_right + rim_over }
     rim_turn = x_right + 3.2 * w
@@ -94,20 +95,29 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     boss_b = max(b.boss_r, b_back.boss_r)
     let beside_a = if close_lugs { sqrt(boss_a * boss_a - lug_height * lug_height) } else { boss_a }
     let beside_b = if close_lugs { sqrt(boss_b * boss_b - lug_height * lug_height) } else { boss_b }
-    lug_x = [a.x - beside_a - reach, a.x + beside_a + reach, b.x - beside_b - reach, b.x + beside_b + reach]
+    let gap_l = (a.x + boss_a + c.x - c.boss_r) / 2
+    let gap_r = (c.x + c.boss_r + b.x - boss_b) / 2
+    lug_x = if c.used { [a.x - beside_a - reach, gap_l, gap_r, b.x + beside_b + reach] } else { [a.x - beside_a - reach, a.x + beside_a + reach, b.x - beside_b - reach, b.x + beside_b + reach] }
     lug_hole = lug_d + 1 mm
     rim_hole = rim_d + 1 mm
     rim_bolt_left = x_left - 0.5 * rim_over
     rim_bolt_right = b.x + b.boss_r + reach + 113 mm
     rim_end_at = if end.used { [rim_bolt_left - x_left] } else { [rim_bolt_left - x_left, length + 0.5 * rim_over] }
-    rim_side_at = if end.used { [rim_bolt_right - x_left] } else { [(lug_x[0] - lug_half - x_left) / 2, (x_right + lug_x[3] + lug_half) / 2 - x_left] }
+    rim_side_at = if !rim_sides { rim_end_at } else if end.used { [rim_bolt_right - x_left] } else { [(lug_x[0] - lug_half - x_left) / 2, (x_right + lug_x[3] + lug_half) / 2 - x_left] }
     foot_at = if foot_bolts > 2 { [(length - foot_pitch) / 2, length / 2, (length + foot_pitch) / 2] } else { [(length - foot_pitch) / 2, (length + foot_pitch) / 2] }
-    rim_bolt_y = bolt_y - 2 * rim_d
+    rim_bolt_y = if rim_rows == 2 { 0.5 * bolt_y } else { bolt_y - 2 * rim_d }
+    rim_front = if rim_rows == 2 { [body_half - rim_bolt_y, body_half + rim_bolt_y] } else { [body_half - rim_bolt_y, body_half, body_half + rim_bolt_y] }
+    pin_end = (pin_d + (pin_length - rim_up - 1 mm - rim_down) / 50) / 2 + 0.02 mm
+    pin_split = pin_end + rim_down / 100
+    pin_head = pin_split + rim_up / 100
+    corner_at = [-0.5 * rim_over, length + 0.5 * rim_over]
     window_x = (left_top + right_top) / 2
     drain_z = ground + 25 mm
-    stick_z = oil_high + 47 mm
+    stick_z = oil_high + stick_rise
     require w >= 8 mm, "a cast-iron housing wall is at least 8 mm"
     require b.x - a.x > boss_a + boss_b + 4 * lug_d, "the bosses and the bolts between them need room"
+    require !c.used || c.x - a.x > boss_a + c.boss_r && b.x - c.x > c.boss_r + boss_b, "neighbouring bosses stay apart"
+    require rim_over >= 2.4 * rim_d, "the rim is wide enough for its bolts"
     require left_room >= 0.8 * w && right_room >= 0.8 * w && (round_roof || left_slope >= 0.7 * w && right_slope >= 0.7 * w) && over >= w && under >= w, "every wheel keeps clear of the wall"
     require round_roof || left_knee > lug_height && right_knee > lug_height, "the sloped walls start above the bolt lugs"
     require !round_roof || (abs(first.x - x_left - top) <= 0.5 mm && abs(x_right - last.x - top) <= 0.5 mm), "a round roof needs one clearance over and beside two equal wheels"

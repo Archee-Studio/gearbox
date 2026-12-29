@@ -1,22 +1,12 @@
-pub fn bearing_bore_d(code: Text) -> Length {
-    if code == "6305" { 25 mm } else if code == "N 208 ECP" { 40 mm } else if code == "6210" { 50 mm } else { 0 mm }
-}
+pub fn bearing_bore_d(code: Text) -> Length { if code == "6305" { 25 mm } else if code == "N 208 ECP" { 40 mm } else if code == "6210" { 50 mm } else { 0 mm } }
 
-pub fn bearing_outer_d(code: Text) -> Length {
-    if code == "6305" { 62 mm } else if code == "N 208 ECP" { 80 mm } else if code == "6210" { 90 mm } else { 0 mm }
-}
+pub fn bearing_outer_d(code: Text) -> Length { if code == "6305" { 62 mm } else if code == "N 208 ECP" { 80 mm } else if code == "6210" { 90 mm } else { 0 mm } }
 
-pub fn bearing_width(code: Text) -> Length {
-    if code == "6305" { 17 mm } else if code == "N 208 ECP" { 18 mm } else if code == "6210" { 20 mm } else { 0 mm }
-}
+pub fn bearing_width(code: Text) -> Length { if code == "6305" { 17 mm } else if code == "N 208 ECP" { 18 mm } else if code == "6210" { 20 mm } else { 0 mm } }
 
-pub fn bearing_c_kn(code: Text) -> Ratio {
-    if code == "6305" { 23.4 } else if code == "N 208 ECP" { 62.0 } else if code == "6210" { 37.1 } else { 0 }
-}
+pub fn bearing_c_kn(code: Text) -> Ratio { if code == "6305" { 23.4 } else if code == "N 208 ECP" { 62.0 } else if code == "6210" { 37.1 } else { 0 } }
 
-pub fn bearing_p_exp(code: Text) -> Ratio {
-    if code == "N 208 ECP" { 10.0 / 3.0 } else { 3.0 }
-}
+pub fn bearing_p_exp(code: Text) -> Ratio { if code == "N 208 ECP" { 10.0 / 3.0 } else { 3.0 } }
 
 pub fn bearing_life_hours(code: Text, radial: Force, speed: AngularVelocity) -> Ratio require radial > 0 N && speed > 0 rpm, "positive bearing load and speed" {
     let c_n = bearing_c_kn(code) * 1000 N
@@ -25,13 +15,9 @@ pub fn bearing_life_hours(code: Text, radial: Force, speed: AngularVelocity) -> 
     (1000000.0 / (60.0 * n_rpm)) * ((c_n / radial) ^ p)
 }
 
-pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_b: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_b > 0 mm && key_len > 0 mm, "positive key geometry" {
-    (2 * torque * 1 rad) / (shaft_d * key_b * key_len)
-}
+pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_b: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_b > 0 mm && key_len > 0 mm, "positive key geometry" { (2 * torque * 1 rad) / (shaft_d * key_b * key_len) }
 
-pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key geometry" {
-    (4 * torque * 1 rad) / (shaft_d * key_h * key_len)
-}
+pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key geometry" { (4 * torque * 1 rad) / (shaft_d * key_h * key_len) }
 
 pub part SplitSpec(motor_power_in: Power = 11.0 kW, hs_left_helix: Angle = 37.627 deg, hs_right_helix: Angle = -37.627 deg, aw1_target: Length = 125 mm, aw2_target: Length = 160 mm) {
     about = "1:1 golden specification for the split high-speed helical-spur gearbox (SGA 160 M, 11 kW, 1460 rpm)"
@@ -116,56 +102,23 @@ pub part SplitSpec(motor_power_in: Power = 11.0 kW, hs_left_helix: Angle = 37.62
     tau_key_ls4 = key_shear_stress(torque_iii * load_scale, 55 mm, 16 mm, 47 mm)
     crush_key_ls4 = key_crush_stress(torque_iii * load_scale, 55 mm, 10 mm, 47 mm)
     wall = 8 mm
-    inner_w = 205 mm
-    inner_half = 102.5 mm
-    body_w = 221 mm
-    flange_h_base = 12 mm
-    flange_h_lid = 12 mm
-    axis_h = 153 mm
-    z_bot = -153 mm
-    z_floor = -133 mm
-    z_foot_top = -131 mm
-    z_deck = 131 mm
-    z_cover_top = 144 mm
-    z_breather_top = 176 mm
-    foot_w = 335 mm
-    cap_span = 275 mm
-    flange_w = 295 mm
-    flange_x_l = -136 mm
-    flange_x_r = 446 mm
     wall_x_l = -106 mm
-    wall_x_r = 416 mm
-    inner_x_l = -98 mm
-    inner_x_r = 408 mm
+    inner_w = 205 mm
+    axis_h = 153 mm
+    foot_w = 335 mm
+    foot_pitch_x = 462 mm
+    foot_pitch_y = 275 mm
+    seat_length = 48.5 mm
+    wheel_gap = 10 mm
+    floor_gap = 20 mm
+    gear_gap = 15 mm
     oil_low = -90.6 mm
     oil_high = -80.3 mm
-    gear_gap = 15 mm
-    wall_gap = 20 mm
-    floor_gap = 20 mm
-    envelope_l = flange_x_r - flange_x_l
-    envelope_h = z_breather_top - z_bot
-    end_bolt_x = [-118 mm, 428 mm]
-    end_bolt_y = [-70 mm, 70 mm]
-    brg_bolt_x = [-53.5 mm, 53.5 mm, 202.5 mm, 367.5 mm]
-    brg_bolt_y = [-128.5 mm, 128.5 mm]
-    pin_l_x = -118 mm
-    pin_l_y = 126.5 mm
-    pin_r_x = 428 mm
-    pin_r_y = -126.5 mm
-    jack_l_x = -118 mm
-    jack_l_y = -126.5 mm
-    jack_r_x = 428 mm
-    jack_r_y = 126.5 mm
-    foot_bolt_x = [-53.5 mm, 367.5 mm]
-    foot_bolt_y = [-137.5 mm, 137.5 mm]
     require abs(a_w1 - aw1_target) < 0.05 mm, "HS center distance matches 125 mm"
     require abs(a_w2 - aw2_target) < 0.05 mm, "LS center distance matches 160 mm"
     require abs(fa1_net) < 0.1 N, "split opposite-hand HS axial thrust must cancel"
     require (hs_y - b1 / 2) > b3 / 2, "HS pinions clear LS pinion"
     require (hs_y - b2 / 2) - b3 / 2 >= 15 mm, "15 mm axial gap between HS driven and LS pinion"
-    require inner_half - (hs_y + b2 / 2) >= 19.9 mm, "20 mm gear-to-wall clearance"
-    require z_bot + 20 mm <= -da4 / 2 - 20 mm, "20 mm wheel-to-floor clearance"
+    require inner_w / 2 - (hs_y + b2 / 2) >= 19.9 mm, "20 mm gear-to-wall clearance"
     require oil_low < oil_high, "oil bath band ordered"
-    require abs(envelope_l - 582 mm) < 0.1 mm, "overall housing length is 582 mm"
-    require abs(envelope_h - 329 mm) < 0.1 mm, "overall housing height is 329 mm"
 }

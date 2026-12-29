@@ -1,4 +1,8 @@
+use casing.plan.{Seat}
+
 use detail.{OutputSpurWheel}
+
+use housing.{SplitHousing}
 
 use specs.{SplitSpec, bearing_bore_d, bearing_life_hours, bearing_outer_d, bearing_width, key_crush_stress, key_shear_stress}
 
@@ -12,8 +16,6 @@ test "golden split high-speed helical-spur geometry and axial thrust cancellatio
     require s.da4 == 226 mm && s.b3 == 85 mm && s.b4 == 80 mm, "LS spur wheel outer dimensions"
     require abs(s.fa1_left + s.fa1_right) < 0.001 N, "opposite-hand HS axial thrusts cancel identically"
     require abs(s.fa1_net) < 0.001 N, "net axial thrust on Shaft I and II is zero"
-    require s.gear_gap == 15 mm && s.wall_gap == 20 mm && s.floor_gap == 20 mm, "housing clearances exact"
-    require abs(s.envelope_l - 582 mm) < 0.1 mm && abs(s.envelope_h - 329 mm) < 0.1 mm, "overall envelope 582x329"
 }
 
 test "bearing catalog dimensions, loads, and 7680 h design life" {
@@ -53,4 +55,21 @@ test "deliberate fault: 4x motor power overloads 6210 bearing life and LS wheel 
 test "A3 detail wheel geometry matches BOM item 47" {
     let w = OutputSpurWheel()
     require w.module == 2 mm && w.teeth == 111 && w.pitch_d == 222 mm && w.tip_d == 226 mm, "detail wheel gear table"
+}
+
+test "the housing keeps the sizes of the first design and clears every wheel" {
+    let s = SplitSpec()
+    let p = SplitHousing(cfg: s).plan
+    require abs(p.rim_right - p.rim_left - 582 mm) < 0.1 mm && abs(p.length - 522 mm) < 0.1 mm, "rim 582 mm and body 522 mm long"
+    require abs(p.top - 131 mm) < 0.1 mm && abs(p.ground + 153 mm) < 0.1 mm, "roof and floor heights"
+    require p.x_right - p.w - s.x3 - s.da4 / 2 >= 9.9 mm && p.top - p.w - s.da4 / 2 >= 9.9 mm, "output wheel clears wall and roof"
+    require -s.da4 / 2 - p.sump >= 19.9 mm, "output wheel clears the floor"
+    require p.lug_x[1] > s.x1 + p.a.bore / 2 + 8 mm && p.lug_x[2] < s.x3 - p.b.bore / 2 - 8 mm, "bolts between the bosses miss the bores"
+}
+
+test "a larger middle bearing takes its boss, cap and bolts along" {
+    let p = SplitHousing(cfg: SplitSpec()).plan
+    let small = p.c
+    let large = Seat(x: small.x, bore: small.bore + 10 mm, cap_d: small.cap + 10 mm)
+    require abs(large.boss_r - small.boss_r - 5 mm) < 0.01 mm && abs(large.pcd - small.pcd - 10 mm) < 0.01 mm, "boss and bolt circle follow the bore"
 }

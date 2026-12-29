@@ -21,7 +21,7 @@ pub part WindowGasket(lid: CasingLid) {
         centred = true
     }
     join holes in body.top {
-        left = [14 mm, length / 2, length - 14 mm]
+        left = lid.window_bolt_at
         front = [10 mm, width - 10 mm]
     }
 }
@@ -45,7 +45,7 @@ pub part WindowCover(lid: CasingLid, metal: Text) {
         bottom = -9 mm
     }
     join holes in body.top {
-        left = [14 mm, length / 2, length - 14 mm]
+        left = lid.window_bolt_at
         front = [10 mm, width - 10 mm]
     }
 }
@@ -92,22 +92,24 @@ pub part BreatherPlug() {
     }
 }
 
-pub part DrainPlug() {
+pub part DrainPlug(right: Bool = false) {
     about = "M20 hexagon drain plug with a flange"
+    let side = if right { "right" } else { "left" }
     name = "Drain plug"
     material = "CT3"
     cad = Cad { whole: true }
-    body = cylinder(d: 20 mm, length: 22 mm, view: "left", start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } })
-    flange = cylinder(d: 30 mm, length: 4 mm, view: "left")
-    head = extrude(view: "left", length: 10 mm, outline: hex(21 mm), cad: Cad { hex: 21 mm })
+    body = cylinder(d: 20 mm, length: 22 mm, view: side, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } })
+    flange = cylinder(d: 30 mm, length: 4 mm, view: side)
+    head = extrude(view: side, length: 10 mm, outline: hex(21 mm), cad: Cad { hex: 21 mm })
     join body, flange, head
 }
 
-pub part DrainGasket() {
+pub part DrainGasket(right: Bool = false) {
     about = "Copper sealing ring under the drain plug"
+    let side = if right { "right" } else { "left" }
     name = "Drain plug washer"
     material = "Copper"
-    body = tube(d: 30 mm, bore: 20 mm, length: 2 mm, view: "left")
+    body = tube(d: 30 mm, bore: 20 mm, length: 2 mm, view: side)
 }
 
 pub part Dipstick(p: CasingPlan) {

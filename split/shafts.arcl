@@ -1,4 +1,8 @@
-use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, CirclipPart, ClosedBearingCap, CylRollerBearingPart, OilFlinger, OpenBearingCap, PlainSleeve}
+use casing.cap.{SeatCap}
+
+use casing.plan.{Seat}
+
+use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, CirclipPart, CylRollerBearingPart, OilRing, PlainSleeve}
 
 use specs.{SplitSpec}
 
@@ -30,50 +34,35 @@ pub part ShaftISolid(cfg: SplitSpec) {
     join s_brg_a on s_slg_l.end
     join s_seal on s_brg_a.end
     join s_stub on s_seal.end
+    teeth_r = tube(d: cfg.da1, bore: cfg.df1, length: cfg.b1, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: cfg.beta_right, circles: [cfg.d1] }, mesh: Teeth { section: involute(cfg.m_n1, cfg.z1, 0, cfg.beta_right), count: cfg.z1, twist: 2 * cfg.b1 * tan(cfg.beta_right) / cfg.d1 * 1 rad })
+    teeth_l = tube(d: cfg.da1, bore: cfg.df1, length: cfg.b1, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: cfg.beta_left, circles: [cfg.d1] }, mesh: Teeth { section: involute(cfg.m_n1, cfg.z1, 0, cfg.beta_left), count: cfg.z1, twist: 2 * cfg.b1 * tan(cfg.beta_left) / cfg.d1 * 1 rad })
+    join teeth_r on s_pin_r_core
+    join teeth_l on s_pin_l_core
     kw_in = BomKeyway(width: 8 mm, depth: 4 mm, length: 37 mm)
     join kw_in in s_stub.side {
         at = 4 mm
     }
 }
 
-pub part IntegralPinionCrown(cfg: SplitSpec, helix: Angle, item_name: Text, item_code: Text) {
-    about = "Integral helical pinion tooth crown on Shaft I"
-    name = item_name
-    code = item_code
-    material = "C45"
-    module = cfg.m_n1
-    teeth = cfg.z1
-    pressure_angle = cfg.alpha_n
-    shift = 0
-    pitch_d = cfg.d1
-    tip_d = cfg.da1
-    cad = Cad { circles: [cfg.d1], kind: "toothed", hatch: false }
-    crown = tube(d: cfg.da1, bore: cfg.df1, length: cfg.b1, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: helix }, mesh: Teeth { section: involute(cfg.m_n1, cfg.z1, 0, helix), count: cfg.z1, twist: 2 * cfg.b1 * tan(helix) / cfg.d1 * 1 rad })
-}
-
-pub part ShaftIAssembly(cfg: SplitSpec) {
+pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length) {
     about = "Shaft I sub-assembly along +Y with 6305 bearings and split opposite-hand HS pinions"
     shaft = ShaftISolid(cfg: cfg)
-    pin_r = IntegralPinionCrown(cfg: cfg, helix: cfg.beta_right, item_name: "High-speed pinion (right)", item_code: "m2-z18-b-37.63")
-    pin_l = IntegralPinionCrown(cfg: cfg, helix: cfg.beta_left, item_name: "High-speed pinion (left)", item_code: "m2-z18-b+37.63")
     brg_b = BallBearingPart(item_name: "Ball bearing 6305", code_name: "6305")
     brg_a = BallBearingPart(item_name: "Ball bearing 6305", code_name: "6305")
-    slg_r = OilFlinger(item_name: "Oil slinger I", bore: 27 mm, outer_d: 35 mm, total_len: 32.5 mm, flange_d: 39 mm)
-    slg_l = OilFlinger(item_name: "Oil slinger I", bore: 27 mm, outer_d: 35 mm, total_len: 32.5 mm, flange_d: 39 mm)
-    cap_b = ClosedBearingCap(item_name: "Closed cap I", bearing_od: 62 mm, flange_d: 104 mm, pcd: 75 mm, bolts: 4, bolt_hole_d: 11 mm, flange_t: 15 mm, spigot_len: 4 mm)
-    cap_a = OpenBearingCap(item_name: "Open cap I", bore_d: 24 mm, bearing_od: 62 mm, flange_d: 104 mm, pcd: 75 mm, seal_d: 24 mm, seal_od: 36 mm, seal_w: 6.2 mm, bolts: 4, bolt_hole_d: 11 mm, flange_t: 15 mm, spigot_len: 4 mm)
-    seal_a = BomSeal(item_name: "Oil seal I", bore: 24 mm, outside: 36 mm, width: 6.2 mm)
-    shim_b = BomShim(item_name: "Shim I", bore: 62 mm, d: 104 mm, thick: 0.5 mm, pcd: 75 mm, bolts: 4, bolt_d: 11 mm)
-    shim_a = BomShim(item_name: "Shim I", bore: 62 mm, d: 104 mm, thick: 0.5 mm, pcd: 75 mm, bolts: 4, bolt_d: 11 mm)
-    bolts_b = BomBolt(item_name: "Cap screw I", size: .M10, length: 25 mm, mat: "CT3")
-    bolts_a = BomBolt(item_name: "Cap screw I", size: .M10, length: 25 mm, mat: "CT3")
     key_in = BomKey(item_name: "Input stub key", item_code: "8x7x37", width: 8 mm, height: 7 mm, length: 37 mm)
-    join pin_r on shaft.s_rear {
-        at = 54.4 mm
-    }
-    join pin_l on shaft.s_rear {
-        at = 194.4 mm
-    }
+    let shim_t = 1 mm
+    let middle = 138.4 mm
+    let low = 4.9 mm - middle + boss_face
+    let high = middle + boss_face - 271.9 mm
+    cap_b = SeatCap(item_name: "Closed cap I", seat: seat, metal: "GX15-32", spigot: low + shim_t)
+    cap_a = SeatCap(item_name: "Open cap I", seat: seat, metal: "GX15-32", spigot: high + shim_t, shaft_d: 24 mm, seal_d: 36 mm, seal_w: 6.2 mm)
+    slg_r = OilRing(item_name: "Oil slinger I", bore: 27 mm, outer_d: seat.bore - 0.8 mm, hub_d: 38 mm, length: 32.5 mm, disc_off: 9.5 mm)
+    slg_l = OilRing(item_name: "Oil slinger I", bore: 27 mm, outer_d: seat.bore - 0.8 mm, hub_d: 38 mm, length: 32.5 mm, disc_off: 17.0 mm)
+    shim_b = BomShim(item_name: "Shim I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_b = BomBolt(item_name: "Cap screw I", size: .M10, length: 30 mm, mat: "CT3")
+    shim_a = BomShim(item_name: "Shim I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_a = BomBolt(item_name: "Cap screw I", size: .M10, length: 30 mm, mat: "CT3")
+    seal_a = BomSeal(item_name: "Oil seal I", bore: 24 mm, outside: 36 mm, width: 6.2 mm)
     join brg_b on shaft.s_rear {
         at = 4.9 mm
     }
@@ -87,32 +76,33 @@ pub part ShaftIAssembly(cfg: SplitSpec) {
         at = 254.9 mm
     }
     join cap_b on shaft.s_rear {
-        at = -14.1 mm
+        at = 4.9 mm - low - shim_t - cap_b.thick
     }
     join shim_b on shaft.s_rear {
-        at = 0.9 mm
+        at = 4.9 mm - low - shim_t
     }
     join cap_a on shaft.s_rear {
-        at = 290.9 mm
+        at = 271.9 mm
         flip = true
     }
     join shim_a on shaft.s_rear {
-        at = 275.4 mm
+        at = 271.9 mm + high
     }
     join seal_a on shaft.s_rear {
-        at = 281.7 mm
+        at = 271.9 mm + high + shim_t + cap_a.thick - 6.2 mm
+        flip = true
     }
     join bolts_b on cap_b.body {
         at = 0 mm - bolts_b.head
-        across = 37.5 mm
-        around = 45 deg
-        count = 4
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join bolts_a on cap_a.body {
         at = 0 mm - bolts_a.head
-        across = 37.5 mm
-        around = 45 deg
-        count = 4
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join key_in in shaft.s_stub.side {
         at = 4 mm
@@ -211,7 +201,7 @@ pub part SpurPinion(cfg: SplitSpec) {
     join crown, slot on body
 }
 
-pub part ShaftIIAssembly(cfg: SplitSpec) {
+pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length) {
     about = "Shaft II floating sub-assembly with N 208 ECP bearings, circlips, opposite-hand HS gears and centered LS pinion"
     shaft = ShaftIISolid(cfg: cfg)
     hs_r = HelicalDrivenGear(cfg: cfg, helix: cfg.beta_left, item_name: "High-speed gear (right)", item_code: "m2-z81-b+37.63")
@@ -219,23 +209,27 @@ pub part ShaftIIAssembly(cfg: SplitSpec) {
     ls_pin = SpurPinion(cfg: cfg)
     sp_r = PlainSleeve(item_name: "Shaft II spacer sleeve", bore: 45 mm, d: 60 mm, length: 15 mm)
     sp_l = PlainSleeve(item_name: "Shaft II spacer sleeve", bore: 45 mm, d: 60 mm, length: 15 mm)
-    slg_r = OilFlinger(item_name: "Oil slinger II", bore: 42 mm, outer_d: 50 mm, total_len: 33.5 mm, flange_d: 54 mm)
-    slg_l = OilFlinger(item_name: "Oil slinger II", bore: 42 mm, outer_d: 50 mm, total_len: 33.5 mm, flange_d: 54 mm)
     brg_r = CylRollerBearingPart(item_name: "Cylindrical roller bearing N 208 ECP", code_name: "N 208 ECP")
     brg_l = CylRollerBearingPart(item_name: "Cylindrical roller bearing N 208 ECP", code_name: "N 208 ECP")
     clip_s_r = CirclipPart(item_name: "Shaft circlip II", d: 38 mm, od: 48 mm, thick: 2 mm)
     clip_s_l = CirclipPart(item_name: "Shaft circlip II", d: 38 mm, od: 48 mm, thick: 2 mm)
     clip_b_r = CirclipPart(item_name: "Bore circlip II", d: 66.5 mm, od: 80 mm, thick: 2 mm)
     clip_b_l = CirclipPart(item_name: "Bore circlip II", d: 66.5 mm, od: 80 mm, thick: 2 mm)
-    cap_r = ClosedBearingCap(item_name: "Closed cap II", bearing_od: 80 mm, flange_d: 140 mm, pcd: 110 mm, bolts: 6, bolt_hole_d: 11 mm, flange_t: 15 mm, spigot_len: 3.5 mm)
-    cap_l = ClosedBearingCap(item_name: "Closed cap II", bearing_od: 80 mm, flange_d: 140 mm, pcd: 110 mm, bolts: 6, bolt_hole_d: 11 mm, flange_t: 15 mm, spigot_len: 3.5 mm)
-    shim_r = BomShim(item_name: "Shim II", bore: 80 mm, d: 140 mm, thick: 0.5 mm, pcd: 110 mm, bolts: 6, bolt_d: 11 mm)
-    shim_l = BomShim(item_name: "Shim II", bore: 80 mm, d: 140 mm, thick: 0.5 mm, pcd: 110 mm, bolts: 6, bolt_d: 11 mm)
-    bolts_r = BomBolt(item_name: "Cap screw II", size: .M10, length: 25 mm, mat: "CT3")
-    bolts_l = BomBolt(item_name: "Cap screw II", size: .M10, length: 25 mm, mat: "CT3")
     key_hs_r = BomKey(item_name: "HS driven gear key", item_code: "14x9x20", width: 14 mm, height: 9 mm, length: 20 mm)
     key_hs_l = BomKey(item_name: "HS driven gear key", item_code: "14x9x20", width: 14 mm, height: 9 mm, length: 20 mm)
     key_ls = BomKey(item_name: "LS pinion key", item_code: "14x9x56", width: 14 mm, height: 9 mm, length: 56 mm)
+    let shim_t = 1 mm
+    let middle = 139 mm
+    let low = 5 mm - middle + boss_face
+    let high = middle + boss_face - 273 mm
+    cap_r = SeatCap(item_name: "Closed cap II", seat: seat, metal: "GX15-32", spigot: low + shim_t)
+    cap_l = SeatCap(item_name: "Closed cap II", seat: seat, metal: "GX15-32", spigot: high + shim_t)
+    slg_r = OilRing(item_name: "Oil slinger II", bore: 42 mm, outer_d: seat.bore - 0.8 mm, hub_d: 54 mm, length: 33.5 mm, disc_off: 9.5 mm)
+    slg_l = OilRing(item_name: "Oil slinger II", bore: 42 mm, outer_d: seat.bore - 0.8 mm, hub_d: 54 mm, length: 33.5 mm, disc_off: 18.0 mm)
+    shim_r = BomShim(item_name: "Shim II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_r = BomBolt(item_name: "Cap screw II", size: .M10, length: 30 mm, mat: "CT3")
+    shim_l = BomShim(item_name: "Shim II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_l = BomBolt(item_name: "Cap screw II", size: .M10, length: 30 mm, mat: "CT3")
     join clip_s_r on shaft.s_end_r {
         at = 2.5 mm
     }
@@ -276,29 +270,29 @@ pub part ShaftIIAssembly(cfg: SplitSpec) {
         at = 273.5 mm
     }
     join cap_r on shaft.s_end_r {
-        at = -13.5 mm
+        at = 5 mm - low - shim_t - cap_r.thick
     }
     join shim_r on shaft.s_end_r {
-        at = 1.5 mm
+        at = 5 mm - low - shim_t
     }
     join cap_l on shaft.s_end_r {
-        at = 291.5 mm
+        at = 273 mm
         flip = true
     }
     join shim_l on shaft.s_end_r {
-        at = 276.0 mm
+        at = 273 mm + high
     }
     join bolts_r on cap_r.body {
         at = 0 mm - bolts_r.head
-        across = 55 mm
-        around = 30 deg
-        count = 6
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join bolts_l on cap_l.body {
         at = 0 mm - bolts_l.head
-        across = 55 mm
-        around = 30 deg
-        count = 6
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join key_hs_r in shaft.s_hs_r.side {
         at = 2.5 mm
@@ -315,11 +309,11 @@ pub part ShaftIIAssembly(cfg: SplitSpec) {
 }
 
 pub part ShaftIIISolid(cfg: SplitSpec) {
-    about = "Turned C45 output shaft (346.2 mm)"
+    about = "Turned C45 output shaft"
     name = "Output shaft (Shaft III)"
     material = "C45"
     cad = Cad { whole: true, kind: "turned" }
-    s_stub = cylinder(view: "front", d: 45 mm @ k6, length: 32.2 mm, start_chamfer: 2 mm)
+    s_stub = cylinder(view: "front", d: 45 mm @ k6, length: 75 mm, start_chamfer: 2 mm)
     s_seal = cylinder(d: 49 mm, length: 40 mm)
     s_brg_a = cylinder(d: 50 mm @ k6, length: 20 mm)
     s_slg_a = cylinder(d: 52 mm, length: 32.5 mm)
@@ -338,10 +332,10 @@ pub part ShaftIIISolid(cfg: SplitSpec) {
     join s_slg_b on s_sp_b.end
     join s_brg_b on s_slg_b.end
     join s_rear on s_brg_b.end
-    kw_out = BomKeyway(width: 16 mm, depth: 6 mm, length: 28 mm)
+    kw_out = BomKeyway(width: 16 mm, depth: 6 mm, length: 63 mm)
     kw_wheel = BomKeyway(width: 16 mm, depth: 6 mm, length: 47 mm)
     join kw_out in s_stub.side {
-        at = 2 mm
+        at = 6 mm
     }
     join kw_wheel in s_wheel.side {
         at = 16.5 mm
@@ -382,76 +376,80 @@ pub part SpurWheel(cfg: SplitSpec) {
     }
 }
 
-pub part ShaftIIIAssembly(cfg: SplitSpec) {
+pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length) {
     about = "Shaft III output sub-assembly with 6210 bearings and centered webbed LS spur wheel"
     shaft = ShaftIIISolid(cfg: cfg)
     wheel = SpurWheel(cfg: cfg)
     sp_a = PlainSleeve(item_name: "Shaft III spacer sleeve", bore: 52 mm, d: 64 mm, length: 42.5 mm)
     sp_b = PlainSleeve(item_name: "Shaft III spacer sleeve", bore: 52 mm, d: 64 mm, length: 42.5 mm)
-    slg_a = OilFlinger(item_name: "Oil slinger III", bore: 52 mm, outer_d: 60 mm, total_len: 32.5 mm, flange_d: 64 mm)
-    slg_b = OilFlinger(item_name: "Oil slinger III", bore: 52 mm, outer_d: 60 mm, total_len: 32.5 mm, flange_d: 64 mm)
     brg_a = BallBearingPart(item_name: "Ball bearing 6210", code_name: "6210")
     brg_b = BallBearingPart(item_name: "Ball bearing 6210", code_name: "6210")
-    cap_a = OpenBearingCap(item_name: "Open cap III", bore_d: 49 mm, bearing_od: 90 mm, flange_d: 150 mm, pcd: 120 mm, seal_d: 49 mm, seal_od: 66 mm, seal_w: 7.2 mm, bolts: 6, bolt_hole_d: 11 mm, flange_t: 15 mm, spigot_len: 2.5 mm)
-    cap_b = ClosedBearingCap(item_name: "Closed cap III", bearing_od: 90 mm, flange_d: 150 mm, pcd: 120 mm, bolts: 6, bolt_hole_d: 11 mm, flange_t: 15 mm, spigot_len: 2.5 mm)
-    seal_a = BomSeal(item_name: "Oil seal III", bore: 49 mm, outside: 66 mm, width: 7.2 mm)
-    shim_a = BomShim(item_name: "Shim III", bore: 90 mm, d: 150 mm, thick: 0.5 mm, pcd: 120 mm, bolts: 6, bolt_d: 11 mm)
-    shim_b = BomShim(item_name: "Shim III", bore: 90 mm, d: 150 mm, thick: 0.5 mm, pcd: 120 mm, bolts: 6, bolt_d: 11 mm)
-    bolts_a = BomBolt(item_name: "Cap screw III", size: .M10, length: 25 mm, mat: "CT3")
-    bolts_b = BomBolt(item_name: "Cap screw III", size: .M10, length: 25 mm, mat: "CT3")
     key_wheel = BomKey(item_name: "LS wheel key", item_code: "16x10x47", width: 16 mm, height: 10 mm, length: 47 mm)
-    key_out = BomKey(item_name: "Output stub key", item_code: "16x10x28", width: 16 mm, height: 10 mm, length: 28 mm)
+    key_out = BomKey(item_name: "Output stub key", item_code: "16x10x63", width: 16 mm, height: 10 mm, length: 63 mm)
+    let shim_t = 1 mm
+    let middle = 250 mm
+    let low = 115 mm - middle + boss_face
+    let high = middle + boss_face - 385 mm
+    cap_a = SeatCap(item_name: "Open cap III", seat: seat, metal: "GX15-32", spigot: low + shim_t, shaft_d: 49 mm, seal_d: 66 mm, seal_w: 7.2 mm)
+    cap_b = SeatCap(item_name: "Closed cap III", seat: seat, metal: "GX15-32", spigot: high + shim_t)
+    slg_a = OilRing(item_name: "Oil slinger III", bore: 52 mm, outer_d: seat.bore - 0.8 mm, hub_d: 64 mm, length: 32.5 mm, disc_off: 9.5 mm)
+    slg_b = OilRing(item_name: "Oil slinger III", bore: 52 mm, outer_d: seat.bore - 0.8 mm, hub_d: 64 mm, length: 32.5 mm, disc_off: 17.0 mm)
+    shim_a = BomShim(item_name: "Shim III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_a = BomBolt(item_name: "Cap screw III", size: .M10, length: 30 mm, mat: "CT3")
+    shim_b = BomShim(item_name: "Shim III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_b = BomBolt(item_name: "Cap screw III", size: .M10, length: 30 mm, mat: "CT3")
+    seal_a = BomSeal(item_name: "Oil seal III", bore: 49 mm, outside: 66 mm, width: 7.2 mm)
     join cap_a on shaft.s_stub {
-        at = 54.7 mm
+        at = 115 mm - low - shim_t - cap_a.thick
     }
     join shim_a on shaft.s_stub {
-        at = 69.7 mm
+        at = 115 mm - low - shim_t
     }
     join seal_a on shaft.s_stub {
-        at = 57.7 mm
+        at = 115 mm - low - shim_t - cap_a.thick
     }
     join brg_a on shaft.s_stub {
-        at = 72.2 mm
+        at = 115 mm
     }
     join slg_a on shaft.s_stub {
-        at = 92.2 mm
+        at = 135 mm
     }
     join sp_a on shaft.s_stub {
-        at = 124.7 mm
+        at = 167.5 mm
     }
     join wheel on shaft.s_stub {
-        at = 167.2 mm
+        at = 210 mm
     }
     join sp_b on shaft.s_stub {
-        at = 247.2 mm
+        at = 290 mm
     }
     join slg_b on shaft.s_stub {
-        at = 289.7 mm
+        at = 332.5 mm
     }
     join brg_b on shaft.s_stub {
-        at = 322.2 mm
+        at = 365 mm
     }
     join cap_b on shaft.s_stub {
-        at = 359.7 mm
+        at = 385 mm
         flip = true
     }
     join shim_b on shaft.s_stub {
-        at = 344.2 mm
+        at = 385 mm + high
     }
     join bolts_a on cap_a.body {
         at = 0 mm - bolts_a.head
-        across = 60 mm
-        around = 30 deg
-        count = 6
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join bolts_b on cap_b.body {
         at = 0 mm - bolts_b.head
-        across = 60 mm
-        around = 30 deg
-        count = 6
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
     }
     join key_out in shaft.s_stub.side {
-        at = 2 mm
+        at = 6 mm
         lift = 4 mm
     }
     join key_wheel in shaft.s_wheel.side {

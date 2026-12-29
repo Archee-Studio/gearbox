@@ -1,134 +1,170 @@
-use common.{BomBolt, BomNut, BomWasher}
+use casing.base.{CasingBase}
 
-use housing.{BreatherPlug, Dipstick, DrainGasket, DrainPlug, HousingBase, HousingLid, InspectionCover, InspectionGasket}
+use casing.fittings.{BreatherPlug, Dipstick, DrainGasket, DrainPlug, WindowCover, WindowGasket}
+
+use casing.lid.{CasingLid}
+
+use common.{BomBolt}
+
+use housing.{SplitHousing}
 
 use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}
 
 use specs.{SplitSpec}
 
+use std.mcad.fasteners.bolt.{bolt}
+
+use std.mcad.fasteners.nut.{nut}
+
 use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{spring_washer}
 
 use std.paper.sheet.{Cad, Medium, Open, Style, Title}
 
 use tables.{TechData, assembly_notes}
 
 pub part SplitReducer() {
-    about = "A0 1:1 golden assembly for the split high-speed 2-stage helical-spur gearbox"
+    about = "Split high-speed two-stage helical and spur gearbox in a cast housing that grows round its shafts"
     name = "Split high-speed helical-spur gearbox"
     density = 7850 kg/m^3
     cfg = SplitSpec()
-    base = HousingBase(cfg: cfg)
-    lid = HousingLid(cfg: cfg)
+    holds = SplitHousing(cfg: cfg)
+    let p = holds.plan
+    let xl = p.x_left
+    let half = p.body_half
+    base = CasingBase(p: p, metal: "GX15-32")
+    lid = CasingLid(p: p, metal: "GX15-32")
     join lid on base.rim.top {
-        from = base.walls
-        left = 0 mm
-        front = 0 mm
+        centred = true
     }
-    let fl_l = cfg.flange_x_l
-    brg_bolts = BomBolt(item_name: "Bearing-side bolt", size: .M16, length: 45 mm, mat: "C45")
-    brg_washers = BomWasher(item_name: "Spring washer M16", size: .M16, mat: "C45")
-    brg_nuts = BomNut(item_name: "Hex nut M16", size: .M16, mat: "C45")
-    join brg_bolts in lid.rim.top {
-        left = [cfg.brg_bolt_x[0] - fl_l, cfg.brg_bolt_x[1] - fl_l, cfg.brg_bolt_x[2] - fl_l, cfg.brg_bolt_x[3] - fl_l]
-        front = [147.5 mm + cfg.brg_bolt_y[0], 147.5 mm + cfg.brg_bolt_y[1]]
-        lift = brg_bolts.head
-    }
-    join brg_washers on base.rim.bottom {
-        left = [cfg.brg_bolt_x[0] - fl_l, cfg.brg_bolt_x[1] - fl_l, cfg.brg_bolt_x[2] - fl_l, cfg.brg_bolt_x[3] - fl_l]
-        front = [147.5 mm + cfg.brg_bolt_y[0], 147.5 mm + cfg.brg_bolt_y[1]]
-    }
-    join brg_nuts on base.rim.bottom {
-        left = [cfg.brg_bolt_x[0] - fl_l, cfg.brg_bolt_x[1] - fl_l, cfg.brg_bolt_x[2] - fl_l, cfg.brg_bolt_x[3] - fl_l]
-        front = [147.5 mm + cfg.brg_bolt_y[0], 147.5 mm + cfg.brg_bolt_y[1]]
-        lift = 3.5 mm
-    }
-    fl_bolts = BomBolt(item_name: "Split flange bolt", size: .M12, length: 40 mm, mat: "C45")
-    fl_washers = BomWasher(item_name: "Spring washer M12", size: .M12, mat: "C45")
-    fl_nuts = BomNut(item_name: "Hex nut M12", size: .M12, mat: "C45")
-    join fl_bolts in lid.rim.top {
-        left = [cfg.end_bolt_x[0] - fl_l, cfg.end_bolt_x[1] - fl_l]
-        front = [147.5 mm + cfg.end_bolt_y[0], 147.5 mm + cfg.end_bolt_y[1]]
-        lift = fl_bolts.head
-    }
-    join fl_washers on base.rim.bottom {
-        left = [cfg.end_bolt_x[0] - fl_l, cfg.end_bolt_x[1] - fl_l]
-        front = [147.5 mm + cfg.end_bolt_y[0], 147.5 mm + cfg.end_bolt_y[1]]
-    }
-    join fl_nuts on base.rim.bottom {
-        left = [cfg.end_bolt_x[0] - fl_l, cfg.end_bolt_x[1] - fl_l]
-        front = [147.5 mm + cfg.end_bolt_y[0], 147.5 mm + cfg.end_bolt_y[1]]
-        lift = 3 mm
-    }
-    pin_l = taper_pin(d: 6 mm, length: 35 mm)
-    pin_r = taper_pin(d: 6 mm, length: 35 mm)
-    join pin_l in lid.rim.top {
-        left = cfg.pin_l_x - fl_l
-        front = 147.5 mm + cfg.pin_l_y
-        lift = 1 mm
-    }
-    join pin_r in lid.rim.top {
-        left = cfg.pin_r_x - fl_l
-        front = 147.5 mm + cfg.pin_r_y
-        lift = 1 mm
-    }
-    jack_l = BomBolt(item_name: "Jackscrew", size: .M8, length: 24 mm, mat: "CT3")
-    jack_r = BomBolt(item_name: "Jackscrew", size: .M8, length: 24 mm, mat: "CT3")
-    join jack_l in lid.rim.top {
-        left = cfg.jack_l_x - fl_l
-        front = 147.5 mm + cfg.jack_l_y
-        lift = jack_l.head + 6 mm
-    }
-    join jack_r in lid.rim.top {
-        left = cfg.jack_r_x - fl_l
-        front = 147.5 mm + cfg.jack_r_y
-        lift = jack_r.head + 6 mm
-    }
-    gasket = InspectionGasket()
-    cover = InspectionCover()
-    cover_screws = BomBolt(item_name: "Cover screw", size: .M8, length: 22 mm, mat: "CT3")
+    insp_gasket = WindowGasket(lid: lid)
+    insp_cover = WindowCover(lid: lid, metal: "GX15-32")
     breather = BreatherPlug()
-    join gasket on lid.deck.top {
+    insp_bolt = bolt(size: .M10, length: 25 mm)
+    join insp_gasket on lid.pad.top {
         centred = true
     }
-    join cover on gasket.body.top {
+    join insp_cover.body on insp_gasket.body.top {
         centred = true
     }
-    join cover_screws in cover.body.top {
-        left = [7.5 mm, 182.5 mm]
-        front = [10 mm, 130 mm]
-        lift = cover_screws.head
+    join insp_bolt in insp_cover.body.top {
+        left = lid.window_bolt_at
+        front = [10 mm, insp_cover.width - 10 mm]
+        lift = insp_bolt.table.head
     }
-    join breather.stem on cover.breather_hole {
+    join breather.lower.collar on insp_cover.body.top {
         centred = true
-        lift = -10 mm
     }
-    d_gasket = DrainGasket()
-    d_plug = DrainPlug()
-    stick = Dipstick()
-    join d_gasket on base.drain_boss.end {
+    d_gasket = DrainGasket(right: true)
+    d_plug = DrainPlug(right: true)
+    dipstick = Dipstick(p: p)
+    join d_gasket on base.drain_boss.start {
         centred = true
     }
     join d_plug.flange on d_gasket.body.end {
         centred = true
     }
-    join stick.neck in base.stick_boss.end {
-        centred = true
+    join dipstick.collar in base.stick_lug.side1 {
+        at = 1.8 * p.w
+        across = p.stick_out * p.w / cos(30 deg) + 1 mm
+        lift = 13.2 mm
+        flip = true
     }
-    s1 = ShaftIAssembly(cfg: cfg)
-    s2 = ShaftIIAssembly(cfg: cfg)
-    s3 = ShaftIIIAssembly(cfg: cfg)
-    join s1.shaft.s_rear on base.bore1 {
-        at = -0.9 mm
-        overlap = [s1.pin_r, s1.pin_l, s2.hs_r, s2.hs_l]
+    let lug_x = [p.lug_x[0] - xl, p.lug_x[1] - xl, p.lug_x[2] - xl, p.lug_x[3] - xl]
+    let lug_y = [half - p.bolt_y, half + p.bolt_y]
+    lug_bolt = bolt(size: .M16, length: 120 mm)
+    lug_washer = spring_washer(size: .M16)
+    lug_nut = nut(size: .M16)
+    rim_bolt = bolt(size: .M12, length: 50 mm)
+    rim_washer = spring_washer(size: .M12)
+    rim_nut = nut(size: .M12)
+    join lug_bolt in lid.rim.top {
+        from = base.walls
+        left = lug_x
+        front = lug_y
+        lift = lug_bolt.table.head + p.lug_height - p.rim_up
     }
-    join s2.shaft.s_end_r on base.bore2 {
-        at = -1.5 mm
-        overlap = [s1.pin_r, s1.pin_l, s2.hs_r, s2.hs_l, s2.ls_pin, s3.wheel]
+    join lug_washer on base.rim.bottom {
+        from = base.walls
+        left = lug_x
+        front = lug_y
+        lift = p.lug_height - p.rim_down
     }
-    join s3.shaft.s_stub on base.bore3 {
-        at = -69.7 mm
+    join lug_nut on base.rim.bottom {
+        from = base.walls
+        left = lug_x
+        front = lug_y
+        lift = p.lug_height - p.rim_down + 3.5 mm
+    }
+    join rim_bolt in lid.rim.top {
+        from = base.walls
+        left = p.rim_end_at
+        front = p.rim_front
+        lift = rim_bolt.table.head
+    }
+    join rim_washer on base.rim.bottom {
+        from = base.walls
+        left = p.rim_end_at
+        front = p.rim_front
+    }
+    join rim_nut on base.rim.bottom {
+        from = base.walls
+        left = p.rim_end_at
+        front = p.rim_front
+        lift = 3 mm
+    }
+    pin_l = taper_pin(d: 6 mm, length: 40 mm)
+    pin_r = taper_pin(d: 6 mm, length: 40 mm)
+    join pin_l in lid.rim.top {
+        from = base.walls
+        left = p.corner_at[0]
+        front = half + p.bolt_y
+        lift = 1 mm
+    }
+    join pin_r in lid.rim.top {
+        from = base.walls
+        left = p.corner_at[1]
+        front = half - p.bolt_y
+        lift = 1 mm
+    }
+    jack_l = BomBolt(item_name: "Jackscrew", size: .M8, length: 25 mm, mat: "CT3")
+    jack_r = BomBolt(item_name: "Jackscrew", size: .M8, length: 25 mm, mat: "CT3")
+    join jack_l in lid.rim.top {
+        from = base.walls
+        left = p.corner_at[0]
+        front = half - p.bolt_y
+        lift = jack_l.head + 9 mm
+    }
+    join jack_r in lid.rim.top {
+        from = base.walls
+        left = p.corner_at[1]
+        front = half + p.bolt_y
+        lift = jack_r.head + 9 mm
+    }
+    let start = p.boss_face + 2 * p.w
+    s1 = ShaftIAssembly(cfg: cfg, seat: holds.seat1, boss_face: p.boss_face)
+    s2 = ShaftIIAssembly(cfg: cfg, seat: holds.seat2, boss_face: p.boss_face)
+    s3 = ShaftIIIAssembly(cfg: cfg, seat: holds.seat3, boss_face: p.boss_face)
+    join s1.shaft.s_rear on base.bore_a_back {
+        at = start + 133.5 mm
+        around = 180 deg
+        flip = true
+        overlap = [s1.shaft, s2.hs_r, s2.hs_l]
+    }
+    join s2.shaft.s_end_r on base.bore_c_back {
+        at = start + 134 mm
+        around = 180 deg
+        flip = true
+        overlap = [s1.shaft, s2.hs_r, s2.hs_l, s2.ls_pin, s3.wheel]
+    }
+    join s3.shaft.s_stub on base.bore_b_back {
+        at = start + 175 mm
+        around = 180 deg
+        flip = true
         overlap = [s2.ls_pin, s3.wheel]
     }
     tech = TechData()
-    cad = Cad { mend: false, sheet: "A0", scale: 0.5, standard: "TCVN", language: "en", style: Style { hatch: [2.2, 1.6] mm }, views: ["front", "left", "section_top"], roughness: "Ra 2.5", general: "ISO 2768-mK", limits: true, hidden: false, medium: [Medium { of: "base.room", kind: "oil", mode: "bath", high: cfg.oil_high, low: cfg.oil_low, views: ["front", "left"] }], open: [Open { of: "stick", view: "front", at: [0 mm], outline: [[-136 mm, -153 mm], [-20 mm, -153 mm], [-20 mm, -45 mm], [-136 mm, -45 mm]] }, Open { of: "d_plug", view: "front", at: [0 mm], outline: [[340 mm, -153 mm], [450 mm, -153 mm], [450 mm, -90 mm], [340 mm, -90 mm]] }], shafts: false, requirements: false, notes: assembly_notes(), tables: [tech.table], title: Title { project: "Conveyor belt drive", name: "Split high-speed helical-spur gearbox", number: "HGT-PD-09-17", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+    let windows = [Open { of: "base.walls", view: "front", at: 0 mm, outline: [[-305, 56.5], [-259, 56.5], [-247, 42.5], [-235, 26.5], [-225, 6.5], [-221, -13.5], [-225, -29.5], [-235, -41.5], [-250, -51.5], [-267, -57.5], [-305, -57.5]] mm }, Open { of: "base.drain_boss", view: "front", at: 0 mm, outline: [[35, 55], [-6, 50], [-16, 42], [-26, 28], [-32, 12], [-30, -4], [-24, -16], [-20, -30], [35, -30]] mm }, Open { of: "insp_gasket", view: "front", at: 0 mm, outline: [[0, 46], [0, -16], [12, -22], [30, -24], [46, -22], [46, 46]] mm }, Open { of: "insp_gasket", view: "front", at: 40 mm, outline: [[46, 20], [46, -22], [60, -20], [80, -14], [95, -6], [95, 20]] mm }, Open { of: "base.rim", view: "front", at: p.bolt_y, outline: [[206, -40], [209, -20], [205, 0], [209, 25], [206, 56], [234, 56], [231, 30], [235, 8], [231, -15], [234, -40]] mm }, Open { of: "base.rim", view: "front", at: p.rim_bolt_y, outline: [[-289, -10], [-287, 0], [-290, 10], [-288, 27], [-264, 27], [-266, 12], [-262, 2], [-265, -10]] mm }, Open { of: "base.foot", view: "left", at: -231 mm, outline: [[-172, -16], [-172, 14], [-114, 12], [-110.5, 16], [-110.5, 52], [-98, 48], [-84, 38], [-72, 22], [-60, 4], [-50, -16]] mm }, Open { of: "lid.eye_left_hole", view: "left", at: 0 mm, outline: [[-13, 27], [13, 27], [13, -20], [8, -26], [1, -29], [-7, -26], [-13, -21]] mm }, Open { of: "pin_l", view: "left", at: 0 mm, outline: [[-10, -24], [-13, -8], [-9, 4], [-12, 24], [10, 24], [13, 6], [9, -6], [11, -24]] mm }, Open { of: "jack_l", view: "left", at: 0 mm, outline: [[-11, -16], [-13, -8], [-10, 1], [10, 1], [13, -7], [11, -16]] mm }, Open { of: "s1.key_in", view: "left", at: 0 mm, slice: ["s1.shaft"], exclude: ["s1.key_in"], outline: [[-20, 3], [-20, -4], [-8, -8], [6, -9], [18, -6], [21, -1], [21, 3]] mm }, Open { of: "s3.key_out", view: "left", at: 0 mm, slice: ["s3.shaft"], exclude: ["s3.key_out"], outline: [[-35, 2], [-35, -5], [-20, -11], [-2, -14], [16, -12], [32, -6], [36, 2]] mm }, Open { of: "s2.hs_r", view: "section_top", at: 0 mm, mode: "exterior", outline: [[112, -16], [66, -16], [62, -5], [67, 6], [63, 16], [112, 16]] mm }, Open { of: "s2.hs_l", view: "section_top", at: 0 mm, mode: "exterior", outline: [[112, -16], [66, -16], [62, -5], [67, 6], [63, 16], [112, 16]] mm }]
+    cad = Cad { mend: false, sheet: "A0", scale: 0.6667, standard: "TCVN", language: "en", style: Style { pitch: 6 mm, hatch: [2.2, 1.6] mm }, views: ["front", "left", "section_top"], roughness: "Ra 2.5", general: "ISO 2768-mK", limits: true, hidden: false, medium: [Medium { of: "base.room", kind: "oil", mode: "bath", high: p.oil_high, low: p.oil_low, views: ["front", "left"] }], open: windows, shafts: false, requirements: false, notes: assembly_notes(), tables: [tech.table], title: Title { project: "Conveyor belt drive", name: "Split high-speed helical-spur gearbox", number: "HGT-PD-09-17", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
 }

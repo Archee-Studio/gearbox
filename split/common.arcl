@@ -12,17 +12,20 @@ use std.paper.sheet.{Cad, Tolerances}
 
 pub type PositiveLen = Length require self > 0 mm
 
-pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, total_len: PositiveLen, flange_d: PositiveLen, mat: Text = "CT3") {
-    about = "Stepped steel oil slinger ring"
+pub part OilRing(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, hub_d: PositiveLen, length: PositiveLen, disc_off: Length, disc_t: Length = 6 mm) {
+    about = "Steel oil slinger ring with three sharp teeth that run close to the seat bore"
     name = item_name
-    material = mat
+    material = "CT3"
     let r_in = bore / 2
-    let r_body = outer_d / 2
-    let r_fl = flange_d / 2
-    let f1 = max(2 mm, total_len * 0.25)
-    let f2 = min(total_len - 2 mm, total_len * 0.72)
-    let ch = 0.8 mm
-    body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [total_len - ch, r_in], [total_len, r_in + ch], [total_len, r_body], [f2, r_body], [f2, r_fl], [f1, r_fl], [f1, r_body], [0 mm, r_body]])
+    let r_out = outer_d / 2
+    let r_hub = hub_d / 2
+    let r_root = r_out - 1.732 mm
+    let d1 = disc_off
+    let d2 = d1 + disc_t
+    let p = disc_t / 3
+    let ch = 1 mm
+    require d2 < length && r_root > r_hub, "the toothed disc stands on the hub"
+    body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [length - ch, r_in], [length, r_in + ch], [length, r_hub], [d2, r_hub], [d2, r_out], [d1 + p * 2.5, r_root], [d1 + p * 2, r_out], [d1 + p * 1.5, r_root], [d1 + p, r_out], [d1 + p * 0.5, r_root], [d1, r_out], [d1, r_hub], [0 mm, r_hub]])
 }
 
 pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "CT3") {
@@ -34,7 +37,7 @@ pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length:
     body = tube(d: d, bore: bore, length: length, start_chamfer: ch, end_chamfer: ch)
 }
 
-pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen) {
+pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen, turn: Angle = 0 deg) {
     about = "Bearing adjustment shim ring"
     name = item_name
     material = "C45"
@@ -44,7 +47,7 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
     join holes on ring {
         at = 0 mm
         across = pcd / 2
-        around = 0 deg
+        around = turn
         count = bolts
     }
 }
@@ -99,7 +102,7 @@ pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: Positive
     about = "Hub bore keyway slot"
     let y = width / 2
     let z = bore / 2 + hub_depth
-    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.021 mm, -0.021 mm], height: [0.2 mm, 0 mm] } }))
+    pocket = cut(extrude(outline: [[-y, 0 mm], [y, 0 mm], [y, z], [-y, z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.021 mm, -0.021 mm], height: [0.2 mm, 0 mm] } }))
 }
 
 pub part BallBearingPart(item_name: Text, code_name: Text) {
@@ -191,41 +194,4 @@ pub part BomWasher(item_name: Text, size: WasherSize, mat: Text = "C45") {
     code = "${size}"
     material = mat
     body = spring_washer(size: size)
-}
-
-pub part OpenBearingCap(item_name: Text, bore_d: PositiveLen, bearing_od: PositiveLen, flange_d: PositiveLen, pcd: PositiveLen, seal_d: PositiveLen, seal_od: PositiveLen, seal_w: PositiveLen, bolts: Count, bolt_hole_d: PositiveLen, flange_t: PositiveLen = 15 mm, spigot_len: PositiveLen = 4 mm) {
-    about = "Cast-iron open bearing cap with lip seal pocket"
-    name = item_name
-    material = "GX15-32"
-    let r_fl = flange_d / 2
-    let r_od = bearing_od / 2
-    let r_in = seal_d / 2 + 0.5 mm
-    let r_so = seal_od / 2
-    let r_sp_in = max(r_so + 2 mm, r_od - 8 mm)
-    let seal_x = 3 mm
-    body = revolve(outline: [[0 mm, r_in], [seal_x, r_in], [seal_x, r_so], [seal_x + seal_w, r_so], [seal_x + seal_w, r_in], [flange_t, r_in], [flange_t, r_sp_in, 1.5 mm], [flange_t + spigot_len, r_sp_in], [flange_t + spigot_len, r_od], [flange_t, r_od], [flange_t, r_fl], [0 mm, r_fl, 2 mm]])
-    holes = cut(cylinder(d: bolt_hole_d, length: flange_t))
-    join holes on body {
-        at = 0 mm
-        across = pcd / 2
-        around = 0 deg
-        count = bolts
-    }
-}
-
-pub part ClosedBearingCap(item_name: Text, bearing_od: PositiveLen, flange_d: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_hole_d: PositiveLen, flange_t: PositiveLen = 15 mm, spigot_len: PositiveLen = 4 mm) {
-    about = "Cast-iron closed bearing cap"
-    name = item_name
-    material = "GX15-32"
-    let r_fl = flange_d / 2
-    let r_od = bearing_od / 2
-    let r_sp_in = max(10 mm, r_od - 12 mm)
-    body = revolve(outline: [[0 mm, 0 mm], [flange_t, 0 mm], [flange_t, r_sp_in, 2 mm], [flange_t + spigot_len, r_sp_in], [flange_t + spigot_len, r_od], [flange_t, r_od], [flange_t, r_fl], [0 mm, r_fl, 2 mm]])
-    holes = cut(cylinder(d: bolt_hole_d, length: flange_t))
-    join holes on body {
-        at = 0 mm
-        across = pcd / 2
-        around = 0 deg
-        count = bolts
-    }
 }
