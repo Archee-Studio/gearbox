@@ -237,10 +237,11 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     about = "Input shaft with its pinion, bearings and cartridge; face is where the end boss of the housing stops, measured along the shaft"
     let bore = 90 mm
     let shim_t = 1 mm
+    let pack = 2 mm
     let plate = 10.5 mm
-    let cart_start = 68 mm
+    let cart_start = 67 mm
     let bearing_end = 174.5 mm
-    let cap_at = face + 2 * shim_t + plate
+    let cap_at = face + pack + plate + shim_t
     let spigot = cap_at - bearing_end
     shaft = ShaftISolid()
     pinion = BevelPinion(bevel: cfg.bevel)
@@ -249,8 +250,8 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     flinger = oil_ring(title: "Oil ring, shaft I", metal: "GX15-32", d: 28 mm, hub: 48 mm, seat: bore - 5 mm, length: 18 mm, wall: 76 mm - cart_start, rim: 8 mm, teeth: 4, edge: 1.5 mm)
     brg_in = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
     brg_out = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
-    cart = ShaftICartridge(od: end.bore, bore: bore, side: end.side, length: face + shim_t + plate - cart_start, thick: plate, bolt_off: end.cap_bolt, lip: 76 mm - cart_start)
-    shim_cart = SquareShim(side: end.side, bore: end.bore, thick: shim_t, bolt_off: end.cap_bolt)
+    cart = ShaftICartridge(od: end.bore, bore: bore, side: end.side, length: face + pack + plate - cart_start, thick: plate, bolt_off: end.cap_bolt, lip: 76 mm - cart_start)
+    shim_cart = SquareShim(side: end.side, bore: end.bore, thick: pack, bolt_off: end.cap_bolt)
     shim_cap = SquareShim(side: end.side, bore: bore, thick: shim_t, bolt_off: end.cap_bolt)
     cap = ShaftIOpenCap(side: end.side, bore: bore, spigot: spigot, thick: 11 mm, bolt_off: end.cap_bolt)
     lip = lip_seal(title: "Lip seal, shaft I", d: 28 mm, outside: 40 mm, width: 7 mm)
