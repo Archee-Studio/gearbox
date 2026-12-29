@@ -1,80 +1,9 @@
-use std.mcad.shape.{extrude, revolve}
+use std.mcad.shape.{extrude}
 
 use std.paper.sheet.{Cad}
 
 pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Length, r: Length) require r > 0 mm && wide > 2 * r && long > 4 * r, "the room is larger than its corner rounds" {
     about = "Room inside a cast housing: rounded corners in every view and a floor that falls from one end to the other; the deeps are measured down from the open top"
-    let dash = Cad { hidden: true }
-    let fall = (left_deep - right_deep) / long
-    let cs = 1 / sqrt(1 + fall * fall)
-    let up = r / cs
-    let c0 = fall * r + up - left_deep
-    let c1 = up - right_deep - fall * r
-    let t = r * fall * cs
-    let o = 0.002 mm
-    let near_full = 359.9 deg
-    from_left = r + t
-    core = cut(extrude(view: "front", length: wide - 2 * r, cad: dash, outline: [[r + t, 1 mm], [r + t, fall * (r + t) - left_deep], [long - r + t, -right_deep - fall * (r - t)], [long - r + t, 1 mm]]))
-    ends = cut(extrude(view: "front", length: wide - 3 * r, cad: dash, outline: [[0 mm, 1 mm], [0 mm, c0], [long, c1], [long, 1 mm]]))
-    sides = cut(extrude(view: "front", length: wide, cad: dash, outline: [[r, 1 mm], [r, c0], [long - r, c1], [long - r, 1 mm]]))
-    let h = r / 4
-    let sn = fall * cs
-    rod_root = cut(extrude(view: "front", length: h, cad: dash, outline: [[h * sn, -h * cs], [-h * sn, h * cs], [h * cs, h * cs]]))
-    rod_root_back = cut(extrude(view: "front", length: h, cad: dash, outline: [[h * sn, -h * cs], [-h * sn, h * cs], [h * cs, h * cs]]))
-    rod_front = cut(revolve(sweep: near_full, cad: dash, outline: [[0 mm, 0 mm], [0 mm, r], [(long - 2 * r) / cs, r], [(long - 2 * r) / cs, 0 mm]]))
-    rod_back = cut(revolve(sweep: near_full, cad: dash, outline: [[0 mm, 0 mm], [0 mm, r], [(long - 2 * r) / cs, r], [(long - 2 * r) / cs, 0 mm]]))
-    let ball = r - 0.0002 mm
-    let capsule = [[0 mm, 0 mm], [0 mm, r, ball], [wide, r, ball], [wide, 0 mm]]
-    rod_left = cut(revolve(view: "front", sweep: near_full, cad: dash, outline: capsule))
-    rod_right = cut(revolve(view: "back", sweep: near_full, cad: dash, outline: capsule))
-    wall_left = cut(extrude(view: "top", length: 1 mm - c0, cad: dash, outline: [[0 mm, 0 mm, r], [r + o, 0 mm], [r + o, wide], [0 mm, wide, r]]))
-    wall_right = cut(extrude(view: "top", length: 1 mm - c1, cad: dash, outline: [[0 mm, 0 mm], [r + o, 0 mm, r], [r + o, wide, r], [0 mm, wide]]))
-    join ends on core {
-        left = -r - t
-        front = r / 2
-        top = 0 mm
-    }
-    join sides on core {
-        left = -t
-        front = -r
-        top = 0 mm
-    }
-    join rod_root on core {
-        left = -t - h * abs(sn)
-        front = -h / 2
-        top = 1 mm - c0 - h * cs
-    }
-    join rod_root_back on core {
-        left = -t - h * abs(sn)
-        front = wide - 2 * r - h / 2
-        top = 1 mm - c0 - h * cs
-    }
-    join rod_front in rod_root.side1 {
-        at = h / 2
-        across = -h
-    }
-    join rod_back in rod_root_back.side1 {
-        at = h / 2
-        across = -h
-    }
-    join rod_left on core {
-        left = -t
-        front = -r
-        top = 1 mm - c0
-    }
-    join rod_right on core {
-        left = long - 2 * r - t
-        front = -r
-        top = 1 mm - c1
-    }
-    join wall_left on core {
-        left = -r - t
-        front = -r
-        top = 0 mm
-    }
-    join wall_right on core {
-        left = long - 2 * r - t - o
-        front = -r
-        top = 0 mm
-    }
+    open = r + 1 mm
+    hollow = cut(extrude(view: "front", length: wide, start_round: r, end_round: r, cad: Cad { hidden: true }, outline: [[0 mm, open], [0 mm, -left_deep, r], [long, -right_deep, r], [long, open]]))
 }

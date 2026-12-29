@@ -81,15 +81,15 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let back_wide = if band { p.inner_half - seat_b - 1 mm } else { p.inner_width / 2 }
     let room = CastRoom(long: p.length - 2 * w, wide: front_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: 0.8 * w)
     let room_back = CastRoom(long: if band { p.length - 2 * w } else { p.length / 2 }, wide: back_wide, left_deep: if band { -p.floor_left } else { 4 * w }, right_deep: if band { -p.floor_right } else { 4 * w }, r: 0.8 * w)
-    join room.core on walls {
-        left = w + room.from_left
-        back = if band { p.body_width - w - front_wide + 0.8 * w } else { 1.8 * w }
-        top = -1 mm
+    join room.hollow on walls {
+        left = w
+        back = if band { p.body_width - w - front_wide } else { w }
+        top = -room.open
     }
-    join room_back.core on walls {
-        left = if band { w + room_back.from_left } else { p.length / 4 }
-        back = if band { 1.8 * w } else { half - back_wide / 2 }
-        top = -1 mm
+    join room_back.hollow on walls {
+        left = if band { w } else { p.length / 4 }
+        back = if band { w } else { half - back_wide / 2 }
+        top = -room_back.open
     }
     let foot = CastFoot(long: p.length, wide: p.foot_width, high: foot_z, body: p.body_width, wall: w, bolt_d: p.foot_d, hole_d: p.foot_hole, pad_rise: p.pad_rise, sole_round: p.foot_round, bolt_at: p.foot_at, bolt_y: p.foot_bolt_y)
     join foot.slab on walls {
