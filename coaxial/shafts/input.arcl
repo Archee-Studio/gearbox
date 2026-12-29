@@ -24,14 +24,18 @@ pub part InputShaftSolid() {
     material = "C45"
     cad = Cad { whole: true, kind: "turned" }
     s0 = cylinder(view: "front", d: 30 mm @ k6, length: 55 mm, start_chamfer: 1.5 mm)
-    s1 = cylinder(d: 35 mm @ k6, length: 115 mm)
+    s1 = cylinder(d: 35 mm @ k6, length: 98 mm)
+    under_l = cylinder(d: 40 mm, length: 17 mm)
     s2 = cylinder(d: 50 mm, length: 10 mm)
     s3 = cylinder(d: 45 mm @ k6, length: 49 mm)
-    s4 = cylinder(d: 35 mm @ k6, length: 52 mm, end_chamfer: 1.5 mm)
+    under_r = cylinder(d: 40 mm, length: 31 mm)
+    s4 = cylinder(d: 35 mm @ k6, length: 21 mm, end_chamfer: 1.5 mm)
     join s1 on s0.end
-    join s2 on s1.end
+    join under_l on s1.end
+    join s2 on under_l.end
     join s3 on s2.end
-    join s4 on s3.end
+    join under_r on s3.end
+    join s4 on under_r.end
     kw_in = BomKeyway(width: 12 mm, depth: 5 mm, length: 50 mm)
     kw_p1 = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 45 mm)
     join kw_in in s0.side {
@@ -58,8 +62,8 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
     pinion = FastPinion()
     brg_l = ball_bearing(title: "Ball bearing 307", number: "307", d: bearing_bore_d("307"), outside: bearing_outer_d("307"), width: bearing_width("307"))
     brg_r = ball_bearing(title: "Ball bearing 307", number: "307", d: bearing_bore_d("307"), outside: bearing_outer_d("307"), width: bearing_width("307"))
-    ring_l = oil_ring(title: "Oil ring, shaft I, outer", d: 35 mm, hub: 47 mm, seat: seat.bore, length: 17 mm, wall: depth - low - 21 mm)
-    ring_r = oil_ring(title: "Oil ring, shaft I, inner", d: 35 mm, hub: 47 mm, seat: seat.bore, length: 30 mm, wall: middle)
+    ring_l = oil_ring(title: "Oil ring, shaft I, outer", d: 40 mm, hub: 52 mm, seat: seat.bore, length: 17 mm, wall: depth - low - 21 mm)
+    ring_r = oil_ring(title: "Oil ring, shaft I, inner", d: 40 mm, hub: 52 mm, seat: seat.bore, length: 30 mm, wall: middle)
     key_in = BomKey(item_name: "Key, input pulley", item_code: "12x8x50", width: 12 mm, height: 8 mm, length: 50 mm)
     key_p1 = BomKey(item_name: "Key, fast pinion", item_code: "14x9x45", width: 14 mm, height: 9 mm, length: 45 mm)
     let shim_t = 1 mm

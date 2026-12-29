@@ -17,15 +17,19 @@ pub part MidShaftSolid() {
     name = "Countershaft (shaft II)"
     material = "C45"
     cad = Cad { whole: true, kind: "turned" }
-    s0 = cylinder(view: "front", d: 55 mm @ k6, length: 45 mm, start_chamfer: 1.5 mm)
-    s1 = cylinder(d: 65 mm @ k6, length: 70 mm)
+    s0 = cylinder(view: "front", d: 55 mm @ k6, length: 21 mm, start_chamfer: 1.5 mm)
+    under_l = cylinder(d: 60 mm, length: 23 mm)
+    s1 = cylinder(d: 65 mm @ k6, length: 71 mm)
     s2 = cylinder(d: 70 mm, length: 105 mm)
     s3 = cylinder(d: 65 mm @ k6, length: 94 mm)
-    s4 = cylinder(d: 55 mm @ k6, length: 57 mm, end_chamfer: 1.5 mm)
-    join s1 on s0.end
+    under_r = cylinder(d: 60 mm, length: 36 mm)
+    s4 = cylinder(d: 55 mm @ k6, length: 21 mm, end_chamfer: 1.5 mm)
+    join under_l on s0.end
+    join s1 on under_l.end
     join s2 on s1.end
     join s3 on s2.end
-    join s4 on s3.end
+    join under_r on s3.end
+    join s4 on under_r.end
     kw_w2 = BomKeyway(width: 18 mm, depth: 7 mm, length: 63 mm)
     kw_p3 = BomKeyway(width: 18 mm, depth: 7 mm, length: 80 mm)
     join kw_w2 in s1.side {
@@ -94,8 +98,8 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
     p3 = SlowPinion()
     brg_l = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211")
     brg_r = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211")
-    ring_l = oil_ring(title: "Oil ring, shaft II, wheel side", d: 55 mm, hub: 67 mm, seat: seat.bore, length: 22 mm, wall: depth - low - 21 mm)
-    ring_r = oil_ring(title: "Oil ring, shaft II, pinion side", d: 55 mm, hub: 67 mm, seat: seat.bore, length: 35 mm, wall: depth - high - 21 mm)
+    ring_l = oil_ring(title: "Oil ring, shaft II, wheel side", d: 60 mm, hub: 72 mm, seat: seat.bore, length: 22 mm, wall: depth - low - 21 mm)
+    ring_r = oil_ring(title: "Oil ring, shaft II, pinion side", d: 60 mm, hub: 72 mm, seat: seat.bore, length: 35 mm, wall: depth - high - 21 mm)
     key_w2 = BomKey(item_name: "Key, fast wheel", item_code: "18x11x63", width: 18 mm, height: 11 mm, length: 63 mm)
     key_p3 = BomKey(item_name: "Key, slow pinion", item_code: "18x11x80", width: 18 mm, height: 11 mm, length: 80 mm)
     let shim_t = 1 mm
