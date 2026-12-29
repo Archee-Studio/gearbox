@@ -21,7 +21,7 @@ pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft
     let lip = max(4 mm, 0.12 * r)
     let web = if seat.cap_web > 0 mm { seat.cap_web } else { thick - dish }
     let deep = dish + (if shaft_d > 0 mm { seal_w + max(4 mm, 0.4 * seal_w) } else { web })
-    let middle = if shaft_d > 0 mm { shaft_d / 2 + 0.75 mm } else { 0 mm }
+    let middle = if shaft_d > 0 mm { shaft_d / 2 + 1 mm } else { 0 mm }
     let recess = if seal_d > 0 mm { seal_d } else { 2 * middle }
     require r - lip > middle, "the shaft passes inside the spigot"
     let soft = if seat.cap_edge > 0 mm { 0 mm } else { 1.99 mm }
