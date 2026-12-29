@@ -134,7 +134,7 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     }
     join key_w4 in shaft.s2.side {
         at = 4.5 mm
-        lift = 9 mm
+        lift = 5 mm
     }
     join ring_r on brg_r.inner.start {
         centred = true
@@ -161,7 +161,7 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     }
     join key_out in shaft.s6.side {
         at = 3 mm
-        lift = 9 mm
+        lift = 5 mm
     }
 }
 

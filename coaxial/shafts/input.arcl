@@ -74,7 +74,7 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
     bolts_i = BomBolt(item_name: "Screw, cap I", size: .M10, length: 30 mm)
     join key_in in shaft.s0.side {
         at = 0 mm
-        lift = 5 mm
+        lift = 3 mm
     }
     join cap_i on shaft.s0 {
         at = face - shim_t - cap_i.thick
@@ -102,7 +102,7 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
     }
     join key_p1 in shaft.s3.side {
         at = 2 mm
-        lift = 5.5 mm
+        lift = 3.5 mm
     }
     join ring_r on brg_r.inner.start {
         centred = true
