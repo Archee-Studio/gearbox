@@ -33,8 +33,8 @@ pub part SplitReducer() {
     let p = holds.plan
     let xl = p.x_left
     let half = p.body_half
-    base = CasingBase(p: p, metal: "GX15-32")
-    lid = CasingLid(p: p, metal: "GX15-32")
+    base = CasingBase(p: p, metal: "GX15-32", rim_round: 0.4 * p.w, lug_lean: 8 deg)
+    lid = CasingLid(p: p, metal: "GX15-32", rim_round: 0.4 * p.w, lug_lean: 8 deg)
     join lid.rim on base.rim.top {
         centred = true
     }

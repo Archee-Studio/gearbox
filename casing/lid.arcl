@@ -4,13 +4,15 @@ use casing.plan.{CasingPlan}
 
 use casing.rib.{CastRib}
 
+use casing.rim.{RimLine}
+
 use std.mcad.fasteners.hole.{hole}
 
 use std.mcad.shape.{Arc, block, cone, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part CasingLid(p: CasingPlan, metal: Text) {
+pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg) {
     about = "Upper housing: a roof sloped round the wheels, a boss and a rib for each seat, lifting lugs and an inspection window"
     name = "Upper housing"
     material = metal
@@ -65,12 +67,27 @@ pub part CasingLid(p: CasingPlan, metal: Text) {
         centred = true
         bottom = -1 mm
     }
-    let rim_line = if e.used { p.rim_end } else if c.used { p.rim_third } else { p.rim_plain }
-    rim = extrude(view: "top", length: p.rim_up, outline: rim_line)
+    let edge = RimLine(p: p)
+    rim = extrude(view: "top", length: p.rim_up, outline: edge.line)
     join rim on walls {
         left = p.rim_left - x0
         centred = true
         bottom = 0 mm
+    }
+    let rr = if rim_round > 0 mm { rim_round } else { 3 mm }
+    let turned = rim_round > 0 mm
+    let across_rim = 2 * p.rim_half + 2 mm
+    end_round_left = cut(if turned { extrude(view: "front", length: across_rim, outline: [[-1 mm, 1 mm], [rr, 1 mm], [rr, 0 mm], [0 mm, 0 mm, rr - 0.01 mm], [0 mm, -rr], [-1 mm, -rr]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    end_round_right = cut(if turned { extrude(view: "front", length: across_rim, outline: [[1 mm, 1 mm], [1 mm, -rr], [0 mm, -rr], [0 mm, 0 mm, rr - 0.01 mm], [-rr, 0 mm], [-rr, 1 mm]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    join end_round_left on walls {
+        left = if turned { p.rim_left - 1 mm - x0 } else { p.length / 2 + dx }
+        front = if turned { half - across_rim / 2 } else { half - 2 mm }
+        bottom = if turned { p.rim_up - rr } else { 2 * w }
+    }
+    join end_round_right on walls {
+        left = if turned { p.rim_right - rr - x0 } else { p.length / 2 + dx }
+        front = if turned { half - across_rim / 2 } else { half - 2 mm }
+        bottom = if turned { p.rim_up - rr } else { 2 * w }
     }
     let third_x = if c.used { c.x } else { a.x }
     let boss_a = SeatBoss(r: a.boss_r, reach: p.boss_reach, draft: p.boss_draft, upper: true)
@@ -110,17 +127,31 @@ pub part CasingLid(p: CasingPlan, metal: Text) {
         bottom = 0 mm
     }
     let lug_wide = 2 * p.lug_half
+    let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
+    let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
     let lug_deep = p.rim_half - half
-    let lugs = BoltLug(wide: if c.used { p.lug_x[3] - p.lug_x[0] + lug_wide } else { lug_wide }, deep: lug_deep, high: p.lug_height, draft: p.boss_draft)
-    lug_webs = block(length: 0.8 * p.lug_half, width: lug_deep, height: p.lug_height)
-    join lugs.body on walls {
-        left = if c.used { p.lug_x[0] - p.lug_half - x0 } else { [p.lug_x[0] - p.lug_half - x0, p.lug_x[1] - p.lug_half - x0, p.lug_x[2] - p.lug_half - x0, p.lug_x[3] - p.lug_half - x0] }
-        front = [-lug_deep, p.body_width]
+    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
+    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
+    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
+    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean)
+    join lug_a.body on walls {
+        left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - x0
+        front = -lug_deep
         bottom = 0 mm
     }
-    join lug_webs on walls {
-        left = [p.lug_x[0] + 0.4 * p.lug_half - x0, p.lug_x[1] - 1.2 * p.lug_half - x0, p.lug_x[2] + 0.4 * p.lug_half - x0, p.lug_x[3] - 1.2 * p.lug_half - x0]
-        front = [-lug_deep, p.body_width]
+    join lug_a_back.body on walls {
+        left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - x0
+        back = -lug_deep
+        bottom = 0 mm
+    }
+    join lug_b.body on walls {
+        left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - x0
+        front = -lug_deep
+        bottom = 0 mm
+    }
+    join lug_b_back.body on walls {
+        left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - x0
+        back = -lug_deep
         bottom = 0 mm
     }
     let reach = p.boss_reach - 1 mm

@@ -150,7 +150,7 @@ pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg)
     band = (high - low) / cs
     rod = (seat - high) / cs - 11 mm
     require rod > 10 mm, "the seat of the dipstick is above the oil"
-    stem_tip = cylinder(d: 6 mm, length: 14 mm, view: "top", start_chamfer: 1.5 mm)
+    stem_tip = cylinder(d: 6 mm, length: 20 mm, view: "top", start_chamfer: 1.5 mm)
     stem_gauge = cylinder(d: 6 mm, length: band, view: "top", cad: Cad { knurl: "diamond" })
     stem_top = cylinder(d: 6 mm, length: rod, view: "top")
     neck = cylinder(d: 12 mm, length: 11 mm, view: "top", cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } })
