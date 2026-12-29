@@ -1,10 +1,10 @@
 use calc.bearings.{bearing_outer_d, bearing_width}
 
-use calc.drive.{WormPair}
+use stage.drive.{WormPair}
 
 use calc.fits.{apply_shaft_fit}
 
-use calc.line.{WormLine}
+use stage.line.{WormLine}
 
 use choices.{Choices}
 

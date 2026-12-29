@@ -1,12 +1,12 @@
 use calc.bearings.{bearing_outer_d, bearing_width}
 
-use calc.drive.{ToothPair, WormPair}
+use stage.drive.{ToothPair, WormPair}
 
 use calc.fits.{apply_shaft_fit}
 
 use calc.keys.{KeySeat}
 
-use calc.line.{MiddleLine, setback}
+use stage.line.{MiddleLine, setback}
 
 use choices.{Choices}
 

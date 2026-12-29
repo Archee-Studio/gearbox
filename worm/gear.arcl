@@ -1,6 +1,6 @@
 use golden.{ConveyorSpec}
 
-use calc.drive.{Drive, ToothPair}
+use stage.drive.{Drive, ToothPair}
 
 use sheet.gear.{DrivenGear}
 

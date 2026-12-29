@@ -1,0 +1,37 @@
+pub fn hypot_force(a: Force, b: Force) -> Force { sqrt(a ^ 2 + b ^ 2) }
+
+pub fn tooth_angle() -> Angle { 20 deg }
+
+pub part SingleLoadBeam(span: Length, at: Length, up: Force, side: Force, turn: Torque) {
+    about = "Simply supported beam reactions and peak bending moment for one point load with an axial couple"
+    let r_right_up = (up * at + turn * (1 rad)) / span
+    let r_left_up = up - r_right_up
+    let r_right_side = side * at / span
+    let r_left_side = side - r_right_side
+    left = hypot_force(r_left_up, r_left_side)
+    right = hypot_force(r_right_up, r_right_side)
+    let m_left = sqrt((r_left_up * at) ^ 2 + (r_left_side * at) ^ 2) / (1 rad)
+    let m_right = sqrt((r_right_up * (span - at)) ^ 2 + (r_right_side * (span - at)) ^ 2) / (1 rad)
+    moment = max(m_left, m_right)
+}
+
+pub part TwoGearBeam(span: Length, a1: Length, up1: Force, side1: Force, turn1: Torque, a2: Length, up2: Force, side2: Force, turn2: Torque) {
+    about = "Simply supported beam reactions and peak bending moment for two gear meshes on one shaft"
+    let r_right_up = (up1 * a1 + up2 * a2 + turn1 * (1 rad)) / span
+    let r_left_up = up1 + up2 - r_right_up
+    let r_right_side = (side1 * a1 + side2 * a2 + turn2 * (1 rad)) / span
+    let r_left_side = side1 + side2 - r_right_side
+    left = hypot_force(r_left_up, r_left_side)
+    right = hypot_force(r_right_up, r_right_side)
+    let m1 = sqrt((r_left_up * a1) ^ 2 + (r_left_side * a1) ^ 2) / (1 rad)
+    let m2 = sqrt((r_right_up * (span - a2)) ^ 2 + (r_right_side * (span - a2)) ^ 2) / (1 rad)
+    moment = max(m1, m2)
+}
+
+pub part GearForce(torque: Torque, pitch_d: Length, helix: Angle) {
+    about = "Helical gear mesh force components"
+    tangential = 2 * torque * (1 rad) / pitch_d
+    radial = tangential * tan(tooth_angle()) / cos(helix)
+    axial = tangential * tan(helix)
+    total = sqrt(tangential ^ 2 + radial ^ 2 + axial ^ 2)
+}

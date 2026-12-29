@@ -4,7 +4,7 @@ use golden.{ConveyorSpec}
 
 use calc.bearings.{BearingLifeSum, bearing_bore_d}
 
-use calc.drive.{Drive, ToothPair, WormPair}
+use stage.drive.{Drive, ToothPair, WormPair}
 
 use calc.duty.{Duty}
 
@@ -12,7 +12,7 @@ use calc.fits.{apply_shaft_fit}
 
 use calc.keys.{KeySeat}
 
-use calc.strength.{HelicalGearStrength}
+use stage.strength.{HelicalGearStrength}
 
 use choices.{Choices, FitChoices, GearChoices, LayoutChoices, LossChoices, MaterialChoices, MiddleShaftChoices, OutputShaftChoices, SheetChoices, WormShaftChoices}
 

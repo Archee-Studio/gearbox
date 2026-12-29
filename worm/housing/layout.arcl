@@ -1,8 +1,8 @@
 use calc.bearings.{bearing_outer_d}
 
-use calc.drive.{ToothPair, WormPair}
+use stage.drive.{ToothPair, WormPair}
 
-use calc.line.{MiddleLine, OutputLine, WormLine}
+use stage.line.{MiddleLine, OutputLine, WormLine}
 
 use choices.{Choices}
 

@@ -1,12 +1,12 @@
-use calc.drive.{Drive, ToothPair, WormPair}
+use stage.drive.{Drive, ToothPair, WormPair}
 
 use calc.duty.{Duty}
 
-use calc.line.{MiddleLine, OutputLine, WormLine}
+use stage.line.{MiddleLine, OutputLine, WormLine}
 
-use calc.loads.{MiddleLoads, OutputLoads, WormLoads}
+use stage.loads.{MiddleLoads, OutputLoads, WormLoads}
 
-use calc.strength.{ReducerStrength}
+use stage.strength.{ReducerStrength}
 
 use choices.{Choices}
 

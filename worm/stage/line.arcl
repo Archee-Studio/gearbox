@@ -1,6 +1,6 @@
 use calc.bearings.{bearing_bore_d, bearing_width}
 
-use calc.drive.{Drive, ToothPair, WormPair}
+use stage.drive.{Drive, ToothPair, WormPair}
 
 use calc.keys.{KeySeat}
 
