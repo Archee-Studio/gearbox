@@ -102,16 +102,28 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         centred = true
         bottom = foot_top_drop - 0.9 * w
     }
-    foot = block(length: foot_len, width: foot_width, height: z_foot_top - z_bot, round: min(14 mm, 1.4 * w), corners: ["upright"])
+    let foot_left = foot_x_left - x_left
+    let foot_round = min(14 mm, 1.4 * w)
+    let r_recess = min(6 mm, 0.6 * w)
+    let drain_x_slope = min(1.8 * w, 0.5 * drain_len)
+    let drain_floor_h = max(1 mm, 0.406 * w)
+    let drain_top_h = z_recess - z_bot - 0.01 mm
+    foot = block(length: foot_len, width: foot_width, height: z_foot_top - z_bot, round: foot_round, corners: ["upright"])
     join foot on walls {
-        left = foot_x_left - x_left
+        left = foot_left
         centred = true
         bottom = z_bot - z_recess
     }
-    foot_bot_round = fillet(r: 1 mm, edges: ["foot.front foot.bottom", "foot.back foot.bottom"])
-    foot_recess = cut(extrude(view: "left", length: foot_recess_len, outline: [[-ih, 0 mm], [ih, 0 mm], [ih, 0.9 * w, min(6 mm, 0.6 * w)], [-ih, 0.9 * w, min(6 mm, 0.6 * w)]]))
+    foot_bot_round = fillet(r: 0.4 * w, edges: ["foot.front foot.bottom", "foot.back foot.bottom"])
+    foot_recess = cut(extrude(view: "left", length: foot_recess_len, outline: [[-ih, 0 mm], [ih, 0 mm], [ih, 0.9 * w, r_recess], [-ih, 0.9 * w, r_recess]]))
     join foot_recess in foot.bottom {
         left = 0
+        centred = true
+    }
+    drain_recess = cut(extrude(view: "front", length: iw, outline: [[0 mm, -0.5 mm], [drain_len, -0.5 mm], [drain_len, drain_floor_h], [drain_x_slope, drain_floor_h, r_c25], [0 mm, drain_top_h]]))
+    join drain_recess on foot {
+        left = foot_recess_len
+        bottom = -0.5 mm
         centred = true
     }
     foot_spotface = cut(cylinder(d: hw.foot_spotface_d, length: hw.foot_spotface_depth + 0.2 mm))
@@ -126,6 +138,18 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         from = walls
         left = layout.foot_bolt_x
         front = layout.foot_bolt_y
+    }
+    foot_fil_f = extrude(view: "left", length: foot_len, outline: [[my, 0 mm], [my + w, 0 mm], Arc { at: [my + w, w], r: w, hollow: true }, [my, w]])
+    foot_fil_b = extrude(view: "left", length: foot_len, outline: [[-my - w, 0 mm], [-my, 0 mm], [-my, w], Arc { at: [-my - w, w], r: w, hollow: true }])
+    join foot_fil_f on walls {
+        left = foot_left
+        front = -w
+        bottom = foot_top_drop
+    }
+    join foot_fil_b on walls {
+        left = foot_left
+        back = -w
+        bottom = foot_top_drop
     }
     rim = block(length: layout.flange_x_right - layout.flange_x_left, width: layout.flange_width, height: rim_h, round: min(40 mm, 4 * w), corners: ["upright"])
     join rim on walls {
@@ -252,6 +276,59 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = b3_x
         top = layout.boss3_bolt_y_high
     }
+    let rib_half = 0.5 * w
+    let rib_r = 0.6 * w
+    let rib_base = rib_half + rib_r
+    let rib_top_z = -b2_od / 2
+    let rib_out = [[-rib_base, z_foot_top], [rib_base, z_foot_top], Arc { at: [rib_base, z_foot_top + rib_r], r: rib_r, hollow: true }, [rib_half, z_foot_top + rib_r], [rib_half, rib_top_z], [-rib_half, rib_top_z], [-rib_half, z_foot_top + rib_r], Arc { at: [-rib_base, z_foot_top + rib_r], r: rib_r, hollow: true }]
+    let foot_ovh = (foot_width - bw) / 2
+    let rib_len = foot_ovh - 0.2 * w
+    let rib_y_outer = foot_width / 2 + 1 mm
+    let rib_y_in = rib_y_outer - 3 mm
+    let rib_y_edge2 = my + (23.01 / 70.0) * foot_ovh
+    let rib_y_edge3 = my + (25.75 / 70.0) * foot_ovh
+    let rib_z2_top = rib_top_z - 0.02 mm
+    let rib_z3_top = min(rib_z2_top, -b3_od / 2 - 0.02 mm)
+    let rib_y_knee3 = max(rib_y_edge3 + 2 mm, min(rib_y_in - 2 mm, my + boss_p - 0.1 mm))
+    rib_front_flare = extrude(view: "front", length: rib_len, outline: rib_out)
+    rib_back_flare = extrude(view: "front", length: rib_len, outline: rib_out)
+    join rib_front_flare on walls {
+        left = [b2_x - rib_base, b3_x - rib_base]
+        front = -rib_len
+        bottom = foot_top_drop
+    }
+    join rib_back_flare on walls {
+        left = [b2_x - rib_base, b3_x - rib_base]
+        back = -rib_len
+        bottom = foot_top_drop
+    }
+    let rib_cut_len = 2 * (rib_base + 1 mm)
+    let rib_cut_bot = foot_top_drop + 0.01 mm
+    let rib_cut_z0 = z_foot_top + 0.01 mm
+    rib_cut_f2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_z2_top], [rib_y_edge2, rib_z2_top], [rib_y_edge2 + 1.2 mm, rib_z2_top - 4.39 mm]]))
+    rib_cut_b2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge2 - 1.2 mm, rib_z2_top - 4.39 mm], [-rib_y_edge2, rib_z2_top], [-rib_y_outer, rib_z2_top]]))
+    rib_cut_f3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_z2_top], [rib_y_knee3, rib_z2_top], [rib_y_knee3, rib_z3_top], [rib_y_edge3, rib_z3_top]]))
+    rib_cut_b3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge3, rib_z3_top], [-rib_y_knee3, rib_z3_top], [-rib_y_knee3, rib_z2_top], [-rib_y_outer, rib_z2_top]]))
+    join rib_cut_f2 on walls {
+        left = b2_x - rib_base - 1 mm
+        front = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    join rib_cut_b2 on walls {
+        left = b2_x - rib_base - 1 mm
+        back = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    join rib_cut_f3 on walls {
+        left = b3_x - rib_base - 1 mm
+        front = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    join rib_cut_b3 on walls {
+        left = b3_x - rib_base - 1 mm
+        back = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
     lug_holes = hole(d: hw.lug.hole_d, depth: hw.lug_hole_depth)
     end_holes = hole(d: hw.flange.hole_d, depth: hw.flange_hole_depth_base)
     pin_hole_l = hole(d: hw.pin.hole_d, depth: hw.pin_hole_depth_base)
@@ -283,7 +360,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         centred = true
     }
     join drain_hole in drain_boss.end
-    let stick_top = max(rim_h + 2 mm, min(-z_foot_top - 76.9 mm, -layout.oil_high - 67.34 mm))
+    let stick_top = max(rim_h + 2 mm, min(-z_foot_top - 74.9 mm - 2 mm, -layout.oil_high - 67.34 mm))
     stick_lug = extrude(view: "front", length: 38 mm, outline: [[0, 0], [1, 0], [1, 4.2, 10], [34.25, 37.45, 5], [1, 70.7, 10], [1, 74.9], [0, 74.9]] mm)
     stick_pocket = cut(extrude(view: "front", length: 22 mm, outline: [[0, 0], [27.88, 27.87, 2], [0, 55.75]] mm))
     stick_hole = cut(cylinder(d: 12 mm, length: 18 mm, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))

@@ -34,7 +34,7 @@ pub part BevelPinion(bevel: BevelStageSpec) {
     let r_bore = 12.5 mm
     let hub_l = 58.0 mm
     blank = revolve(outline: [[0 mm, r_bore], [hub_l, r_bore], [hub_l, 59.43 mm], [0.55 mm, 42.49 mm], [0 mm, 42.49 mm]])
-    teeth_ring = revolve(cad: Cad { hatch: false, dims: false }, outline: [[1.92 mm, 42.49 mm], [0 mm, 48.48 mm], [56.65 mm, 67.81 mm], [59.33 mm, 59.43 mm]])
+    teeth_ring = revolve(cad: Cad { hatch: false, dims: false }, outline: [[1.92 mm, 42.49 mm], [0 mm, 48.48 mm, 0.5 mm], [56.65 mm, 67.81 mm, 0.6 mm], [59.33 mm, 59.43 mm]])
     bore_cut = cut(cylinder(d: 25 mm @ H7, length: hub_l, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { dims: ["d"] }))
     slot = BomHubKeyway(bore: 25 mm, width: 8 mm, hub_depth: 3.3 mm, length: hub_l)
     join teeth_ring on blank {
@@ -163,7 +163,7 @@ pub part ShaftICartridge() {
     let flange_d = 158 mm
     let inner_lip_d = 85 mm
     let inner_lip_bore = 48 mm
-    body = revolve(outline: [[0 mm, inner_lip_bore / 2], [8 mm, inner_lip_bore / 2], [8 mm, bore / 2], [102.3 mm, bore / 2], [102.3 mm, barrel_d / 2], [68.1 mm, barrel_d / 2], [68.1 mm, flange_d / 2], [46.1 mm, flange_d / 2], [46.1 mm, barrel_d / 2], [8 mm, barrel_d / 2], [8 mm, inner_lip_d / 2], [0 mm, inner_lip_d / 2]])
+    body = revolve(outline: [[0 mm, inner_lip_bore / 2], [8 mm, inner_lip_bore / 2], [8 mm, bore / 2], [106.9 mm, bore / 2], [106.9 mm, barrel_d / 2], [68.1 mm, barrel_d / 2], [68.1 mm, flange_d / 2], [46.1 mm, flange_d / 2], [46.1 mm, barrel_d / 2], [8 mm, barrel_d / 2], [8 mm, inner_lip_d / 2], [0 mm, inner_lip_d / 2]])
     holes = hole(d: 15 mm, depth: 24 mm)
     join holes on body {
         at = 46.1 mm
@@ -181,7 +181,7 @@ pub part ShaftIOpenCap() {
     seal_recess = cut(tube(d: 40 mm, bore: 28 mm, length: 7 mm))
     holes = hole(d: 15 mm, depth: 12 mm)
     join seal_recess on body {
-        at = 13.5 mm
+        at = 2.5 mm
     }
     join holes on body {
         at = 0 mm
@@ -221,16 +221,16 @@ pub part ShaftIAssembly(cfg: GearboxSpec) {
         at = 67.7 mm
     }
     join shim on shaft.s_pinion {
-        at = 170.0 mm
+        at = 174.6 mm
     }
     join cap on shaft.s_pinion {
-        at = 172.0 mm
+        at = 176.6 mm
     }
     join lip on shaft.s_pinion {
-        at = 185.5 mm
+        at = 179.1 mm
     }
     join bolts on cart.body {
-        at = 104.3 mm
+        at = 108.9 mm
         across = 54 mm
         around = 45 deg
         count = 4

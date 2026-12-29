@@ -12,6 +12,7 @@ pub part HousingBase(cfg: SplitSpec) {
     about = "Lower GX15-32 cast-iron housing base for split high-speed helical-spur reducer"
     name = "Housing base"
     material = "GX15-32"
+    density = 7200 kg/m^3
     cad = Cad { kind: "cast" }
     let w = cfg.wall
     let iw = cfg.inner_w
@@ -148,6 +149,7 @@ pub part HousingLid(cfg: SplitSpec) {
     about = "Upper GX15-32 cast-iron housing lid with dome, lifting lugs, inspection opening"
     name = "Housing lid"
     material = "GX15-32"
+    density = 7200 kg/m^3
     cad = Cad { kind: "cast" }
     let w = cfg.wall
     let iw = cfg.inner_w
@@ -297,6 +299,7 @@ pub part InspectionGasket() {
     about = "Rubber gasket for the 150x100 inspection cover"
     name = "Inspection cover gasket"
     material = "Rubber"
+    density = 1200 kg/m^3
     body = block(length: 190 mm, width: 140 mm, height: 2 mm, round: 12 mm, corners: ["upright"])
     opening = cut(block(length: 150 mm, width: 100 mm, height: 6 mm))
     holes = hole(d: 9 mm, depth: 6 mm)
@@ -349,6 +352,7 @@ pub part DrainGasket() {
     about = "Rubber gasket for M20 drain plug"
     name = "Drain plug gasket"
     material = "Rubber"
+    density = 1200 kg/m^3
     body = tube(d: 32 mm, bore: 20 mm, length: 3 mm, view: "right")
 }
 

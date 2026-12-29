@@ -17,15 +17,15 @@ pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, fl
     let r_in = bore / 2
     let r_body = outer_d / 2
     let r_fl = flange_d / 2
-    let g_d = 1.97 mm
+    let g_d = 1.6 mm
     let b_ch = 1.5 mm
     let f1 = flange_at
     let f2 = flange_at + flange_len
-    let p = flange_len / 3
+    let p = flange_len / 5
     let r_root = r_fl - g_d
     let r_fil1 = if flange_at >= 2 mm { 1.5 mm } else { 0 mm }
     let r_fil2 = if total_len - f2 >= 2 mm { 1.5 mm } else { 0 mm }
-    body = revolve(outline: [[0 mm, r_in + b_ch], [b_ch, r_in], [total_len - b_ch, r_in], [total_len, r_in + b_ch], [total_len, r_body], [f2, r_body, r_fil2], [f2, r_fl], [f1 + p * 2.5, r_root], [f1 + p * 2, r_fl], [f1 + p * 1.5, r_root], [f1 + p, r_fl], [f1 + p * 0.5, r_root], [f1, r_fl], [f1, r_body, r_fil1], [0 mm, r_body]])
+    body = revolve(outline: [[0 mm, r_in + b_ch], [b_ch, r_in], [total_len - b_ch, r_in], [total_len, r_in + b_ch], [total_len, r_body], [f2, r_body, r_fil2], [f2, r_fl], [f1 + p * 4.5, r_root], [f1 + p * 4, r_fl], [f1 + p * 3.5, r_root], [f1 + p * 3, r_fl], [f1 + p * 2.5, r_root], [f1 + p * 2, r_fl], [f1 + p * 1.5, r_root], [f1 + p, r_fl], [f1 + p * 0.5, r_root], [f1, r_fl], [f1, r_body, r_fil1], [0 mm, r_body]])
 }
 
 pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "GG15") {
@@ -118,8 +118,8 @@ pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: Positive
     pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.02 mm, -0.02 mm], height: [depth_over, 0 mm] } }))
 }
 
-pub part TaperBearingPart(item_name: Text, code_name: Text, corner: Length = 1.5 mm, contact: Angle = 15 deg) {
-    about = "Parameterized tapered roller bearing solid from the local ISO 355 bearing table"
+pub part TaperBearingPart(item_name: Text, code_name: Text, corner: Length = 1.5 mm, contact: Angle = 16 deg) {
+    about = "Parameterized ISO 355 tapered roller bearing with cone ribs, angled raceways and closed tapered rollers"
     name = item_name
     code = code_name
     material = "100Cr6"
@@ -128,18 +128,57 @@ pub part TaperBearingPart(item_name: Text, code_name: Text, corner: Length = 1.5
     let high = bearing_outer_d(code_name) / 2
     let t = bearing_width(code_name)
     let b = bearing_cone_w(code_name)
-    let c = t - bearing_cup_w(code_name)
+    let cup_w = bearing_cup_w(code_name)
+    let c = t - cup_w
     let wall = high - low
-    let ring = 0.28 * wall
-    let r_s = min(min(corner, ring * 0.4), b * 0.35)
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [b, low, r_s], [b, low + ring], [0 mm, low + ring, r_s]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[c, high - ring], [t, high - ring], [t, high, r_s], [c, high, r_s]])
-    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "taper", slope: contact }, outline: [[c + 0.15 * b, low + ring], [0.85 * b, low + ring], [0.85 * b, high - ring], [c + 0.15 * b, high - ring]])
+    let sa = sin(contact)
+    let ca = cos(contact)
+    let rib = max(c, 0.21 * b)
+    let x_end = 0.92 * b
+    let s_rib = b - x_end
+    let roll = 0.36 * wall
+    let h_mid = 0.5 * roll * ca
+    let r_mid = low + 0.50 * wall
+    let tan_b = h_mid * sa / r_mid
+    let beta = atan(tan_b)
+    let t_cone = tan(contact - beta)
+    let t_cup = tan(contact + beta)
+    let x_mid = (rib + x_end) / 2 + h_mid * sa
+    let s_half = (x_end - rib) / (2 * (ca + tan_b * sa))
+    let h_l = h_mid + s_half * tan_b
+    let h_s = h_mid - s_half * tan_b
+    let p_lx = x_mid - s_half * ca
+    let p_lr = r_mid + s_half * sa
+    let p_sx = x_mid + s_half * ca
+    let p_sr = r_mid - s_half * sa
+    let r_bl = p_lr - h_l * ca
+    let r_br = p_sr - h_s * ca
+    let x_tl = p_lx + h_l * sa
+    let r_tl = p_lr + h_l * ca
+    let x_tr = p_sx + h_s * sa
+    let r_tr = p_sr + h_s * ca
+    let r_cup_c = r_tl + (x_tl - c) * t_cup
+    let r_cup_t = r_tl - (t - x_tl) * t_cup
+    let r_small = r_br - s_rib * t_cone
+    let rib_h = 0.34 * 2 * h_l
+    let x_rib_top = rib + rib_h * sa
+    let r_rib_top = r_bl + rib_h * ca
+    let s_h = 0.16 * 2 * h_s
+    let r_s_top = r_small + s_h
+    let cup_wall_c = high - r_cup_c
+    let r_s = min(min(corner, (r_s_top - low) * 0.4), b * 0.35)
+    let r_s_out = min(min(corner, cup_wall_c * 0.4), cup_w * 0.35)
+    let r_in = min(min(corner * 0.5, rib * 0.35), rib_h * 0.35)
+    let r_thin = min(min(min(corner * 0.4, (r_s_top - low) * 0.25), s_rib * 0.35), s_h * 0.45)
+    let r_cup = min(min(corner * 0.5, cup_wall_c * 0.25), cup_w * 0.2)
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [b, low, r_s], [b, r_s_top, r_thin], [x_end, r_s_top], [x_end, r_br], [rib, r_bl], [x_rib_top, r_rib_top], [0 mm, r_rib_top, r_in]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[c, r_cup_c, r_cup], [t, r_cup_t, r_cup], [t, high, r_s_out], [c, high, r_s_out]])
+    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "taper", slope: contact }, outline: [[rib, r_bl], [x_end, r_br], [x_tr, r_tr], [x_tl, r_tl]])
     join outer on inner {
         at = c
     }
     join rollers on inner {
-        at = c + 0.15 * b
+        at = rib
     }
 }
 

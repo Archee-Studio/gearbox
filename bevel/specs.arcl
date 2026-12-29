@@ -299,7 +299,7 @@ pub part HousingSpec() {
     lift_h = 461.7 mm
     lift_bore_d = 30 mm
     cart_boss_x0 = 471.0 mm
-    cart_boss_x1 = 530.0 mm
+    cart_boss_x1 = 505.93 mm
     invariant outer_w == 209 mm, "housing outer body width equals 209 mm"
     invariant oil_min_h < oil_max_h, "oil level band ordered"
     invariant overall_h > breather_top_h - 1 mm, "overall height matches breather crown"

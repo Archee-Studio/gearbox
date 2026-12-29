@@ -93,10 +93,13 @@ pub part WheelRim(pair: WormPair, choices: Choices) {
     let root_c = pair.centre
     let r_root = pair.worm_pitch_d / 2 + 1.2 * m
     let r_in = root_d / 2 - 1.8 * m
+    let lock_hw = 1.5 * m
+    let lock_step = 0.5 * m
+    let lock_depth = 2 * m
     let dr_root = sqrt(r_root ^ 2 - half_w ^ 2)
     let r_root_side = root_c - dr_root
     let r_root_apex = root_c - r_root ^ 2 / dr_root
-    crown = revolve(outline: [[0 mm, r_root_side], [half_w, r_root_apex, r_root], [width, r_root_side], [width, r_in], [0 mm, r_in]])
+    crown = revolve(outline: [[0 mm, r_root_side], [half_w, r_root_apex, r_root], [width, r_root_side], [width, r_in], [half_w + lock_hw, r_in], [half_w + lock_hw, r_in - lock_step], [half_w, r_in - lock_depth], [half_w - lock_hw, r_in - lock_step], [half_w - lock_hw, r_in], [0 mm, r_in]])
     teeth = revolve(cad: Cad { hatch: false }, outline: [[0 mm, d_out / 2 - edge], [edge, d_out / 2], [half_w - half_t, d_out / 2], [half_w, centre - throat ^ 2 / out, throat], [half_w + half_t, d_out / 2], [width - edge, d_out / 2], [width, d_out / 2 - edge], [width, r_root_side], [half_w, r_root_apex, r_root], [0 mm, r_root_side]])
     join teeth on crown
 }
@@ -111,6 +114,10 @@ pub part WheelHub(pair: WormPair, key: KeySeat, choices: Choices) {
     let web_recess = min(17 mm, w * 0.25)
     let web = w - web_recess
     let web_len = w - 2 * web_recess
+    let mid = w / 2
+    let lock_hw = 1.5 * m
+    let lock_step = 0.5 * m
+    let lock_depth = 2 * m
     let r_rim = pair.wheel_root_d / 2 - 1.8 * m
     let r_web = r_rim - m
     let r_hub_raw = if abs(bore - 85 mm) < 0.01 mm { 74.9 mm } else { bore * 0.88 }
@@ -122,7 +129,7 @@ pub part WheelHub(pair: WormPair, key: KeySeat, choices: Choices) {
     let hub_fil = min(2 mm, (r_hub - bore / 2) * 0.25)
     let web_fil = min(8 mm, web_recess * 0.48)
     invariant r_web - r_hub > light_d + 10 mm, "lightening holes clear the hub and rim"
-    hub = revolve(outline: [[0 mm, bore / 2 - 2.5 mm], [w, bore / 2 - 2.5 mm], [w, r_hub, hub_fil], [web, r_hub, web_fil], [web, r_web, web_fil], [w, r_web], [w, r_rim], [0 mm, r_rim], [0 mm, r_web], [web_recess, r_web, web_fil], [web_recess, r_hub, web_fil], [0 mm, r_hub, hub_fil]])
+    hub = revolve(outline: [[0 mm, bore / 2 - 2.5 mm], [w, bore / 2 - 2.5 mm], [w, r_hub, hub_fil], [web, r_hub, web_fil], [web, r_web, web_fil], [w, r_web], [w, r_rim], [mid + lock_hw, r_rim], [mid + lock_hw, r_rim - lock_step], [mid, r_rim - lock_depth], [mid - lock_hw, r_rim - lock_step], [mid - lock_hw, r_rim], [0 mm, r_rim], [0 mm, r_web], [web_recess, r_web, web_fil], [web_recess, r_hub, web_fil], [0 mm, r_hub, hub_fil]])
     bore_cut = cut(cylinder(d: bore @ H7, length: w, start_chamfer: 2 mm, end_chamfer: 2 mm, cad: Cad { dims: ["d"] }))
     slot = BomHubKeyway(bore: bore, width: key.width, hub_depth: key.hub_depth, length: w)
     light = cut(cylinder(d: light_d, length: web_len, start_fillet: light_fil, end_fillet: light_fil))
@@ -257,7 +264,7 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
         count = cover_bolts
     }
     join cover_pos on shaft.s_brg_neg {
-        at = line.end + (cover_depth - cover_flange_len - 2 * shim_thick)
+        at = line.end
         flip = true
     }
     join shim_pos on shaft.s_brg_neg {

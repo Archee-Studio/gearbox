@@ -17,6 +17,7 @@ use tables.{TechData, assembly_notes}
 pub part SplitReducer() {
     about = "A0 1:1 golden assembly for the split high-speed 2-stage helical-spur gearbox"
     name = "Split high-speed helical-spur gearbox"
+    density = 7850 kg/m^3
     cfg = SplitSpec()
     base = HousingBase(cfg: cfg)
     lid = HousingLid(cfg: cfg)

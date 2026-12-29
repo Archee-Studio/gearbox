@@ -302,8 +302,10 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         lift = 13.2 mm
         flip = true
     }
+    let scraper_x_wall = layout.base_x_right - layout.base_x_left - 5.03 * layout.wall
+    let gear_tip_x = layout.boss3_x + tooth_pair.gear_tip_d / 2
     join scraper on base.walls {
-        left = min(layout.base_x_right - layout.base_x_left - layout.wall - scraper.length, layout.boss3_x + tooth_pair.gear_tip_d / 2 + 0.5 mm)
+        left = min(layout.base_x_right - layout.base_x_left - layout.wall - scraper.length, max(gear_tip_x + 0.1 mm, min(gear_tip_x + 0.5 mm, scraper_x_wall)))
         front = layout.mid_y - 2.9 mm
         top = -5 mm
     }

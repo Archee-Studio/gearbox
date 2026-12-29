@@ -179,9 +179,9 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     let flinger_outer_d = pick.seat_d + 24 mm
     let flinger_flange_d = brg_od - 0.8 mm
     let flinger_neg_len = min(7 mm, max(3 mm, pick.left_gap - 6 mm))
-    let flinger_neg_at = min(max(pick.left_gap - 8.5 mm, 1.5 mm), max(1.5 mm, pick.left_gap - flinger_neg_len - 1.5 mm))
+    let flinger_neg_at = min(max(pick.left_gap - 12.7 mm, 2 mm), max(2 mm, pick.left_gap - flinger_neg_len - 2 mm))
     let flinger_pos_len = min(6.9 mm, max(3 mm, pick.right_gap - 6 mm))
-    let flinger_pos_at = min(max(pick.right_gap - 7.2 mm, 1.5 mm), max(1.5 mm, pick.right_gap - flinger_pos_len - 1.5 mm))
+    let flinger_pos_at = min(max(pick.right_gap - flinger_pos_len - 2.2 mm, 2 mm), max(2 mm, pick.right_gap - flinger_pos_len - 2 mm))
     let open_seal_x = 4.8 mm
     let open_flange_len = open_seal_x + seal_w + 3.7 mm
     let open_spigot_x = open_flange_len + 5.2 mm

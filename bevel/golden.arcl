@@ -99,11 +99,11 @@ pub part BevelHelicalReducer() {
     shaft2 = ShaftIIAssembly(cfg: cfg)
     shaft3 = ShaftIIIAssembly(cfg: cfg)
     join shaft2.shaft.s_brg1 on base.bore2 {
-        at = 13.94 mm
+        at = 14.5 mm
         overlap = [shaft1.pinion]
     }
     join shaft3.shaft.s_brg1 on base.bore3 {
-        at = 10.44 mm
+        at = 13.5 mm
         overlap = [shaft2.pinion]
     }
     join shaft1.shaft.s_pinion on base.cart_boss {

@@ -94,9 +94,9 @@ pub part MiddleSleeve() {
 pub part ThrustRing() {
     about = "Annular thrust spacer ring between middle sleeve and bearing 217 outer ring"
     name = "Middle thrust ring"
-    code = "THR-175x118x8"
+    code = "THR-150x118x8"
     material = "CT3"
-    body = tube(d: 175.3 mm, bore: 118 mm, length: 8 mm)
+    body = tube(d: 149.8 mm, bore: 118 mm, length: 8 mm)
 }
 
 pub part MiddleBearingCap() {
@@ -144,7 +144,7 @@ pub part ShaftIIIAssembly() {
     key_w4 = BomKey(item_name: "Key, slow wheel", item_code: "25x14x100", width: 25 mm, height: 14 mm, length: 100 mm)
     key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 52 mm)
     let od = bearing_od("217")
-    cap_iii = OpenBearingCap(item_name: "Open cap, shaft III", item_code: "CAP-III", bearing_od: od, seal_bore: 85 mm, seal_od: 120 mm, seal_w: 12 mm, flange_d: 194 mm, pcd: 168 mm, bolt_hole_d: 11 mm, bolts: 6, flange_t: 17 mm, spigot_len: 51 mm, turn: 30 deg)
+    cap_iii = OpenBearingCap(item_name: "Open cap, shaft III", item_code: "CAP-III", bearing_od: od, seal_bore: 85 mm, seal_od: 120 mm, seal_w: 12 mm, flange_d: 194 mm, pcd: 168 mm, bolt_hole_d: 11 mm, bolts: 6, flange_t: 17 mm, spigot_len: 45 mm, turn: 30 deg)
     seal_iii = BomSeal(item_name: "Oil seal, shaft III", item_code: "SEAL-85x120x12", bore: 85 mm, outside: 120 mm, width: 12 mm)
     shim_iii = BomShim(item_name: "Shim, shaft III", item_code: "SHIM-III", bore: 148 mm, d: 194 mm, thick: 1 mm, pcd: 168 mm, bolts: 6, bolt_d: 11 mm, turn: 30 deg)
     bolts_iii = BomBolt(item_name: "Screw, cap III", size: .M10, length: 30 mm)
@@ -168,14 +168,15 @@ pub part ShaftIIIAssembly() {
         at = 180.5 mm
     }
     join cap_iii on shaft.s0 {
-        at = 242.5 mm
+        at = 208.5 mm
         flip = true
     }
     join shim_iii on shaft.s0 {
-        at = 242.5 mm
+        at = 252.5 mm
     }
     join seal_iii on shaft.s0 {
-        at = 246.5 mm
+        at = 255.5 mm
+        flip = true
     }
     join bolts_iii on cap_iii.body {
         at = 0 mm - bolts_iii.head
@@ -205,7 +206,7 @@ pub part MiddleSupportAssembly() {
     join thrust on sleeve.body {
         at = 43 mm
     }
-    join cap on sleeve.body {
+    join cap.crown on sleeve.body {
         at = 5.6 mm
     }
     join stud_l in cap.ear_l.top {

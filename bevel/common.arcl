@@ -49,19 +49,31 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
 }
 
 pub part BomSeal(item_name: Text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
-    about = "Rotary shaft lip seal with garter spring"
+    about = "Rotary shaft lip seal (DIN 3760 Form A) with garter spring"
     name = item_name
     material = "NBR"
     let r_in = bore / 2
     let r_out = outside / 2
     let wall = r_out - r_in
-    let case_t = max(1 mm, min(2.2 mm, wall * 0.25))
-    let back_t = max(1 mm, min(2.4 mm, width * 0.28))
-    let lip_h = max(0.8 mm, min(2 mm, wall * 0.22))
-    let gap_r = max(0.6 mm, min(1.5 mm, wall * 0.16))
-    let r_case_in = r_out - case_t
-    let x_tip = width * 0.65
-    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [width * 0.85, r_in + lip_h], [back_t, r_in + lip_h + gap_r], [back_t, r_case_in], [width, r_case_in], [width, r_out], [0 mm, r_out]])
+    let case_t = max(min(wall * 0.24, 2.8 mm), min(0.9 mm, wall * 0.28))
+    let back_t = max(min(width * 0.26, 3.0 mm), min(1.0 mm, width * 0.30))
+    let sr = max(min(min(wall, width) * 0.125, 1.5 mm), min(0.45 mm, min(wall, width) * 0.14))
+    let gap_r = max(min(wall * 0.14, 1.8 mm), min(0.55 mm, wall * 0.20))
+    let lip_h = max(min(wall * 0.22, 2.4 mm), min(0.85 mm, wall * 0.26))
+    let r_ci = r_out - case_t
+    let x_tip = width * 0.68
+    let x_sl = x_tip - sr * 1.05
+    let x_sr = x_tip + sr * 1.05
+    let x_oil = min(width * 0.94, x_sr + sr * 0.65)
+    let y_seat = r_in + lip_h
+    let y_oil = y_seat + sr * 0.45
+    let y_h = r_in + gap_r + lip_h * 0.95
+    let sy = y_seat + sr
+    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [x_oil, y_oil], [x_sr, y_seat], [x_sl, y_seat], [back_t, y_h], [back_t, r_ci], [width, r_ci], [width, r_out], [0 mm, r_out]])
+    spring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, sy - sr, sr], [2 * sr, sy - sr, sr], [2 * sr, sy + sr, sr], [0 mm, sy + sr, sr]])
+    join spring on ring {
+        at = x_tip - sr
+    }
 }
 
 pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "CT3") {
@@ -107,19 +119,32 @@ pub part BallBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: P
     let low = d / 2
     let high = od / 2
     let wall = high - low
-    let ring = 0.24 * wall
-    let r_s = min(min(corner, ring * 0.4), w * 0.3)
-    let ball_r = (high - low - 2 * ring) / 2
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring], [0 mm, low + ring, r_s]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring], [w, high - ring], [w, high, r_s], [0 mm, high, r_s]])
-    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[w / 2 - ball_r, low + ring], [w / 2 + ball_r, low + ring], [w / 2 + ball_r, high - ring], [w / 2 - ball_r, high - ring]])
+    let mid = (low + high) / 2
+    let ball = 0.32 * wall
+    let b = w / 2
+    let ring = 0.3 * wall
+    let half = 0.25 * wall
+    let deep = 0.511 * wall
+    let r_s = min(min(corner, ring * 0.4), b * 0.4)
+    let r_land = min(min(corner * 0.5, ring * 0.25), (b - half) * 0.4)
+    let side = b - ball
+    let cage_x0 = 0.25 * side
+    let cage_len = 0.6 * side
+    let cage_t = 0.06 * wall
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring, r_land], [b + half, low + ring], [b, mid - deep, ball], [b - half, low + ring], [0 mm, low + ring, r_land]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring, r_land], [b - half, high - ring], [b, mid + deep, ball], [b + half, high - ring], [w, high - ring, r_land], [w, high, r_s], [0 mm, high, r_s]])
+    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[b - ball, mid - ball, ball], [b + ball, mid - ball, ball], [b + ball, mid + ball, ball], [b - ball, mid + ball, ball]])
+    cage = revolve(cad: Cad { hatch: false, dims: false }, outline: [[0 mm, mid - cage_t / 2], [cage_len, mid - cage_t / 2], [cage_len, mid + cage_t / 2], [0 mm, mid + cage_t / 2]])
     join outer on inner
     join balls on inner {
-        at = w / 2 - ball_r
+        at = b - ball
+    }
+    join cage on inner {
+        at = [cage_x0, w - cage_x0 - cage_len]
     }
 }
 
-pub part AngularBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, contact: Angle = 40 deg, corner: Length = 1.5 mm) {
+pub part AngularBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, contact: Angle = 25 deg, corner: Length = 1.5 mm) {
     about = "Angular contact ball bearing (SKF 7212 BECBM)"
     name = item_name
     code = code_name
@@ -128,15 +153,22 @@ pub part AngularBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od
     let low = d / 2
     let high = od / 2
     let wall = high - low
-    let ring = 0.25 * wall
-    let r_s = min(min(corner, ring * 0.4), w * 0.3)
-    let ball_r = (high - low - 2 * ring) / 2
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring], [0 mm, low + ring, r_s]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring], [w, high - ring], [w, high, r_s], [0 mm, high, r_s]])
-    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball", slope: contact }, outline: [[w / 2 - ball_r, low + ring], [w / 2 + ball_r, low + ring], [w / 2 + ball_r, high - ring], [w / 2 - ball_r, high - ring]])
+    let b = w / 2
+    let ball = 0.32 * wall
+    let mid = (low + high) / 2
+    let turn = acos(0.5625)
+    let tip = ball * tan(turn / 2)
+    let side = ball * sin(turn)
+    let ring = 0.32 * wall
+    let r_s = min(min(min(corner, ring * 0.4), b * 0.4), (mid - ball - low) * 0.4)
+    let r_in = min(min(corner * 0.5, ring * 0.25), (b - side) * 0.4)
+    let r_mid = min(min(corner * 0.5, (mid - ball - low) * 0.25), (w - (b - tip)) * 0.25)
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, mid - ball, r_mid], [b - tip, mid - ball, ball], [b - side, low + ring], [0 mm, low + ring, r_in]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, mid + ball, r_mid], [b + tip, mid + ball, ball], [b + side, high - ring], [w, high - ring, r_in], [w, high, r_s], [0 mm, high, r_s]])
+    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball", slope: contact }, outline: [[b - ball, mid - ball, ball], [b + ball, mid - ball, ball], [b + ball, mid + ball, ball], [b - ball, mid + ball, ball]])
     join outer on inner
     join balls on inner {
-        at = w / 2 - ball_r
+        at = b - ball
     }
 }
 
@@ -146,19 +178,57 @@ pub part TaperBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: 
     code = code_name
     material = "100Cr6"
     cad = Cad { carries: "end" }
+    let off = t - c
     let low = d / 2
     let high = od / 2
     let wall = high - low
-    let ring = 0.27 * wall
-    let r_s = min(min(corner, ring * 0.4), b * 0.3)
-    let off = t - c
-    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [b, low, r_s], [b, low + ring], [0 mm, low + ring, r_s]])
-    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[off, high - ring], [t, high - ring], [t, high, r_s], [off, high, r_s]])
-    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "taper", slope: contact }, outline: [[off + 0.15 * b, low + ring], [0.85 * b, low + ring], [0.85 * b, high - ring], [off + 0.15 * b, high - ring]])
+    let sa = sin(contact)
+    let ca = cos(contact)
+    let rib = max(off, 0.21 * b)
+    let x_end = 0.92 * b
+    let s_rib = b - x_end
+    let roll = 0.36 * wall
+    let h_mid = 0.5 * roll * ca
+    let r_mid = low + 0.50 * wall
+    let tan_b = h_mid * sa / r_mid
+    let beta = atan(tan_b)
+    let t_cone = tan(contact - beta)
+    let t_cup = tan(contact + beta)
+    let x_mid = (rib + x_end) / 2 + h_mid * sa
+    let s_half = (x_end - rib) / (2 * (ca + tan_b * sa))
+    let h_l = h_mid + s_half * tan_b
+    let h_s = h_mid - s_half * tan_b
+    let p_lx = x_mid - s_half * ca
+    let p_lr = r_mid + s_half * sa
+    let p_sx = x_mid + s_half * ca
+    let p_sr = r_mid - s_half * sa
+    let r_bl = p_lr - h_l * ca
+    let r_br = p_sr - h_s * ca
+    let x_tl = p_lx + h_l * sa
+    let r_tl = p_lr + h_l * ca
+    let x_tr = p_sx + h_s * sa
+    let r_tr = p_sr + h_s * ca
+    let r_cup_c = r_tl + (x_tl - off) * t_cup
+    let r_cup_t = r_tl - (t - x_tl) * t_cup
+    let r_small = r_br - s_rib * t_cone
+    let rib_h = 0.34 * 2 * h_l
+    let x_rib_top = rib + rib_h * sa
+    let r_rib_top = r_bl + rib_h * ca
+    let s_h = 0.16 * 2 * h_s
+    let r_s_top = r_small + s_h
+    let cup_wall_c = high - r_cup_c
+    let r_s = min(min(corner, (r_s_top - low) * 0.4), b * 0.35)
+    let r_s_out = min(min(corner, cup_wall_c * 0.4), c * 0.35)
+    let r_in = min(min(corner * 0.5, rib * 0.35), rib_h * 0.35)
+    let r_thin = min(min(min(corner * 0.4, (r_s_top - low) * 0.25), s_rib * 0.35), s_h * 0.45)
+    let r_cup = min(min(corner * 0.5, cup_wall_c * 0.25), c * 0.2)
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [b, low, r_s], [b, r_s_top, r_thin], [x_end, r_s_top], [x_end, r_br], [rib, r_bl], [x_rib_top, r_rib_top], [0 mm, r_rib_top, r_in]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[off, r_cup_c, r_cup], [t, r_cup_t, r_cup], [t, high, r_s_out], [off, high, r_s_out]])
+    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "taper", slope: contact }, outline: [[rib, r_bl], [x_end, r_br], [x_tr, r_tr], [x_tl, r_tl]])
     join outer on inner {
         at = off
     }
     join rollers on inner {
-        at = off + 0.15 * b
+        at = rib
     }
 }

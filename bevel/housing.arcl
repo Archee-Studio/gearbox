@@ -61,18 +61,18 @@ pub part BevelHousingBase(h: HousingSpec) {
         top = 0 mm
         centred = true
     }
-    boss2 = cylinder(view: "front", d: 112 mm, length: bw + 56 mm)
-    boss3 = cylinder(view: "front", d: 156 mm, length: bw + 56 mm)
-    bore2 = cut(cylinder(view: "front", d: 68 mm @ H7, length: bw + 64 mm))
-    bore3 = cut(cylinder(view: "front", d: 110 mm @ H7, length: bw + 64 mm))
+    boss2 = cylinder(view: "front", d: 112 mm, length: 274.5 mm)
+    boss3 = cylinder(view: "front", d: 156 mm, length: 283.5 mm)
+    bore2 = cut(cylinder(view: "front", d: 68 mm @ H7, length: 282.5 mm))
+    bore3 = cut(cylinder(view: "front", d: 110 mm @ H7, length: 291.5 mm))
     join boss2 on walls {
         left = 250 mm - x0
-        centred = true
+        front = -28.56 mm
         top = 0 mm
     }
     join boss3 on walls {
         left = 0 mm - x0
-        centred = true
+        front = -31.06 mm
         top = 0 mm
     }
     join bore2 on boss2 {

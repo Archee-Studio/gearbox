@@ -92,7 +92,7 @@ pub part ShaftIAssembly(cfg: SplitSpec) {
         at = -14.1 mm
     }
     join shim_b on shaft.s_rear {
-        at = 0.4 mm
+        at = 0.9 mm
     }
     join cap_a on shaft.s_rear {
         at = 290.9 mm
@@ -281,14 +281,14 @@ pub part ShaftIIAssembly(cfg: SplitSpec) {
         at = -13.5 mm
     }
     join shim_r on shaft.s_end_r {
-        at = 1 mm
+        at = 1.5 mm
     }
     join cap_l on shaft.s_end_r {
         at = 291.5 mm
         flip = true
     }
     join shim_l on shaft.s_end_r {
-        at = 276.5 mm
+        at = 276.0 mm
     }
     join bolts_r on cap_r.body {
         at = 0 mm - bolts_r.head
@@ -407,7 +407,7 @@ pub part ShaftIIIAssembly(cfg: SplitSpec) {
         at = 54.7 mm
     }
     join shim_a on shaft.s_stub {
-        at = 69.2 mm
+        at = 69.7 mm
     }
     join seal_a on shaft.s_stub {
         at = 57.7 mm
