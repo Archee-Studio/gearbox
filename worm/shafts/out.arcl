@@ -44,7 +44,7 @@ pub part OutShaftSolid(line: OutputLine, choices: Choices) {
         join s_gear on s_brg_neg.end
     }
     join s_brg_pos on s_gear.end
-    kw_out = BomKeyway(width: line.end_key.width, depth: line.end_key.depth, length: line.end_key.length)
+    kw_out = BomKeyway(width: line.end_key.width, depth: line.end_key.depth, length: line.end_key.length, open: if line.end_key.at == 0 mm { "start" } else { "" })
     kw_gear = BomKeyway(width: line.gear_key.width, depth: line.gear_key.depth, length: line.gear_key.length)
     join kw_out in s_stub.side {
         at = line.end_key.at
@@ -197,7 +197,7 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     datum_y = line.centre
     shaft = OutShaftSolid(line: line, choices: choices)
     gear = HelicalGear(pair: pair, key: line.gear_key, choices: choices)
-    key_out = BomKey(item_name: "Key, output shaft", item_code: line.end_key.code, width: line.end_key.width, height: line.end_key.height, length: line.end_key.length, mat: choices.materials.keys)
+    key_out = BomKey(item_name: "Key, output shaft", item_code: line.end_key.code, width: line.end_key.width, height: line.end_key.height, length: line.end_key.length, mat: choices.materials.keys, open: if line.end_key.at == 0 mm { "start" } else { "" })
     key_gear = BomKey(item_name: "Key, helical gear", item_code: line.gear_key.code, width: line.gear_key.width, height: line.gear_key.height, length: line.gear_key.length, mat: choices.materials.keys)
     sleeve = PlainSleeve(item_name: "Sleeve, output shaft", mat: "GG15", bore: pick.end_d, d: pick.seat_d, length: pick.sleeve_length)
     lip = lip_seal(title: "Shaft seal, output shaft", d: pick.seat_d, outside: seal_od, width: seal_w)

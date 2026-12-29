@@ -34,21 +34,25 @@ pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: Posi
     }
 }
 
-pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45") {
-    about = "Parallel round-end key"
+pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45", open: Text = "") {
+    about = "Parallel key with round ends; an open end is square and flush with the shaft end"
     name = item_name
     code = item_code
     material = mat
     cad = Cad { whole: true }
     let r = width / 2
-    body = extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: height)
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
+    body = extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: height)
 }
 
-pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen) {
+pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen, open: Text = "") {
     about = "Shaft keyway seat"
     let r = width / 2
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
     let d_over = if width <= 6 mm { 0.1 mm } else { 0.2 mm }
-    pocket = cut(extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: depth, cad: Cad { tolerances: Tolerances { height: [d_over, 0 mm] } }))
+    pocket = cut(extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: depth, cad: Cad { tolerances: Tolerances { height: [d_over, 0 mm] } }))
 }
 
 pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {

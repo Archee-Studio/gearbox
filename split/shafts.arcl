@@ -44,9 +44,9 @@ pub part ShaftISolid(cfg: SplitSpec) {
     teeth_l = tube(d: cfg.da1, bore: cfg.df1, length: cfg.b1, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: cfg.beta_left, circles: [cfg.d1] }, mesh: Teeth { section: involute(cfg.m_n1, cfg.z1, 0, cfg.beta_left), count: cfg.z1, twist: 2 * cfg.b1 * tan(cfg.beta_left) / cfg.d1 * 1 rad })
     join teeth_r on s_pin_r_core
     join teeth_l on s_pin_l_core
-    kw_in = BomKeyway(width: 8 mm, depth: 4 mm, length: 37 mm)
+    kw_in = BomKeyway(width: 8 mm, depth: 4 mm, length: 40 mm, open: "end")
     join kw_in in s_stub.side {
-        at = 4 mm
+        at = 5 mm
     }
 }
 
@@ -55,7 +55,7 @@ pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_hal
     shaft = ShaftISolid(cfg: cfg)
     brg_b = ball_bearing(title: "Ball bearing 6305", number: "6305", d: bearing_bore_d("6305"), outside: bearing_outer_d("6305"), width: bearing_width("6305"), corner: 2 mm)
     brg_a = ball_bearing(title: "Ball bearing 6305", number: "6305", d: bearing_bore_d("6305"), outside: bearing_outer_d("6305"), width: bearing_width("6305"), corner: 2 mm)
-    key_in = BomKey(item_name: "Input stub key", item_code: "8x7x37", width: 8 mm, height: 7 mm, length: 37 mm)
+    key_in = BomKey(item_name: "Input stub key", item_code: "8x7x40", width: 8 mm, height: 7 mm, length: 40 mm, open: "end")
     let shim_t = 1 mm
     let middle = 138.4 mm
     let low = 4.9 mm - middle + boss_face
@@ -111,7 +111,7 @@ pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_hal
         count = seat.bolts
     }
     join key_in in shaft.s_stub.side {
-        at = 4 mm
+        at = 5 mm
         lift = 3 mm
     }
 }
@@ -149,13 +149,13 @@ pub part ShaftIISolid(cfg: SplitSpec) {
     join s_clip_l on s_brg_l.end
     join s_end_l on s_clip_l.end
     kw_hs_r = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 20 mm)
-    kw_ls = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 56 mm)
+    kw_ls = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 70 mm)
     kw_hs_l = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 20 mm)
     join kw_hs_r in s_hs_r.side {
         at = 2.5 mm - short
     }
     join kw_ls in s_ls.side {
-        at = 14.5 mm - short
+        at = 7.5 mm - short
     }
     join kw_hs_l in s_hs_l.side {
         at = 2.5 mm
@@ -229,7 +229,7 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     clip_b_l = CirclipPart(item_name: "Bore circlip II", d: 66.5 mm, od: 80 mm, thick: 2 mm)
     key_hs_r = BomKey(item_name: "HS driven gear key", item_code: "14x9x20", width: 14 mm, height: 9 mm, length: 20 mm)
     key_hs_l = BomKey(item_name: "HS driven gear key", item_code: "14x9x20", width: 14 mm, height: 9 mm, length: 20 mm)
-    key_ls = BomKey(item_name: "LS pinion key", item_code: "14x9x56", width: 14 mm, height: 9 mm, length: 56 mm)
+    key_ls = BomKey(item_name: "LS pinion key", item_code: "14x9x70", width: 14 mm, height: 9 mm, length: 70 mm)
     let shim_t = 1 mm
     let middle = 139 mm
     let low = 5 mm - middle + boss_face
@@ -308,7 +308,7 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
         lift = 3.5 mm
     }
     join key_ls in shaft.s_ls.side {
-        at = 12.5 mm
+        at = 5.5 mm
         lift = 3.5 mm
     }
     join key_hs_l in shaft.s_hs_l.side {
@@ -342,13 +342,13 @@ pub part ShaftIIISolid(cfg: SplitSpec) {
     join s_slg_b on s_sp_b.end
     join s_brg_b on s_slg_b.end
     join s_rear on s_brg_b.end
-    kw_out = BomKeyway(width: 16 mm, depth: 6 mm, length: 63 mm)
-    kw_wheel = BomKeyway(width: 16 mm, depth: 6 mm, length: 47 mm)
+    kw_out = BomKeyway(width: 16 mm, depth: 6 mm, length: 70 mm, open: "start")
+    kw_wheel = BomKeyway(width: 16 mm, depth: 6 mm, length: 63 mm)
     join kw_out in s_stub.side {
-        at = 6 mm
+        at = 0 mm
     }
     join kw_wheel in s_wheel.side {
-        at = 16.5 mm - short
+        at = 8.5 mm - short
     }
 }
 
@@ -393,8 +393,8 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     sp_a = PlainSleeve(item_name: "Shaft III spacer sleeve", bore: 52 mm, d: 64 mm, length: 42.5 mm)
     brg_a = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"), corner: 3 mm)
     brg_b = ball_bearing(title: "Ball bearing 6210", number: "6210", d: bearing_bore_d("6210"), outside: bearing_outer_d("6210"), width: bearing_width("6210"), corner: 3 mm)
-    key_wheel = BomKey(item_name: "LS wheel key", item_code: "16x10x47", width: 16 mm, height: 10 mm, length: 47 mm)
-    key_out = BomKey(item_name: "Output stub key", item_code: "16x10x63", width: 16 mm, height: 10 mm, length: 63 mm)
+    key_wheel = BomKey(item_name: "LS wheel key", item_code: "16x10x63", width: 16 mm, height: 10 mm, length: 63 mm)
+    key_out = BomKey(item_name: "Output stub key", item_code: "16x10x70", width: 16 mm, height: 10 mm, length: 70 mm, open: "start")
     let shim_t = 1 mm
     let middle = 250 mm
     let low = 115 mm - middle + boss_face
@@ -455,11 +455,11 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
         count = seat.bolts
     }
     join key_out in shaft.s_stub.side {
-        at = 6 mm
+        at = 0 mm
         lift = 4 mm
     }
     join key_wheel in shaft.s_wheel.side {
-        at = 14.5 mm
+        at = 6.5 mm
         lift = 4 mm
     }
 }

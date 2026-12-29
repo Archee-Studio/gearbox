@@ -96,7 +96,7 @@ pub part SplitSpec(motor_power_in: Power = 11.0 kW, hs_left_helix: Angle = 37.62
     life_ii = bearing_life_hours(brg_ii, fr2_a * load_scale, speed_ii)
     life_iii_a = bearing_life_hours(brg_iii, fr3_a * load_scale, speed_iii)
     life_iii_b = bearing_life_hours(brg_iii, fr3_b * load_scale, speed_iii)
-    tau_key_in = key_shear_stress(torque_i * load_scale, 20 mm, 8 mm, 37 mm)
+    tau_key_in = key_shear_stress(torque_i * load_scale, 20 mm, 8 mm, 36 mm)
     tau_key_hs = key_shear_stress((torque_ii / 2) * load_scale, 45 mm, 14 mm, 20 mm)
     tau_key_ls3 = key_shear_stress(torque_ii * load_scale, 50 mm, 14 mm, 56 mm)
     tau_key_ls4 = key_shear_stress(torque_iii * load_scale, 55 mm, 16 mm, 47 mm)

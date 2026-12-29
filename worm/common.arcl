@@ -43,21 +43,25 @@ pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text
     body = bolt(size: size, length: length)
 }
 
-pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45") {
+pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45", open: Text = "") {
     about = "Parallel round-end key with exact dimensions"
     name = item_name
     code = item_code
     material = mat
     cad = Cad { whole: true }
     let r = width / 2
-    body = extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: height)
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
+    body = extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: height)
 }
 
-pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen) {
+pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen, open: Text = "") {
     about = "Shaft keyway pocket"
     let r = width / 2
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
     let depth_over = if width <= 6 mm { 0.1 mm } else { if width <= 32 mm { 0.2 mm } else { 0.3 mm } }
-    pocket = cut(extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: depth, cad: Cad { tolerances: Tolerances { height: [depth_over, 0 mm] } }))
+    pocket = cut(extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: depth, cad: Cad { tolerances: Tolerances { height: [depth_over, 0 mm] } }))
 }
 
 pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {

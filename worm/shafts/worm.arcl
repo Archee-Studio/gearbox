@@ -42,7 +42,7 @@ pub part WormShaftSolid(pair: WormPair, line: WormLine, choices: Choices) {
     join s_stub, s_brg_l, s_tr_l, s_sh_l, s_root_l, s_core, s_root_r, s_sh_r, s_tr_r, s_brg_r
     thread = tube(d: pair.worm_tip_d, bore: pair.worm_root_d, length: pair.worm_length, cad: Cad { circles: [pair.worm_pitch_d], slant: pair.lead, kind: "worm" })
     join thread on s_core
-    kw_in = BomKeyway(width: line.key.width, depth: line.key.depth, length: line.key.length)
+    kw_in = BomKeyway(width: line.key.width, depth: line.key.depth, length: line.key.length, open: if line.key.at == 0 mm { "start" } else { "" })
     join kw_in in s_stub.side {
         at = line.key.at
     }
@@ -126,7 +126,7 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     let lip_bore = fixed.od - 8 mm
     datum_x = line.worm_centre
     shaft = WormShaftSolid(pair: pair, line: line, choices: choices)
-    key_in = BomKey(item_name: "Key, input shaft", item_code: line.key.code, width: line.key.width, height: line.key.height, length: line.key.length, mat: choices.materials.keys)
+    key_in = BomKey(item_name: "Key, input shaft", item_code: line.key.code, width: line.key.width, height: line.key.height, length: line.key.length, mat: choices.materials.keys, open: if line.key.at == 0 mm { "start" } else { "" })
     sleeve = PlainSleeve(item_name: "Sleeve, input shaft", mat: "C45", bore: pick.end_d, d: sleeve_d, length: pick.sleeve_length)
     lip = lip_seal(title: "Shaft seal, input", d: sleeve_d, outside: seal_od, width: seal_w)
     cover = WormOpenCover(bearing_od: fixed.od, seal_bore: sleeve_d, seal_od: seal_od, seal_w: seal_w, flange_d: flange_d, across: across, bolt_hole_d: bolt_hole_d, bolts: bolt_count, turn: turn, spigot: line.first - shim_at, flange_len: cover_flange)
