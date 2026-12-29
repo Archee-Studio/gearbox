@@ -4,8 +4,8 @@ pub part Wheel(x: Length, r: Length) require r > 0 mm, "a wheel needs a tip radi
     about = "The largest gear at one end of the housing: its axis along the housing and its tip radius"
 }
 
-pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, cap_edge: Length = 0.1 mm, dish: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
-    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore; cap_edge is the chamfer of the cap and dish the depth of its cast face inside the bolts"
+pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, cap_edge: Length = 0 mm, cap_thick: Length = 0 mm, cap_web: Length = 0 mm, dish: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
+    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore; cap_edge is the chamfer of the cap, 0 for a cast round, cap_thick its flange, cap_web the metal in its middle and dish the depth of its cast face inside the bolts"
     let d = bolt_nominal_dia(bolt)
     turn = if bolts == 4 { 45 deg } else { 30 deg }
     cap = if cap_d > 0 mm { cap_d } else { bore + 4.5 * d }

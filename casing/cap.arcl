@@ -13,22 +13,27 @@ pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft
     name = item_name
     material = metal
     let d = bolt_nominal_dia(seat.bolt)
-    thick = 1.4 * d
+    thick = if seat.cap_thick > 0 mm { seat.cap_thick } else { 1.2 * d }
     let r = seat.bore / 2
     let edge = seat.boss_r
     let dish = seat.dish
     let dish_r = min(r, seat.pcd / 2 - 0.9 * d)
     let lip = max(4 mm, 0.12 * r)
-    let bottom = if shaft_d > 0 mm { max(seal_w + 3 mm, 0.6 * thick) } else { 0.6 * thick }
-    let middle = if shaft_d > 0 mm { shaft_d / 2 + 0.5 mm } else { 0 mm }
+    let web = if seat.cap_web > 0 mm { seat.cap_web } else { thick - dish }
+    let deep = dish + (if shaft_d > 0 mm { seal_w + max(4 mm, 0.4 * seal_w) } else { web })
+    let middle = if shaft_d > 0 mm { shaft_d / 2 + 0.75 mm } else { 0 mm }
     let recess = if seal_d > 0 mm { seal_d } else { 2 * middle }
     require r - lip > middle, "the shaft passes inside the spigot"
-    let ch = seat.cap_edge
-    let hollow = r - lip - (spigot + thick - bottom - dish) * tan(8 deg)
-    let deep = bottom + dish
-    let relief = min(3 mm, spigot / 2)
-    let sealed = [[0 mm, recess / 2], [seal_w, recess / 2], [seal_w, middle], [bottom, middle], [bottom, max(hollow, middle + 4 mm), 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick + relief, r], [thick + relief, r - 1 mm], [thick, r - 1 mm], [thick, edge], [ch, edge], [0 mm, edge - ch]]
-    let closed = [[dish, 0 mm], [deep, 0 mm], [deep, hollow, 3 mm], [thick + spigot, r - lip], [thick + spigot, r], [thick + relief, r], [thick + relief, r - 1 mm], [thick, r - 1 mm], [thick, edge], [ch, edge], [0 mm, edge - ch], [0 mm, dish_r], [dish, dish_r - dish]]
+    let soft = if seat.cap_edge > 0 mm { 0 mm } else { 1.99 mm }
+    let ch = if seat.cap_edge > 0 mm { seat.cap_edge } else { (2 - sqrt(2)) * 2 mm }
+    let tip = thick + spigot
+    let hollow = r - lip - (tip - deep) * tan(8 deg)
+    let groove = min(2 mm, spigot / 4)
+    let fit = min(6 mm, spigot / 2)
+    let shy = r - max(1 mm, 0.035 * r)
+    let bevel = min(1 mm, (tip - thick - fit) / 2)
+    let sealed = [[dish, recess / 2], [dish + seal_w, recess / 2], [dish + seal_w, middle], [deep, middle], [deep, max(hollow, middle + 4 mm), 3 mm], [tip - 0.5 mm, r - lip], [tip, r - lip + 0.5 mm], [tip, shy - bevel], [tip - bevel, shy], [thick + fit, shy], [thick + fit, r], [thick + groove, r], [thick + groove, r - 1 mm], [thick, r - 1 mm], [thick, edge, soft], [ch, edge, soft], [0 mm, edge - ch, soft], [0 mm, dish_r], [dish, dish_r, 0.95 * dish]]
+    let closed = [[dish, 0 mm], [deep, 0 mm], [deep, hollow, 3 mm], [tip - 0.5 mm, r - lip], [tip, r - lip + 0.5 mm], [tip, shy - bevel], [tip - bevel, shy], [thick + fit, shy], [thick + fit, r], [thick + groove, r], [thick + groove, r - 1 mm], [thick, r - 1 mm], [thick, edge, soft], [ch, edge, soft], [0 mm, edge - ch, soft], [0 mm, dish_r], [dish, dish_r, 0.95 * dish]]
     body = revolve(outline: if shaft_d > 0 mm { sealed } else { closed })
     holes = hole(d: 1.1 * d, depth: thick + 1 mm)
     join holes on body {

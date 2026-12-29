@@ -150,7 +150,7 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
         at = face
     }
     join seal_iii on shaft.s0 {
-        at = face + shim_t + cap_iii.thick - 12 mm
+        at = face + shim_t + cap_iii.thick - seat.dish - 12 mm
         flip = true
     }
     join bolts_iii in cap_iii.body.start {

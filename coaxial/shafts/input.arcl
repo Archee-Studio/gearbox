@@ -80,7 +80,7 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
         at = face - shim_t - cap_i.thick
     }
     join seal_i on shaft.s0 {
-        at = face - shim_t - cap_i.thick
+        at = face - shim_t - cap_i.thick + seat.dish
     }
     join shim_i on shaft.s0 {
         at = face - shim_t

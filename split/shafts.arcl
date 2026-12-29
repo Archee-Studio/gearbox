@@ -95,7 +95,7 @@ pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_hal
         at = 271.9 mm + high
     }
     join seal_a on shaft.s_rear {
-        at = 271.9 mm + high + shim_t + cap_a.thick - 6.2 mm
+        at = 271.9 mm + high + shim_t + cap_a.thick - seat.dish - 6.2 mm
         flip = true
     }
     join bolts_b in cap_b.body.start {
@@ -414,7 +414,7 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
         at = 115 mm - low - shim_t
     }
     join seal_a on shaft.s_stub {
-        at = 115 mm - low - shim_t - cap_a.thick
+        at = 115 mm - low - shim_t - cap_a.thick + seat.dish
     }
     join brg_a on shaft.s_stub {
         at = 115 mm

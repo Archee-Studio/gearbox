@@ -469,7 +469,7 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
         at = 264.5 mm
     }
     join lip on shaft.s_brg1 {
-        at = 264.5 mm + high + shim_t + cover2.thick - 7.6 mm
+        at = 264.5 mm + high + shim_t + cover2.thick - seat.dish - 7.6 mm
         flip = true
     }
     join cover1 on shaft.s_brg1 {
