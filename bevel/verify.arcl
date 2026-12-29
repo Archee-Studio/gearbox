@@ -1,0 +1,69 @@
+arcl 0.1.0
+
+use detail.{BevelWheelDetail}
+
+use golden.{BevelHelicalReducer}
+
+use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec}
+
+use std.mcad.drives.bevel.{bevel_gear_cone_angle, bevel_max_face_width, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_speed_ratio, bevel_tip_dia}
+
+pub prop bevel_angles_orthogonal(z1: Count in 16..40, z2: Count in 40..120) {
+    abs(bevel_pinion_cone_angle(z1, z2) + bevel_gear_cone_angle(z1, z2) - 90 deg) < 0.001 deg
+}
+
+pub prop bevel_cone_pythagorean(z1: Count in 16..40, z2: Count in 40..120) {
+    let re = bevel_outer_cone_distance(4 mm, z1, z2)
+    let r1 = bevel_pitch_dia(4 mm, z1) / 2
+    let r2 = bevel_pitch_dia(4 mm, z2) / 2
+    abs(re * re - (r1 * r1 + r2 * r2)) < 0.01 mm^2
+}
+
+test "golden De 14 PA 19 bevel stage geometry matches 1:1 CAD truth" {
+    let b = BevelStageSpec()
+    invariant abs(b.delta1 + b.delta2 - 90 deg) < 0.001 deg, "pitch cones sum to 90 deg"
+    invariant abs(b.delta1 - 17.7447 deg) < 0.01 deg, "pinion cone angle delta1"
+    invariant abs(b.delta2 - 72.2553 deg) < 0.01 deg, "wheel cone angle delta2"
+    invariant abs(b.re - 209.99 mm) < 0.01 mm, "outer cone distance Re"
+    invariant abs(b.d_e1 - 128 mm) < 0.01 mm && abs(b.d_e2 - 400 mm) < 0.01 mm, "outer pitch diameters"
+    invariant abs(b.b - 59.85 mm) < 0.01 mm && b.b <= bevel_max_face_width(b.re), "face width inside Re/3"
+    invariant abs(bevel_speed_ratio(32, 100) - 3.125) < 0.001, "bevel ratio 3.125"
+    invariant abs(bevel_tip_dia(4 mm, 100, b.delta2) - 402.44 mm) < 0.1 mm, "wheel tip dia ~402.4"
+}
+
+test "golden helical stage and overall ratio match 250 mm centre distance" {
+    let s = GearboxSpec()
+    let h = s.helical
+    invariant abs(h.d_w3 - 141.36 mm) < 0.05 mm, "helical pinion pitch dia"
+    invariant abs(h.d_w4 - 358.64 mm) < 0.05 mm, "helical wheel pitch dia"
+    invariant abs(h.a_calc - 250 mm) < 0.05 mm, "helical centre distance 250 mm"
+    invariant abs(h.ratio - 2.537) < 0.002, "helical ratio 2.537"
+    invariant abs(s.total_ratio - 7.928) < 0.01, "total gearbox ratio 7.928"
+}
+
+test "three shafts, SKF bearings and housing envelope satisfy golden laws" {
+    let s = GearboxSpec()
+    invariant abs(s.shafts.s1_len - 244.5 mm) < 0.01 mm, "shaft I length"
+    invariant abs(s.shafts.s2_len - 253.5 mm) < 0.01 mm, "shaft II length"
+    invariant abs(s.shafts.s3_len - 414.5 mm) < 0.01 mm, "shaft III length"
+    invariant s.bearings.b1_code == "6406" && s.bearings.b1_d == 30 mm && s.bearings.b1_od == 90 mm, "SKF 6406"
+    invariant s.bearings.b2_code == "32008 X/VA983" && s.bearings.b2_d == 40 mm && s.bearings.b2_od == 68 mm, "SKF 32008"
+    invariant s.bearings.b3_code == "7212 BECBM" && s.bearings.b3_d == 60 mm && s.bearings.b3_od == 110 mm, "SKF 7212"
+    invariant s.housing.overall_l == 911 mm && s.housing.overall_w == 447 mm && s.housing.overall_h == 544 mm, "housing envelope"
+    invariant s.housing.oil_min_h == 78.7 mm && s.housing.oil_max_h == 93.7 mm, "oil bath limits"
+}
+
+test "assembly and detail models instantiate cleanly" {
+    let g = BevelHelicalReducer()
+    let d = BevelWheelDetail()
+    invariant g.cfg.bevel.re > 209 mm && g.cfg.helical.a_w == 250 mm, "assembly wired"
+    invariant d.pitch_d == 400 mm && d.teeth == 100, "detail bevel wheel wired"
+}
+
+test "deliberate fault: face width exceeding Re/3 violates bevel rule" {
+    let re = bevel_outer_cone_distance(4 mm, 32, 100)
+    let too_wide = 75 mm
+    invariant too_wide > bevel_max_face_width(re), "75 mm violates Re/3 limit"
+    let bad_a = 0.5 * (141.36 mm + 358.64 mm) + 12 mm
+    invariant abs(bad_a - 250 mm) > 1 mm, "wrong centre distance detected"
+}

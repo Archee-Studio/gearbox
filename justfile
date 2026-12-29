@@ -4,4 +4,4 @@ check:
     bun run .github/check.ts
 
 verify:
-    {{arc}} check design && {{arc}} test design
+    {{arc}} check worm coaxial bevel split && {{arc}} test worm/verify.arcl coaxial/verify.arcl bevel/verify.arcl split/verify.arcl

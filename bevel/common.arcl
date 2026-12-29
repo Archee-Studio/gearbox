@@ -1,0 +1,164 @@
+arcl 0.1.0
+
+use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
+
+use std.mcad.shape.{cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad, Tolerances}
+
+pub type PositiveLen = Length where self > 0 mm
+
+pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, flange_d: PositiveLen, total_len: PositiveLen, flange_at: Length, flange_len: PositiveLen) {
+    about = "Stepped cast-iron oil thrower collar"
+    name = item_name
+    material = "GX15-32"
+    let r_in = bore / 2
+    let r_body = outer_d / 2
+    let r_fl = flange_d / 2
+    let f1 = flange_at
+    let f2 = flange_at + flange_len
+    let ch = 1 mm
+    invariant r_body > r_in && r_fl >= r_body, "oil flinger radii ordered"
+    body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [total_len - ch, r_in], [total_len, r_in + ch], [total_len, r_body], [f2, r_body], [f2, r_fl], [f1, r_fl], [f1, r_body], [0 mm, r_body]])
+}
+
+pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "GX15-32") {
+    about = "Cylindrical spacer or seal sleeve"
+    name = item_name
+    material = mat
+    let r_in = bore / 2
+    let r_out = d / 2
+    let ch = 0.5 mm
+    invariant (d - bore) / 2 >= 2 mm, "sleeve wall thickness must be at least 2 mm"
+    body = revolve(outline: [[0 mm, r_in], [length - 1 mm, r_in], [length, r_in + 1 mm], [length, r_out - ch], [length - ch, r_out], [ch, r_out], [0 mm, r_out - ch]])
+}
+
+pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen, turn: Angle = 0 deg) {
+    about = "Steel adjustment shim pack under bearing cover"
+    name = item_name
+    material = "Sheet steel"
+    invariant (d - bore) / 2 >= 2 mm, "shim ring radial width must be at least 2 mm"
+    ring = tube(d: d, bore: bore, length: thick)
+    holes = cut(cylinder(d: bolt_d, length: thick))
+    join holes on ring {
+        at = 0
+        across = pcd / 2
+        around = turn
+        count = bolts
+    }
+}
+
+pub part BomSeal(item_name: Text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
+    about = "Rotary shaft lip seal with garter spring"
+    name = item_name
+    material = "NBR"
+    let r_in = bore / 2
+    let r_out = outside / 2
+    let wall = r_out - r_in
+    let case_t = max(1 mm, min(2.2 mm, wall * 0.25))
+    let back_t = max(1 mm, min(2.4 mm, width * 0.28))
+    let lip_h = max(0.8 mm, min(2 mm, wall * 0.22))
+    let gap_r = max(0.6 mm, min(1.5 mm, wall * 0.16))
+    let r_case_in = r_out - case_t
+    let x_tip = width * 0.65
+    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + gap_r], [back_t, r_in + gap_r], [x_tip, r_in], [width * 0.85, r_in + lip_h], [back_t, r_in + lip_h + gap_r], [back_t, r_case_in], [width, r_case_in], [width, r_out], [0 mm, r_out]])
+}
+
+pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "CT3") {
+    about = "Hexagon bolt with explicit BOM name"
+    name = item_name
+    code = "${size}"
+    material = mat
+    table = thread_size(size: size)
+    head = table.head
+    body = bolt(size: size, length: length)
+}
+
+pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45") {
+    about = "Parallel round-end key"
+    name = item_name
+    code = item_code
+    material = mat
+    cad = Cad { whole: true }
+    let r = width / 2
+    body = extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: height)
+}
+
+pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen) {
+    about = "Shaft keyway pocket"
+    let r = width / 2
+    let depth_over = if width <= 6 mm { 0.1 mm } else { if width <= 32 mm { 0.2 mm } else { 0.3 mm } }
+    pocket = cut(extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: depth, cad: Cad { tolerances: Tolerances { height: [depth_over, 0 mm] } }))
+}
+
+pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {
+    about = "Hub keyway slot along the bore axis"
+    let y = width / 2
+    let z = bore / 2 + hub_depth
+    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.02 mm, -0.02 mm], height: [0.2 mm, 0 mm] } }))
+}
+
+pub part BallBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, corner: Length = 1.5 mm) {
+    about = "Deep-groove ball bearing (SKF 6406)"
+    name = item_name
+    code = code_name
+    material = "100Cr6"
+    cad = Cad { carries: "both" }
+    let low = d / 2
+    let high = od / 2
+    let wall = high - low
+    let ring = 0.24 * wall
+    let r_s = min(min(corner, ring * 0.4), w * 0.3)
+    let ball_r = (high - low - 2 * ring) / 2
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring], [0 mm, low + ring, r_s]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring], [w, high - ring], [w, high, r_s], [0 mm, high, r_s]])
+    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[w / 2 - ball_r, low + ring], [w / 2 + ball_r, low + ring], [w / 2 + ball_r, high - ring], [w / 2 - ball_r, high - ring]])
+    join outer on inner
+    join balls on inner {
+        at = w / 2 - ball_r
+    }
+}
+
+pub part AngularBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, contact: Angle = 40 deg, corner: Length = 1.5 mm) {
+    about = "Angular contact ball bearing (SKF 7212 BECBM)"
+    name = item_name
+    code = code_name
+    material = "100Cr6"
+    cad = Cad { carries: "end" }
+    let low = d / 2
+    let high = od / 2
+    let wall = high - low
+    let ring = 0.25 * wall
+    let r_s = min(min(corner, ring * 0.4), w * 0.3)
+    let ball_r = (high - low - 2 * ring) / 2
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, low + ring], [0 mm, low + ring, r_s]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, high - ring], [w, high - ring], [w, high, r_s], [0 mm, high, r_s]])
+    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball", slope: contact }, outline: [[w / 2 - ball_r, low + ring], [w / 2 + ball_r, low + ring], [w / 2 + ball_r, high - ring], [w / 2 - ball_r, high - ring]])
+    join outer on inner
+    join balls on inner {
+        at = w / 2 - ball_r
+    }
+}
+
+pub part TaperBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, t: PositiveLen, b: PositiveLen, c: PositiveLen, contact: Angle = 14.17 deg, corner: Length = 1.5 mm) {
+    about = "Tapered roller bearing (SKF 32008 X/VA983)"
+    name = item_name
+    code = code_name
+    material = "100Cr6"
+    cad = Cad { carries: "end" }
+    let low = d / 2
+    let high = od / 2
+    let wall = high - low
+    let ring = 0.27 * wall
+    let r_s = min(min(corner, ring * 0.4), b * 0.3)
+    let off = t - c
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [b, low, r_s], [b, low + ring], [0 mm, low + ring, r_s]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[off, high - ring], [t, high - ring], [t, high, r_s], [off, high, r_s]])
+    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "taper", slope: contact }, outline: [[off + 0.15 * b, low + ring], [0.85 * b, low + ring], [0.85 * b, high - ring], [off + 0.15 * b, high - ring]])
+    join outer on inner {
+        at = off
+    }
+    join rollers on inner {
+        at = off + 0.15 * b
+    }
+}

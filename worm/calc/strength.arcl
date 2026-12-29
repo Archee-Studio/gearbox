@@ -15,7 +15,7 @@ use std.mcad.drives.belt.{belt_arc_correction, belt_linear_velocity, belt_open_p
 use std.mcad.drives.worm.{worm_mesh_efficiency, worm_sliding_velocity}
 
 pub part VBeltCheck(power: Power, speed: AngularVelocity, small_d: Length, large_d: Length, centre: Length, belt_count: Count = 4, enforce: Bool = true) {
-    about = "Section-A V-belt drive capacity, wrap angle, linear speed and shaft pull check"
+    about = "Section-B V-belt drive capacity, wrap angle, linear speed and shaft pull check"
     velocity = belt_linear_velocity(small_d, speed)
     wrap = belt_wrap_angle_small(small_d, large_d, centre)
     length = belt_open_pitch_length(small_d, large_d, centre)

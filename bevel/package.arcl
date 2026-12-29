@@ -1,0 +1,9 @@
+arcl 0.1.0
+
+package {
+    name: "bevel"
+    version: "0.1.0"
+    grants: []
+    deps: ["std"]
+    description: "Two-stage 90-degree bevel and helical gearbox (De 14 PA 19) built in Arc to 1:1 golden A0 and A3 drawings"
+}

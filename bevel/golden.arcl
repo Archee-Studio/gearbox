@@ -1,0 +1,115 @@
+arcl 0.1.0
+
+use housing.{BevelHousingBase, BevelHousingLid, BreatherPlug, Dipstick, DrainGasket, DrainPlug, InspectionCover, InspectionGasket}
+
+use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}
+
+use specs.{GearboxSpec}
+
+use std.mcad.fasteners.bolt.{bolt}
+
+use std.mcad.fasteners.nut.{nut}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{spring_washer}
+
+use std.paper.sheet.{Cad, Medium, Open, SheetOf, Style, Title}
+
+use tables.{BevelTechData, bevel_assembly_notes}
+
+pub part BevelHelicalReducer() {
+    about = "Two-stage 90-degree bevel and helical gearbox (De 14 PA 19) with all three shafts in Z = 0"
+    name = "Bevel-helical two-stage gearbox"
+    cfg = GearboxSpec()
+    h = cfg.housing
+    base = BevelHousingBase(h: h)
+    lid = BevelHousingLid(h: h)
+    join lid on base.rim.top {
+        centred = true
+    }
+    insp_gasket = InspectionGasket(h: h)
+    insp_cover = InspectionCover(h: h)
+    breather = BreatherPlug()
+    insp_bolt = bolt(size: .M10, length: 22 mm)
+    join insp_gasket on lid.walls.top {
+        left = h.insp_x_centre - h.x_out_left - h.insp_cover_w / 2
+        centred = true
+    }
+    join insp_cover on insp_gasket.body.top {
+        centred = true
+    }
+    join insp_bolt in insp_cover.body.top {
+        left = [12 mm, h.insp_cover_w / 2, h.insp_cover_w - 12 mm]
+        front = [12 mm, h.insp_cover_d - 12 mm]
+        lift = insp_bolt.table.head
+    }
+    join breather.stem on insp_cover.body.top {
+        centred = true
+    }
+    d_gasket = DrainGasket()
+    d_plug = DrainPlug()
+    dipstick = Dipstick()
+    join d_gasket on base.drain_boss.end {
+        centred = true
+    }
+    join d_plug.stem on d_gasket.body.end {
+        centred = true
+    }
+    join dipstick.rod on base.walls.left {
+        front = 60 mm
+        bottom = 40 mm
+        tilt = -60 deg
+    }
+    flange_bolt = bolt(size: .M10, length: 45 mm)
+    flange_washer = spring_washer(size: .M10)
+    flange_nut = nut(size: .M10)
+    pin_l = taper_pin(d: 6 mm, length: 40 mm)
+    pin_r = taper_pin(d: 6 mm, length: 40 mm)
+    join flange_bolt in lid.rim.top {
+        from = base.walls
+        left = [-256 mm - h.x_out_left, 369.4 mm - h.x_out_left, 430.5 mm - h.x_out_left]
+        front = [h.outer_w / 2 - 135.5 mm, h.outer_w / 2 + 105.5 mm]
+        lift = flange_bolt.table.head
+    }
+    join flange_washer on base.rim.bottom {
+        from = base.walls
+        left = [-256 mm - h.x_out_left, 369.4 mm - h.x_out_left, 430.5 mm - h.x_out_left]
+        front = [h.outer_w / 2 - 135.5 mm, h.outer_w / 2 + 105.5 mm]
+    }
+    join flange_nut on base.rim.bottom {
+        from = base.walls
+        left = [-256 mm - h.x_out_left, 369.4 mm - h.x_out_left, 430.5 mm - h.x_out_left]
+        front = [h.outer_w / 2 - 135.5 mm, h.outer_w / 2 + 105.5 mm]
+        lift = 2.5 mm
+    }
+    join pin_l in lid.rim.top {
+        from = base.walls
+        left = -171.5 mm - h.x_out_left
+        front = h.outer_w / 2 - 135.5 mm
+        lift = 1 mm
+    }
+    join pin_r in lid.rim.top {
+        from = base.walls
+        left = 470.5 mm - h.x_out_left
+        front = h.outer_w / 2 + 105.5 mm
+        lift = 1 mm
+    }
+    shaft1 = ShaftIAssembly(cfg: cfg)
+    shaft2 = ShaftIIAssembly(cfg: cfg)
+    shaft3 = ShaftIIIAssembly(cfg: cfg)
+    join shaft2.shaft.s_brg1 on base.bore2 {
+        at = 13.94 mm
+        overlap = [shaft1.pinion]
+    }
+    join shaft3.shaft.s_brg1 on base.bore3 {
+        at = 10.44 mm
+        overlap = [shaft2.pinion]
+    }
+    join shaft1.shaft.s_pinion on base.cart_boss {
+        at = 392.13 mm - h.x_out_right
+        overlap = [shaft2.wheel]
+    }
+    tech = BevelTechData(cfg: cfg)
+    cad = Cad { mend: false, sheet: "A0", scale: 0.5, standard: "TCVN", language: "en", style: Style { hatch: [2.2, 1.6] mm }, views: ["front", "left", "section_top"], roughness: "Rz 40", general: "H8 / h8", limits: true, hidden: false, sheets: [SheetOf { of: "shaft2.wheel", accuracy: "8" }], medium: [Medium { of: "base.room", kind: "oil", mode: "bath", high: h.oil_high_z, low: h.oil_low_z, views: ["front", "left"] }], open: [Open { of: "shaft1.cart", view: "front", at: [0 mm], outline: [[-55 mm, -80 mm], [100 mm, -80 mm], [100 mm, 80 mm], [-55 mm, 80 mm]] }], shafts: false, requirements: false, notes: bevel_assembly_notes(), tables: [tech.table], title: Title { project: "Mixer drum drive", name: "Bevel-helical two-stage gearbox", number: "DE14-PA19-00", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}

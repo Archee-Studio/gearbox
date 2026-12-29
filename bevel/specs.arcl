@@ -1,0 +1,319 @@
+arcl 0.1.0
+
+use std.mcad.drives.bevel.{bevel_axial_force, bevel_gear_cone_angle, bevel_max_face_width, bevel_mean_cone_distance, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_radial_force, bevel_speed_ratio, bevel_tangential_force, bevel_tip_dia}
+
+pub part DutySpec() {
+    about = "Golden De 14 PA 19 mixer drum drive duty and efficiency chain"
+    drum_power = 5.30 kW
+    drum_speed = 55 rpm
+    years = 8
+    days_per_year = 291
+    shifts_per_day = 2
+    hours_per_shift = 8
+    total_hours = years * days_per_year * shifts_per_day * hours_per_shift
+    eta_belt = 0.95
+    eta_bearing = 0.99
+    eta_bevel = 0.97
+    eta_helical = 0.98
+    eta_coupling = 0.98
+    eta_total = eta_belt * eta_bevel * eta_helical * eta_coupling * (eta_bearing ^ 3)
+    eq_power = 3.831 kW
+    req_motor_power = 4.461 kW
+    motor_power_rated = 7.5 kW
+    motor_power_used = 6.23 kW
+    motor_speed = 970 rpm
+    belt_ratio_nom = 2.205
+    belt_ratio_act = 2.200
+    belt_d1 = 163 mm
+    belt_d2 = 355 mm
+    belt_len = 1600 mm
+    belt_count = 3
+    belt_width = 63 mm
+    belt_centre = 381.3 mm
+    belt_radial = 1202.6 N
+    belt_tan = 753.4 N
+    belt_tension = 621 N
+    power_i = 5.86 kW
+    power_ii = 5.63 kW
+    power_iii = 5.46 kW
+    speed_i = 439.91 rpm
+    speed_ii = 139.65 rpm
+    speed_iii = 54.98 rpm
+    torque_motor = 61.38 Nm
+    torque_i = 127.26 Nm
+    torque_ii = 384.59 Nm
+    torque_iii = 948.54 Nm
+    torque_drum = 920.27 Nm
+    u_bevel_nom = 3.15
+    u_helical_nom = 2.54
+    u_gearbox_nom = 8.00
+    u_total_nom = 17.636
+    invariant total_hours == 37248, "service life must equal 37,248 hours"
+    invariant abs(eta_total - 0.8587) < 0.002, "overall drive efficiency matches 0.8587"
+    invariant motor_power_rated >= req_motor_power, "selected motor power exceeds requirement"
+}
+
+pub part BevelStageSpec(m_e: Length = 4 mm, z1: Count = 32, z2: Count = 100, face_width: Length = 59.85 mm, alpha: Angle = 20 deg, torque_i: Torque = 127.26 Nm) {
+    about = "Stage 1 orthogonal 90-degree straight bevel gear pair"
+    module_outer = m_e
+    teeth_pinion = z1
+    teeth_wheel = z2
+    pressure_angle = alpha
+    shift = 0
+    accuracy = "8"
+    b = face_width
+    ratio = bevel_speed_ratio(z1, z2)
+    d_e1 = bevel_pitch_dia(m_e, z1)
+    d_e2 = bevel_pitch_dia(m_e, z2)
+    re = bevel_outer_cone_distance(m_e, z1, z2)
+    rm = bevel_mean_cone_distance(re, b)
+    ri = re - b
+    b_max = bevel_max_face_width(re)
+    m_m = m_e * (rm / re)
+    d_m1 = d_e1 * (rm / re)
+    d_m2 = d_e2 * (rm / re)
+    delta1 = bevel_pinion_cone_angle(z1, z2)
+    delta2 = bevel_gear_cone_angle(z1, z2)
+    h_a = m_e
+    h_f = 1.2 * m_e
+    delta1_f = delta1 - atan(h_f / re)
+    delta2_f = delta2 - atan(h_f / re)
+    d_ae1 = bevel_tip_dia(m_e, z1, delta1)
+    d_ae2 = bevel_tip_dia(m_e, z2, delta2)
+    d_fe1 = d_e1 - 2 * h_f * cos(delta1)
+    d_fe2 = d_e2 - 2 * h_f * cos(delta2)
+    d_ai1 = d_ae1 * (ri / re)
+    d_fi1 = d_fe1 * (ri / re)
+    d_ai2 = d_ae2 * (ri / re)
+    d_fi2 = d_fe2 * (ri / re)
+    apex_to_heel_x = re * cos(delta1)
+    apex_to_heel_y = re * cos(delta2)
+    wheel_apex_h = 91 mm
+    wheel_hub_d = 64 mm
+    wheel_hub_l = 70 mm
+    wheel_bore_d = 50 mm
+    wheel_rim_corner_h = 47.7 mm
+    wheel_web_back_h = 22.29 mm
+    wheel_web_front_h = 41.61 mm
+    wheel_tip_drawing = 402 mm
+    pinion_bore_d = 25 mm
+    pinion_hub_l = 58 mm
+    psi_be = b / re
+    ft = bevel_tangential_force(torque_i, d_m1)
+    fr1 = bevel_radial_force(ft, alpha, delta1)
+    fa1 = bevel_axial_force(ft, alpha, delta1)
+    sigma_h = 380.7 MPa
+    sigma_h_lim = 433.6 MPa
+    sigma_f = 95.4 MPa
+    sigma_f_lim = 257.1 MPa
+    invariant abs(delta1 + delta2 - 90 deg) < 0.001 deg, "bevel pitch cones must sum to 90 deg"
+    invariant b <= b_max, "bevel face width must not exceed Re / 3"
+    invariant d_ae1 > d_e1 && d_e1 > d_m1 && d_ae2 > d_e2 && d_e2 > d_m2, "bevel diameters ordered"
+    invariant sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "bevel stage passes contact and bending limits"
+}
+
+pub part HelicalStageSpec(m_n: Length = 2.5 mm, z3: Count = 54, z4: Count = 137, beta: Angle = 17.254 deg, centre: Length = 250 mm, b3: Length = 67.5 mm, b4: Length = 62.5 mm, torque_ii: Torque = 384.59 Nm) {
+    about = "Stage 2 helical cylindrical gear pair at 250 mm centre distance"
+    module_n = m_n
+    teeth_pinion = z3
+    teeth_wheel = z4
+    helix = beta
+    pressure_angle_n = 20 deg
+    shift = 0
+    accuracy = "9"
+    a_w = centre
+    width_pinion = b3
+    width_wheel = b4
+    ratio = z4 / z3
+    m_t = m_n / cos(beta)
+    d_w3 = m_t * z3
+    d_w4 = m_t * z4
+    a_calc = 0.5 * (d_w3 + d_w4)
+    d_a3 = d_w3 + 2 * m_n
+    d_a4 = d_w4 + 2 * m_n
+    d_f3 = d_w3 - 2.5 * m_n
+    d_f4 = d_w4 - 2.5 * m_n
+    pinion_bore_d = 45 mm
+    wheel_bore_d = 80 mm
+    wheel_hub_d = 94 mm
+    wheel_web_t = 24.5 mm
+    wheel_light_d = 30.5 mm
+    wheel_light_pcd = 216 mm
+    ft = 2 * torque_ii * (1 rad) / d_w3
+    fr = ft * tan(pressure_angle_n) / cos(beta)
+    fa = ft * tan(beta)
+    sigma_h = 371.5 MPa
+    sigma_h_lim = 450.3 MPa
+    sigma_f = 135.3 MPa
+    sigma_f_lim = 236.6 MPa
+    invariant abs(a_calc - a_w) < 0.05 mm, "helical pitch diameters match 250 mm centre distance"
+    invariant width_pinion > width_wheel, "helical pinion is wider than wheel"
+    invariant sigma_h <= sigma_h_lim && sigma_f <= sigma_f_lim, "helical stage passes contact and bending limits"
+}
+
+pub part BearingSpec() {
+    about = "Exact SKF bearing envelopes and load ratings for all three shafts"
+    b1_code = "6406"
+    b1_d = 30 mm
+    b1_od = 90 mm
+    b1_w = 23 mm
+    b1_c = 43.6 kN
+    b1_c0 = 23.6 kN
+    b1_span = 75.5 mm
+    b2_code = "32008 X/VA983"
+    b2_d = 40 mm
+    b2_od = 68 mm
+    b2_w = 19 mm
+    b2_c = 49.5 kN
+    b2_c0 = 67.0 kN
+    b2_alpha = 14.17 deg
+    b2_span = 234.5 mm
+    b3_code = "7212 BECBM"
+    b3_d = 60 mm
+    b3_od = 110 mm
+    b3_w = 22 mm
+    b3_c = 61.0 kN
+    b3_c0 = 50.0 kN
+    b3_alpha = 40 deg
+    b3_span = 242.5 mm
+    invariant b1_od > b1_d && b2_od > b2_d && b3_od > b3_d, "bearing outer diameters exceed bores"
+    invariant b1_w > 0 mm && b2_w > 0 mm && b3_w > 0 mm, "bearing widths positive"
+}
+
+pub part ShaftLineSpec() {
+    about = "1:1 axial station coordinates for shafts I, II and III with origin at bevel apex / shaft III"
+    s1_x_start = 143.5 mm
+    s1_pinion_l = 58.0 mm
+    s1_pinion_d = 25 mm
+    s1_sp1_l = 18.0 mm
+    s1_sp1_d = 28 mm
+    s1_brg1_l = 23.0 mm
+    s1_brg_d = 30 mm
+    s1_mid_l = 52.5 mm
+    s1_mid_d = 35 mm
+    s1_brg2_l = 23.0 mm
+    s1_seal_l = 30.0 mm
+    s1_seal_d = 28 mm
+    s1_stub_l = 40.0 mm
+    s1_stub_d = 25 mm
+    s1_len = s1_pinion_l + s1_sp1_l + s1_brg1_l + s1_mid_l + s1_brg2_l + s1_seal_l + s1_stub_l
+    s1_brg1_x = s1_x_start + s1_pinion_l + s1_sp1_l
+    s1_brg2_x = s1_brg1_x + s1_brg1_l + s1_mid_l
+    s1_cart_od = 104 mm
+    s1_cart_bore = 90 mm
+    s1_cart_len = 102.3 mm
+    s1_cart_x0 = 211.2 mm
+    s1_cap_od = 130 mm
+    s1_cap_x0 = 315.5 mm
+    s1_cap_l = 9.5 mm
+    s1_flange_bolt_x = 268.3 mm
+    s1_flange_bolt_y = 68.0 mm
+    s2_y_start = -145.0 mm
+    s2_brg1_l = 19.0 mm
+    s2_brg_d = 40 mm
+    s2_sp1_l = 35.0 mm
+    s2_sp1_d = 45 mm
+    s2_bevel_l = 70.0 mm
+    s2_bevel_d = 50 mm
+    s2_sh_l = 15.0 mm
+    s2_sh_d = 60 mm
+    s2_hel_l = 67.5 mm
+    s2_hel_d = 45 mm
+    s2_sp2_l = 28.0 mm
+    s2_sp2_d = 43 mm
+    s2_brg2_l = 19.0 mm
+    s2_len = s2_brg1_l + s2_sp1_l + s2_bevel_l + s2_sh_l + s2_hel_l + s2_sp2_l + s2_brg2_l
+    s2_cover_od = 110 mm
+    s2_cover_pcd = 90 mm
+    s3_y_start = -148.5 mm
+    s3_brg1_l = 22.0 mm
+    s3_brg_d = 60 mm
+    s3_sp1_l = 35.0 mm
+    s3_sp1_d = 64 mm
+    s3_tr_l = 56.0 mm
+    s3_tr_d = 70 mm
+    s3_loc_l = 32.0 mm
+    s3_loc_d = 94 mm
+    s3_hel_l = 62.5 mm
+    s3_hel_d = 80 mm
+    s3_sp2_l = 35.0 mm
+    s3_sp2_d = 62 mm
+    s3_brg2_l = 22.0 mm
+    s3_stub_l = 150.0 mm
+    s3_stub_d = 50 mm
+    s3_len = s3_brg1_l + s3_sp1_l + s3_tr_l + s3_loc_l + s3_hel_l + s3_sp2_l + s3_brg2_l + s3_stub_l
+    s3_cover_od = 155 mm
+    s3_cover_pcd = 130 mm
+    invariant abs(s1_len - 244.5 mm) < 0.01 mm, "shaft I length equals 244.5 mm"
+    invariant abs(s2_len - 253.5 mm) < 0.01 mm, "shaft II length equals 253.5 mm"
+    invariant abs(s3_len - 414.5 mm) < 0.01 mm, "shaft III length equals 414.5 mm"
+}
+
+pub part HousingSpec() {
+    about = "Exact cast-iron GX15-32 bevel-helical housing envelope and fitting dimensions"
+    overall_l = 911 mm
+    overall_w = 447 mm
+    overall_h = 544 mm
+    split_h = 250.5 mm
+    wall = 11 mm
+    inner_w = 187 mm
+    inner_half = inner_w / 2
+    outer_w = inner_w + 2 * wall
+    x_in_left = -230.5 mm
+    x_in_right = 460.0 mm
+    x_out_left = x_in_left - wall
+    x_out_right = x_in_right + wall
+    flange_x_left = -270.5 mm
+    flange_x_right = 486.0 mm
+    flange_w = 341 mm
+    flange_up = 15.0 mm
+    flange_down = 16.5 mm
+    foot_len = 704 mm
+    foot_w = 341 mm
+    foot_t = 26 mm
+    foot_recess = 10 mm
+    foot_x_left = -232 mm
+    foot_x_right = foot_x_left + foot_len
+    foot_bolt_d = 24 mm
+    foot_boss_d = 45 mm
+    foot_pitch_x = 465 mm
+    foot_pitch_y = 270 mm
+    foot_bolt_x0 = -125.7 mm
+    foot_bolt_x1 = foot_bolt_x0 + foot_pitch_x
+    insp_w = 200 mm
+    insp_d = 150 mm
+    insp_cover_w = 244 mm
+    insp_cover_d = 190 mm
+    insp_x_centre = 127.3 mm
+    crown_h = 488.7 mm
+    insp_top_h = 513.7 mm
+    breather_top_h = 543.7 mm
+    oil_min_h = 78.7 mm
+    oil_max_h = 93.7 mm
+    oil_low_z = oil_min_h - split_h
+    oil_high_z = oil_max_h - split_h
+    drain_h = 25.0 mm
+    drain_z = drain_h - split_h
+    lift_x0 = -138.2 mm
+    lift_x1 = 394.2 mm
+    lift_h = 461.7 mm
+    lift_bore_d = 30 mm
+    cart_boss_x0 = 471.0 mm
+    cart_boss_x1 = 530.0 mm
+    invariant outer_w == 209 mm, "housing outer body width equals 209 mm"
+    invariant oil_min_h < oil_max_h, "oil level band ordered"
+    invariant overall_h > breather_top_h - 1 mm, "overall height matches breather crown"
+    invariant wall >= 8 mm, "casting wall meets minimum thickness"
+}
+
+pub part GearboxSpec() {
+    about = "Combined 1:1 golden specification for the bevel-helical reducer"
+    duty = DutySpec()
+    bevel = BevelStageSpec(torque_i: duty.torque_i)
+    helical = HelicalStageSpec(torque_ii: duty.torque_ii)
+    bearings = BearingSpec()
+    shafts = ShaftLineSpec()
+    housing = HousingSpec()
+    total_ratio = bevel.ratio * helical.ratio
+    invariant abs(total_ratio - 7.928) < 0.01, "actual gearbox ratio equals 7.928"
+}

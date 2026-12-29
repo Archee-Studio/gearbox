@@ -1,0 +1,251 @@
+arcl 0.1.0
+
+use specs.{HousingSpec}
+
+use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.shape.{block, cylinder, extrude, hex, tube}
+
+use std.paper.sheet.{Cad, Thread}
+
+pub part BevelHousingBase(h: HousingSpec) {
+    about = "Lower GX15-32 cast-iron housing half with split flange, bearing bosses, ribs and foundation foot"
+    name = "Lower housing"
+    material = "GX15-32"
+    cad = Cad { kind: "cast" }
+    let w = h.wall
+    let iw = h.inner_w
+    let bw = h.outer_w
+    let x0 = h.x_out_left
+    let x1 = h.x_out_right
+    let body_l = x1 - x0
+    let z_bot = -h.split_h
+    let z_foot_top = z_bot + h.foot_t
+    let z_recess = z_bot + h.foot_recess
+    wall_thickness = w
+    floor_thickness = w
+    invariant wall_thickness >= 8 mm && floor_thickness >= 8 mm, "base casting thickness at least 8 mm"
+    walls = extrude(view: "front", length: bw, outline: [[x0, 0 mm], [x0, z_foot_top, 12 mm], [x1, z_foot_top, 12 mm], [x1, 0 mm]])
+    room = cut(block(length: body_l - 2 * w, width: iw, height: -z_foot_top - w + 1 mm, round: 10 mm, corners: ["upright"]))
+    join room on walls {
+        left = w
+        front = w
+        top = -1 mm
+    }
+    foot = block(length: h.foot_len, width: h.foot_w, height: h.foot_t, round: 14 mm, corners: ["upright"])
+    foot_recess = cut(block(length: h.foot_len - 80 mm, width: iw, height: h.foot_recess, round: 8 mm, corners: ["upright"]))
+    foot_boss = cut(cylinder(d: h.foot_boss_d, length: 4 mm))
+    foot_holes = hole(d: h.foot_bolt_d, depth: h.foot_t + 6 mm)
+    join foot on walls {
+        left = h.foot_x_left - x0
+        centred = true
+        bottom = z_bot - z_foot_top
+    }
+    join foot_recess in foot.bottom {
+        centred = true
+    }
+    join foot_boss in foot.top {
+        from = walls
+        left = [h.foot_bolt_x0 - x0, h.foot_bolt_x1 - x0]
+        front = [h.outer_w / 2 - h.foot_pitch_y / 2, h.outer_w / 2 + h.foot_pitch_y / 2]
+        lift = 0.2 mm
+    }
+    join foot_holes in foot.top {
+        from = walls
+        left = [h.foot_bolt_x0 - x0, h.foot_bolt_x1 - x0]
+        front = [h.outer_w / 2 - h.foot_pitch_y / 2, h.outer_w / 2 + h.foot_pitch_y / 2]
+    }
+    rim = block(length: h.flange_x_right - h.flange_x_left, width: h.flange_w, height: h.flange_down, round: 18 mm, corners: ["upright"])
+    join rim on walls {
+        left = h.flange_x_left - x0
+        top = 0 mm
+        centred = true
+    }
+    boss2 = cylinder(view: "front", d: 112 mm, length: bw + 56 mm)
+    boss3 = cylinder(view: "front", d: 156 mm, length: bw + 56 mm)
+    bore2 = cut(cylinder(view: "front", d: 68 mm @ H7, length: bw + 64 mm))
+    bore3 = cut(cylinder(view: "front", d: 110 mm @ H7, length: bw + 64 mm))
+    join boss2 on walls {
+        left = 250 mm - x0
+        centred = true
+        top = 0 mm
+    }
+    join boss3 on walls {
+        left = 0 mm - x0
+        centred = true
+        top = 0 mm
+    }
+    join bore2 on boss2 {
+        centred = true
+    }
+    join bore3 on boss3 {
+        centred = true
+    }
+    cart_boss = tube(view: "right", d: 162 mm, bore: 104 mm @ H7, length: h.cart_boss_x1 - h.cart_boss_x0)
+    cart_cut = cut(cylinder(view: "right", d: 104 mm, length: 90 mm))
+    join cart_boss on walls.right {
+        centred = true
+        top = 0 mm
+    }
+    join cart_cut on walls {
+        left = body_l - 25 mm
+        centred = true
+        top = 0 mm
+    }
+    drain_boss = cylinder(view: "right", d: 36 mm, length: 6 mm, start_fillet: 2 mm)
+    drain_hole = cut(cylinder(view: "right", d: 20 mm, length: 24 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
+    join drain_boss on walls.left {
+        bottom = h.drain_h - h.foot_t
+        centred = true
+    }
+    join drain_hole in drain_boss.end {
+        centred = true
+    }
+    flange_holes = hole(d: 11 mm, depth: h.flange_down + 4 mm)
+    join flange_holes in rim.top {
+        from = walls
+        left = [-256 mm - x0, 369.4 mm - x0, 430.5 mm - x0]
+        front = [h.outer_w / 2 - 135.5 mm, h.outer_w / 2 + 105.5 mm]
+    }
+    rib_l = block(length: 14 mm, width: h.foot_w - 30 mm, height: -z_foot_top - h.flange_down - 10 mm)
+    rib_r = block(length: 14 mm, width: h.foot_w - 30 mm, height: -z_foot_top - h.flange_down - 10 mm)
+    join rib_l on walls {
+        left = 0 mm - x0 - 7 mm
+        centred = true
+        bottom = 0 mm
+    }
+    join rib_r on walls {
+        left = 250 mm - x0 - 7 mm
+        centred = true
+        bottom = 0 mm
+    }
+}
+
+pub part BevelHousingLid(h: HousingSpec) {
+    about = "Upper GX15-32 cast-iron housing cover with inspection opening, breather boss and lifting lugs"
+    name = "Upper housing"
+    material = "GX15-32"
+    cad = Cad { kind: "cast" }
+    let w = h.wall
+    let iw = h.inner_w
+    let bw = h.outer_w
+    let x0 = h.x_out_left
+    let x1 = h.x_out_right
+    let body_l = x1 - x0
+    let z_top = h.crown_h - h.split_h
+    wall_thickness = w
+    invariant wall_thickness >= 8 mm, "lid wall thickness at least 8 mm"
+    walls = extrude(view: "front", length: bw, outline: [[x0, 0 mm], [x1, 0 mm], [x1, z_top - 40 mm, 30 mm], [x1 - 60 mm, z_top, 25 mm], [x0 + 60 mm, z_top, 25 mm], [x0, z_top - 40 mm, 30 mm]])
+    room = cut(block(length: body_l - 2 * w, width: iw, height: z_top - w + 1 mm, round: 10 mm, corners: ["upright"]))
+    join room on walls {
+        left = w
+        front = w
+        bottom = -1 mm
+    }
+    rim = block(length: h.flange_x_right - h.flange_x_left, width: h.flange_w, height: h.flange_up, round: 18 mm, corners: ["upright"])
+    join rim on walls {
+        left = h.flange_x_left - x0
+        bottom = 0 mm
+        centred = true
+    }
+    insp_cut = cut(block(length: h.insp_w, width: h.insp_d, height: 3 * w))
+    join insp_cut on walls.top {
+        left = h.insp_x_centre - x0 - h.insp_w / 2
+        centred = true
+    }
+    lug_l = tube(view: "front", d: 62 mm, bore: h.lift_bore_d, length: 18 mm)
+    lug_r = tube(view: "front", d: 62 mm, bore: h.lift_bore_d, length: 18 mm)
+    join lug_l on walls {
+        left = h.lift_x0 - x0
+        centred = true
+        bottom = h.lift_h - h.split_h - 31 mm
+    }
+    join lug_r on walls {
+        left = h.lift_x1 - x0
+        centred = true
+        bottom = h.lift_h - h.split_h - 31 mm
+    }
+    flange_holes = hole(d: 11 mm, depth: h.flange_up + 4 mm)
+    join flange_holes in rim.top {
+        from = walls
+        left = [-256 mm - x0, 369.4 mm - x0, 430.5 mm - x0]
+        front = [h.outer_w / 2 - 135.5 mm, h.outer_w / 2 + 105.5 mm]
+    }
+}
+
+pub part InspectionGasket(h: HousingSpec) {
+    about = "2 mm rubber gasket under top inspection cover"
+    name = "Inspection cover gasket"
+    material = "Rubber"
+    body = block(length: h.insp_cover_w, width: h.insp_cover_d, height: 2 mm, round: 6 mm, corners: ["upright"])
+    opening = cut(block(length: h.insp_w, width: h.insp_d, height: 4 mm))
+    join opening on body {
+        centred = true
+    }
+}
+
+pub part InspectionCover(h: HousingSpec) {
+    about = "Cast-iron GX15-32 inspection cover 244 x 190 mm with M27 breather port"
+    name = "Inspection cover"
+    material = "GX15-32"
+    body = block(length: h.insp_cover_w, width: h.insp_cover_d, height: 23 mm, round: 6 mm, corners: ["upright"])
+    breather_hole = cut(cylinder(view: "top", d: 27 mm, length: 28 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } }))
+    bolt_holes = hole(d: 11 mm, depth: 26 mm)
+    join breather_hole on body {
+        centred = true
+    }
+    join bolt_holes in body.top {
+        left = [12 mm, h.insp_cover_w / 2, h.insp_cover_w - 12 mm]
+        front = [12 mm, h.insp_cover_d - 12 mm]
+    }
+}
+
+pub part BreatherPlug() {
+    about = "M27 steel breather tube and vent cap"
+    name = "Breather"
+    material = "CT3"
+    stem = cylinder(view: "top", d: 27 mm, length: 16 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } })
+    collar = cylinder(view: "top", d: 36 mm, length: 14 mm, end_chamfer: 1 mm)
+    bore = cut(cylinder(view: "top", d: 14 mm, length: 32 mm))
+    join collar on stem.end {
+        centred = true
+    }
+    join bore in stem.start {
+        centred = true
+    }
+}
+
+pub part DrainPlug() {
+    about = "M20x1.5 hexagon oil drain plug"
+    name = "Drain plug"
+    material = "CT3"
+    cad = Cad { whole: true }
+    stem = cylinder(view: "right", d: 20 mm, length: 16 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } })
+    head = extrude(view: "right", length: 10 mm, outline: hex(24 mm), cad: Cad { hex: 24 mm })
+    join head on stem.end {
+        centred = true
+    }
+}
+
+pub part DrainGasket() {
+    about = "Copper sealing washer under drain plug"
+    name = "Drain plug washer"
+    material = "Copper"
+    body = tube(view: "right", d: 30 mm, bore: 20 mm, length: 2 mm)
+}
+
+pub part Dipstick() {
+    about = "M20 angled 60-degree oil level dipstick"
+    name = "Dipstick"
+    material = "CT3"
+    cad = Cad { whole: true }
+    rod = cylinder(view: "top", d: 8 mm, length: 110 mm)
+    neck = cylinder(view: "top", d: 20 mm, length: 14 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } })
+    cap = cylinder(view: "top", d: 26 mm, length: 6 mm, end_chamfer: 1 mm, cad: Cad { knurl: "diamond" })
+    join neck on rod.end {
+        centred = true
+    }
+    join cap on neck.end {
+        centred = true
+    }
+}

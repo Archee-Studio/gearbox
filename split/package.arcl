@@ -1,0 +1,9 @@
+arcl 0.1.0
+
+package {
+    name: "split"
+    version: "0.1.0"
+    grants: []
+    deps: ["std"]
+    description: "Split high-speed 2-stage helical-spur gearbox (1:1 golden fidelity)"
+}

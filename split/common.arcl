@@ -1,0 +1,202 @@
+arcl 0.1.0
+
+use specs.{bearing_bore_d, bearing_outer_d, bearing_width}
+
+use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
+
+use std.mcad.fasteners.nut.{NutSize, nut}
+
+use std.mcad.fasteners.washer.{WasherSize, spring_washer}
+
+use std.mcad.shape.{cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad, Tolerances}
+
+pub type PositiveLen = Length where self > 0 mm
+
+pub part OilFlinger(item_name: Text, bore: PositiveLen, outer_d: PositiveLen, total_len: PositiveLen, flange_d: PositiveLen, mat: Text = "CT3") {
+    about = "Stepped steel oil slinger ring"
+    name = item_name
+    material = mat
+    let r_in = bore / 2
+    let r_body = outer_d / 2
+    let r_fl = flange_d / 2
+    let f1 = max(2 mm, total_len * 0.25)
+    let f2 = min(total_len - 2 mm, total_len * 0.72)
+    let ch = 0.8 mm
+    body = revolve(outline: [[0 mm, r_in + ch], [ch, r_in], [total_len - ch, r_in], [total_len, r_in + ch], [total_len, r_body], [f2, r_body], [f2, r_fl], [f1, r_fl], [f1, r_body], [0 mm, r_body]])
+}
+
+pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "CT3") {
+    about = "Cylindrical spacer sleeve"
+    name = item_name
+    material = mat
+    let ch = 0.5 mm
+    invariant (d - bore) / 2 >= 2 mm, "sleeve wall must be at least 2 mm"
+    body = tube(d: d, bore: bore, length: length, start_chamfer: ch, end_chamfer: ch)
+}
+
+pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen) {
+    about = "Bearing adjustment shim ring"
+    name = item_name
+    material = "C45"
+    invariant (d - bore) / 2 >= 2 mm, "shim ring wall must be at least 2 mm"
+    ring = tube(d: d, bore: bore, length: thick)
+    holes = cut(cylinder(d: bolt_d, length: thick))
+    join holes on ring {
+        at = 0 mm
+        across = pcd / 2
+        around = 0 deg
+        count = bolts
+    }
+}
+
+pub part BomSeal(item_name: Text, bore: PositiveLen, outside: PositiveLen, width: PositiveLen) {
+    about = "Rotary rubber lip seal"
+    name = item_name
+    material = "Rubber"
+    let r_in = bore / 2
+    let r_out = outside / 2
+    let t = max(1 mm, (r_out - r_in) * 0.28)
+    let bt = max(1.2 mm, width * 0.3)
+    ring = revolve(cad: Cad { hatch: true }, outline: [[0 mm, r_in + 0.8 mm], [bt, r_in + 0.8 mm], [width * 0.65, r_in], [width * 0.85, r_in + 1.2 mm], [bt, r_in + 2.0 mm], [bt, r_out - t], [width, r_out - t], [width, r_out], [0 mm, r_out]])
+}
+
+pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45") {
+    about = "Parallel round-end key"
+    name = item_name
+    code = item_code
+    material = mat
+    cad = Cad { whole: true }
+    let r = width / 2
+    body = extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: height)
+}
+
+pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen) {
+    about = "Shaft keyway seat"
+    let r = width / 2
+    let d_over = if width <= 6 mm { 0.1 mm } else { 0.2 mm }
+    pocket = cut(extrude(outline: [[0 mm, -r, r], [length, -r, r], [length, r, r], [0 mm, r, r]], length: depth, cad: Cad { tolerances: Tolerances { height: [d_over, 0 mm] } }))
+}
+
+pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {
+    about = "Hub bore keyway slot"
+    let y = width / 2
+    let z = bore / 2 + hub_depth
+    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.021 mm, -0.021 mm], height: [0.2 mm, 0 mm] } }))
+}
+
+pub part BallBearingPart(item_name: Text, code_name: Text) {
+    about = "Single-row deep-groove ball bearing"
+    name = item_name
+    code = code_name
+    material = "100Cr6"
+    cad = Cad { carries: "both" }
+    let r_in = bearing_bore_d(code_name) / 2
+    let r_out = bearing_outer_d(code_name) / 2
+    let w = bearing_width(code_name)
+    let wall = r_out - r_in
+    let ring = 0.28 * wall
+    let r_s = min(1.2 mm, ring * 0.35)
+    let r_ball = (wall - 2 * ring) / 2
+    let r_mid = (r_in + r_out) / 2
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, r_in, r_s], [w, r_in, r_s], [w, r_in + ring], [0 mm, r_in + ring]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, r_out - ring], [w, r_out - ring], [w, r_out, r_s], [0 mm, r_out, r_s]])
+    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball" }, outline: [[w / 2 - r_ball, r_mid - r_ball], [w / 2 + r_ball, r_mid - r_ball], [w / 2 + r_ball, r_mid + r_ball], [w / 2 - r_ball, r_mid + r_ball]])
+    join outer on inner
+    join balls on inner {
+        at = w / 2 - r_ball
+    }
+}
+
+pub part CylRollerBearingPart(item_name: Text, code_name: Text) {
+    about = "Single-row cylindrical roller bearing (floating outer ring)"
+    name = item_name
+    code = code_name
+    material = "100Cr6"
+    cad = Cad { carries: "radial" }
+    let r_in = bearing_bore_d(code_name) / 2
+    let r_out = bearing_outer_d(code_name) / 2
+    let w = bearing_width(code_name)
+    let wall = r_out - r_in
+    let ring = 0.28 * wall
+    let r_s = min(1.2 mm, ring * 0.35)
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, r_in, r_s], [w, r_in, r_s], [w, r_in + ring], [0 mm, r_in + ring]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, r_out - ring], [w, r_out - ring], [w, r_out, r_s], [0 mm, r_out, r_s]])
+    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: "cylinder" }, outline: [[0.2 * w, r_in + ring], [0.8 * w, r_in + ring], [0.8 * w, r_out - ring], [0.2 * w, r_out - ring]])
+    join outer on inner
+    join rollers on inner {
+        at = 0.2 * w
+    }
+}
+
+pub part CirclipPart(item_name: Text, d: PositiveLen, od: PositiveLen, thick: PositiveLen = 1.75 mm) {
+    about = "Spring retaining circlip"
+    name = item_name
+    material = "CT3"
+    invariant (od - d) / 2 >= 2 mm, "circlip radial wall must be at least 2 mm"
+    body = tube(d: od, bore: d, length: thick)
+}
+
+pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "C45") {
+    about = "Hexagon bolt with explicit BOM name"
+    name = item_name
+    code = "${size}"
+    material = mat
+    table = thread_size(size: size)
+    head = table.head
+    body = bolt(size: size, length: length)
+}
+
+pub part BomNut(item_name: Text, size: NutSize, mat: Text = "C45") {
+    about = "Hexagon nut with explicit BOM name"
+    name = item_name
+    code = "${size}"
+    material = mat
+    body = nut(size: size)
+}
+
+pub part BomWasher(item_name: Text, size: WasherSize, mat: Text = "C45") {
+    about = "Spring lock washer with explicit BOM name"
+    name = item_name
+    code = "${size}"
+    material = mat
+    body = spring_washer(size: size)
+}
+
+pub part OpenBearingCap(item_name: Text, bore_d: PositiveLen, bearing_od: PositiveLen, flange_d: PositiveLen, pcd: PositiveLen, seal_d: PositiveLen, seal_od: PositiveLen, seal_w: PositiveLen, bolts: Count, bolt_hole_d: PositiveLen, flange_t: PositiveLen = 15 mm, spigot_len: PositiveLen = 4 mm) {
+    about = "Cast-iron open bearing cap with lip seal pocket"
+    name = item_name
+    material = "GX15-32"
+    let r_fl = flange_d / 2
+    let r_od = bearing_od / 2
+    let r_in = seal_d / 2 + 0.5 mm
+    let r_so = seal_od / 2
+    let r_sp_in = max(r_so + 2 mm, r_od - 8 mm)
+    let seal_x = 3 mm
+    body = revolve(outline: [[0 mm, r_in], [seal_x, r_in], [seal_x, r_so], [seal_x + seal_w, r_so], [seal_x + seal_w, r_in], [flange_t, r_in], [flange_t, r_sp_in, 1.5 mm], [flange_t + spigot_len, r_sp_in], [flange_t + spigot_len, r_od], [flange_t, r_od], [flange_t, r_fl], [0 mm, r_fl, 2 mm]])
+    holes = cut(cylinder(d: bolt_hole_d, length: flange_t))
+    join holes on body {
+        at = 0 mm
+        across = pcd / 2
+        around = 0 deg
+        count = bolts
+    }
+}
+
+pub part ClosedBearingCap(item_name: Text, bearing_od: PositiveLen, flange_d: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_hole_d: PositiveLen, flange_t: PositiveLen = 15 mm, spigot_len: PositiveLen = 4 mm) {
+    about = "Cast-iron closed bearing cap"
+    name = item_name
+    material = "GX15-32"
+    let r_fl = flange_d / 2
+    let r_od = bearing_od / 2
+    let r_sp_in = max(10 mm, r_od - 12 mm)
+    body = revolve(outline: [[0 mm, 0 mm], [flange_t, 0 mm], [flange_t, r_sp_in, 2 mm], [flange_t + spigot_len, r_sp_in], [flange_t + spigot_len, r_od], [flange_t, r_od], [flange_t, r_fl], [0 mm, r_fl, 2 mm]])
+    holes = cut(cylinder(d: bolt_hole_d, length: flange_t))
+    join holes on body {
+        at = 0 mm
+        across = pcd / 2
+        around = 0 deg
+        count = bolts
+    }
+}

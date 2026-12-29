@@ -1,0 +1,59 @@
+arcl 0.1.0
+
+use std.mcad.shape.{cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad, Detail, Dim, Mark, Row, Style, Table, Title, Tolerances}
+
+use tables.{gear_detail_notes}
+
+pub part FastDrivenGear() {
+    about = "A3 detail drawing for fast driven helical gear z2=132, m_n=3, beta=8.11 deg, d_a=406, b=45"
+    name = "Driven helical gear"
+    code = "m3-z132-b45"
+    material = "C45"
+    density = 7850 kg/m^3
+    module = 3 mm
+    teeth = 132
+    helix = -8.109614 deg
+    pitch_d = 400 mm
+    tip_d = 406 mm
+    let root_d = 392.5 mm
+    let rim_w = 45 mm
+    let hub_len = 72 mm
+    let rim_x0 = (hub_len - rim_w) / 2
+    let rim_x1 = rim_x0 + rim_w
+    let web_t = 13.5 mm
+    let web_x0 = (hub_len - web_t) / 2
+    let web_x1 = web_x0 + web_t
+    let bore_d = 65 mm
+    let r_hub = 48.1 mm
+    let r_hub_web = r_hub + web_x0 * tan(5 deg)
+    let rim_id = 371.3 mm
+    let r_rim = rim_id / 2
+    let r_rim_web = r_rim - (rim_x1 - web_x1) * tan(5 deg)
+    let r_root = root_d / 2
+    let hole_pcd = 232.2 mm
+    let hole_d = 50 mm
+    let kw_w = 18 mm
+    let kw_z = 36.9 mm
+    invariant web_t == 13.5 mm, "web thickness matches golden A3"
+    invariant hole_pcd - hole_d > 2 * r_hub_web + 16 mm, "lightening holes clear hub"
+    invariant rim_id > hole_pcd + hole_d + 20 mm, "lightening holes clear rim"
+    invariant root_d - rim_id >= 5 * module, "rim wall >= 2.5 modules"
+    blank = revolve(cad: Cad { dims: ["d", "length"] }, outline: [[0 mm, 0 mm], [hub_len, 0 mm], [hub_len, r_hub, 2.5 mm], [web_x1, r_hub_web, 3 mm], [web_x1, r_rim_web, 3 mm], [rim_x1, r_rim, 2 mm], [rim_x1, r_root], [rim_x0, r_root], [rim_x0, r_rim, 2 mm], [web_x0, r_rim_web, 3 mm], [web_x0, r_hub_web, 3 mm], [0 mm, r_hub, 2.5 mm]])
+    crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: helix, tolerances: Tolerances { d: [0 mm, -0.097 mm] }, dims: ["d", "length", "chamfer"] })
+    light_holes = cut(cylinder(d: hole_d, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm, cad: Cad { dims: ["d"] }))
+    bore_cut = cut(cylinder(d: bore_d, length: hub_len, start_chamfer: 2.5 mm, end_chamfer: 2.5 mm, cad: Cad { tolerances: Tolerances { d: [0.03 mm, 0 mm], length: [0.1 mm, -0.1 mm] } }))
+    keyway = cut(extrude(outline: [[-kw_w / 2, 0 mm], [kw_w / 2, 0 mm], [kw_w / 2, kw_z], [-kw_w / 2, kw_z]], length: hub_len, cad: Cad { tolerances: Tolerances { width: [0.021 mm, -0.021 mm], height: [0.2 mm, 0 mm] } }))
+    join crown on blank {
+        at = rim_x0
+    }
+    join light_holes on blank {
+        at = web_x0
+        across = hole_pcd / 2
+        around = 90 deg
+        count = 4
+    }
+    join bore_cut, keyway in blank.start
+    cad = Cad { sheet: "A3", scale: 0.4, standard: "TCVN", language: "en", views: ["section_front"], style: Style { pitch: 6.5 mm, hatch: [3.175, 2.2] mm }, details: [Detail { of: "bore_cut", view: "right", r: 62 mm, scale: 0.5, boundary: "none" }], roughness: "Rz 40", general: "holes H14, shafts h14, others ±IT12/2", circles: [pitch_d], kind: "toothed", teeth: false, accuracy: "9-B", heat: false, dims: [Dim { diameter: "crown", side: "left" }, Dim { diameter: "bore_cut", view: "partial right", side: "right", form: "across" }, Dim { kind: "keyway_depth", view: "partial right", side: "right" }, Dim { kind: "keyway_width", view: "partial right", side: "above" }], marks: [Mark { datum: "A", face: "bore_cut.side" }, Mark { ra: 1.6, machined: true, face: "bore_cut.side", side: "below" }, Mark { tolerance: "run-out", value: 0.12 mm, to: "A", face: "crown.start" }, Mark { rz: 20, machined: true, face: "crown.start" }, Mark { tolerance: "run-out", value: 0.136 mm, to: "A", face: "crown.end" }, Mark { tolerance: "run-out", value: 0.06 mm, to: "A", face: "blank.start" }, Mark { ra: 2.5, machined: true, faces: ["keyway.side2", "keyway.side4"], view: "partial right", side: "above" }, Mark { rz: 20, machined: true, face: "keyway.side3", view: "partial right", side: "left" }], notes: gear_detail_notes(), tables: [Table { place: "top right", widths: [56, 14, 30] mm, row: 6.5 mm, rows: [Row { name: "Normal module", sign: "mn", value: "3" }, Row { name: "Teeth", sign: "z", value: "132" }, Row { name: "Helix angle", sign: "β", value: "8°06'35\"" }, Row { name: "Hand", sign: "-", value: "Left" }, Row { name: "Profile shift", sign: "x", value: "0" }, Row { name: "Basic rack", sign: "-", value: "TCVN 2258-77" }, Row { name: "Pressure angle", sign: "a", value: "20°" }, Row { name: "Accuracy grade", sign: "-", value: "9-B" }, Row { name: "Pitch diameter", sign: "d", value: "400" }, Row { name: "Center distance", sign: "aw", value: "250±0.09" }, Row { name: "Mate teeth", sign: "z1", value: "33" }, Row { name: "Tooth thickness", sign: "s", value: "4.76" }] }], title: Title { project: "Chain conveyor drive", name: "Driven helical gear", number: "COAX-A3-01", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}

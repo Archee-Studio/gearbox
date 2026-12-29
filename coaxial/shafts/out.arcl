@@ -1,0 +1,241 @@
+arcl 0.1.0
+
+use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilRing, OpenBearingCap}
+
+use specs.{bearing_od}
+
+use std.mcad.fasteners.nut.{nut}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{spring_washer}
+
+use std.mcad.shape.{Teeth, block, cylinder, extrude, involute, revolve, tube}
+
+use std.paper.sheet.{Cad}
+
+pub part OutShaftSolid() {
+    about = "Turned C45 output shaft III coaxial with shaft I carrying slow wheel z4 and 217 bearings"
+    name = "Output shaft (shaft III)"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s0 = cylinder(view: "front", d: 85 mm @ k6, length: 28.5 mm, start_chamfer: 1.5 mm)
+    s1 = cylinder(d: 90 mm, length: 16 mm)
+    s2 = cylinder(d: 95 mm @ k6, length: 109 mm)
+    s3 = cylinder(d: 100 mm, length: 10 mm)
+    s4 = cylinder(d: 90 mm, length: 17 mm)
+    s5 = cylinder(d: 85 mm @ k6, length: 108 mm)
+    s6 = cylinder(d: 80 mm @ k6, length: 58.8 mm, end_chamfer: 1.5 mm)
+    join s1 on s0.end
+    join s2 on s1.end
+    join s3 on s2.end
+    join s4 on s3.end
+    join s5 on s4.end
+    join s6 on s5.end
+    kw_w4 = BomKeyway(width: 25 mm, depth: 9 mm, length: 100 mm)
+    kw_out = BomKeyway(width: 25 mm, depth: 9 mm, length: 52 mm)
+    join kw_w4 in s2.side {
+        at = 4.5 mm
+    }
+    join kw_out in s6.side {
+        at = 3 mm
+    }
+}
+
+pub part SlowWheel() {
+    about = "Webbed slow driven helical wheel z4=132, m_n=3, b=90, hub 144x110, 4x50 holes on PCD 256.2"
+    name = "Slow helical wheel"
+    code = "m3-z132-b90"
+    material = "C45"
+    module = 3 mm
+    teeth = 132
+    helix = 8.109614 deg
+    pitch_d = 400 mm
+    tip_d = 406 mm
+    let root_d = 392.5 mm
+    let rim_w = 90 mm
+    let hub_l = 110 mm
+    let rim_x0 = (hub_l - rim_w) / 2
+    let rim_x1 = rim_x0 + rim_w
+    let web_t = 27 mm
+    let web_x0 = (hub_l - web_t) / 2
+    let web_x1 = web_x0 + web_t
+    let r_hub = 72 mm
+    let r_hub_web = r_hub + web_x0 * tan(5 deg)
+    let r_rim = 185.65 mm
+    let r_rim_web = r_rim - (rim_x1 - web_x1) * tan(5 deg)
+    let r_root = root_d / 2
+    cad = Cad { circles: [pitch_d], kind: "toothed" }
+    body = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, r_hub, 2.5 mm], [web_x1, r_hub_web, 3 mm], [web_x1, r_rim_web, 3 mm], [rim_x1, r_rim, 2 mm], [rim_x1, r_root], [rim_x0, r_root], [rim_x0, r_rim, 2 mm], [web_x0, r_rim_web, 3 mm], [web_x0, r_hub_web, 3 mm], [0 mm, r_hub, 2.5 mm]])
+    bore_cut = cut(cylinder(d: 95 mm @ H7, length: hub_l, start_chamfer: 2.5 mm, end_chamfer: 2.5 mm))
+    crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: helix }, mesh: Teeth { section: involute(3 mm, 132, 0, helix), count: 132, twist: 2 * rim_w * tan(helix) / pitch_d * 1 rad })
+    light = cut(cylinder(d: 50 mm, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm))
+    slot = BomHubKeyway(bore: 95 mm, width: 25 mm, hub_depth: 5.4 mm, length: hub_l)
+    join bore_cut, slot in body.start
+    join crown on body {
+        at = rim_x0
+    }
+    join light on body {
+        at = web_x0
+        across = 128.1 mm
+        around = 45 deg
+        count = 4
+    }
+}
+
+pub part MiddleSleeve() {
+    about = "Stepped steel sleeve nesting bearing 307 inside the 150 H7 middle coaxial housing bore"
+    name = "Middle bearing sleeve"
+    code = "SLV-150x80"
+    material = "CT3"
+    body = revolve(outline: [[0 mm, 40 mm], [35.1 mm, 40 mm], [35.1 mm, 29 mm], [43 mm, 29 mm], [43 mm, 75 mm], [5.6 mm, 75 mm], [5.6 mm, 91.5 mm], [0 mm, 91.5 mm]])
+}
+
+pub part ThrustRing() {
+    about = "Annular thrust spacer ring between middle sleeve and bearing 217 outer ring"
+    name = "Middle thrust ring"
+    code = "THR-175x118x8"
+    material = "CT3"
+    body = tube(d: 175.3 mm, bore: 118 mm, length: 8 mm)
+}
+
+pub part MiddleBearingCap() {
+    about = "Split cast-iron middle coaxial bearing cap over R84 crown with M16 stud ears at X=±97"
+    name = "Middle bearing cap"
+    code = "MID-CAP-168"
+    material = "GX 15-32"
+    cad = Cad { kind: "cast" }
+    crown = tube(d: 168 mm, bore: 150 mm, length: 80.4 mm)
+    half_cut = cut(block(length: 200 mm, width: 90 mm, height: 100 mm))
+    ear_l = block(length: 44 mm, width: 80.4 mm, height: 22 mm, round: 6 mm, corners: ["upright"])
+    ear_r = block(length: 44 mm, width: 80.4 mm, height: 22 mm, round: 6 mm, corners: ["upright"])
+    hole_l = cut(cylinder(d: 17.5 mm, length: 24 mm))
+    hole_r = cut(cylinder(d: 17.5 mm, length: 24 mm))
+    join half_cut on crown {
+        centred = true
+        bottom = -100 mm
+    }
+    join ear_l on crown {
+        left = -119 mm
+        centred = true
+        bottom = 0 mm
+    }
+    join ear_r on crown {
+        left = 75 mm
+        centred = true
+        bottom = 0 mm
+    }
+    join hole_l in ear_l.top {
+        centred = true
+    }
+    join hole_r in ear_r.top {
+        centred = true
+    }
+}
+
+pub part ShaftIIIAssembly() {
+    about = "Shaft III sub-assembly along -Y from Y=-91.5 mm to Y=-438.8 mm"
+    shaft = OutShaftSolid()
+    w4 = SlowWheel()
+    brg_l = BallBearingPart(item_name: "Ball bearing 217", code_name: "217")
+    brg_r = BallBearingPart(item_name: "Ball bearing 217", code_name: "217")
+    ring_l = OilRing(item_name: "Oil ring, shaft III", item_code: "OR-III-L", bore: 85 mm, outer_d: 149.2 mm, hub_d: 97 mm, length: 15 mm, disc_off: 3 mm)
+    ring_r = OilRing(item_name: "Oil ring, shaft III", item_code: "OR-III-R", bore: 85 mm, outer_d: 149.2 mm, hub_d: 97 mm, length: 17 mm, disc_off: 8 mm)
+    key_w4 = BomKey(item_name: "Key, slow wheel", item_code: "25x14x100", width: 25 mm, height: 14 mm, length: 100 mm)
+    key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 52 mm)
+    let od = bearing_od("217")
+    cap_iii = OpenBearingCap(item_name: "Open cap, shaft III", item_code: "CAP-III", bearing_od: od, seal_bore: 85 mm, seal_od: 120 mm, seal_w: 12 mm, flange_d: 194 mm, pcd: 168 mm, bolt_hole_d: 11 mm, bolts: 6, flange_t: 17 mm, spigot_len: 51 mm, turn: 30 deg)
+    seal_iii = BomSeal(item_name: "Oil seal, shaft III", item_code: "SEAL-85x120x12", bore: 85 mm, outside: 120 mm, width: 12 mm)
+    shim_iii = BomShim(item_name: "Shim, shaft III", item_code: "SHIM-III", bore: 148 mm, d: 194 mm, thick: 1 mm, pcd: 168 mm, bolts: 6, bolt_d: 11 mm, turn: 30 deg)
+    bolts_iii = BomBolt(item_name: "Screw, cap III", size: .M10, length: 30 mm)
+    join brg_l on shaft.s0 {
+        at = 0.5 mm
+    }
+    join ring_l on shaft.s0 {
+        at = 28.5 mm
+    }
+    join w4 on shaft.s0 {
+        at = 43.5 mm
+    }
+    join key_w4 in shaft.s2.side {
+        at = 4.5 mm
+        lift = 9 mm
+    }
+    join ring_r on shaft.s0 {
+        at = 163.5 mm
+    }
+    join brg_r on shaft.s0 {
+        at = 180.5 mm
+    }
+    join cap_iii on shaft.s0 {
+        at = 242.5 mm
+        flip = true
+    }
+    join shim_iii on shaft.s0 {
+        at = 242.5 mm
+    }
+    join seal_iii on shaft.s0 {
+        at = 246.5 mm
+    }
+    join bolts_iii on cap_iii.body {
+        at = 0 mm - bolts_iii.head
+        across = 84 mm
+        around = 30 deg
+        count = 6
+    }
+    join key_out in shaft.s6.side {
+        at = 3 mm
+        lift = 9 mm
+    }
+}
+
+pub part MiddleSupportAssembly() {
+    about = "Unique coaxial middle bearing support: sleeve, thrust ring, split cap, M16x65 studs and 8x60 pins"
+    sleeve = MiddleSleeve()
+    thrust = ThrustRing()
+    cap = MiddleBearingCap()
+    stud_l = BomBolt(item_name: "Stud M16x65", size: .M16, length: 65 mm)
+    stud_r = BomBolt(item_name: "Stud M16x65", size: .M16, length: 65 mm)
+    nut_l = nut(size: .M16)
+    nut_r = nut(size: .M16)
+    sw_l = spring_washer(size: .M16)
+    sw_r = spring_washer(size: .M16)
+    pin_l = taper_pin(d: 8 mm, length: 60 mm)
+    pin_r = taper_pin(d: 8 mm, length: 60 mm)
+    join thrust on sleeve.body {
+        at = 43 mm
+    }
+    join cap on sleeve.body {
+        at = 5.6 mm
+    }
+    join stud_l in cap.ear_l.top {
+        centred = true
+        lift = stud_l.head
+    }
+    join stud_r in cap.ear_r.top {
+        centred = true
+        lift = stud_r.head
+    }
+    join sw_l on cap.ear_l.top {
+        centred = true
+    }
+    join sw_r on cap.ear_r.top {
+        centred = true
+    }
+    join nut_l on sw_l.ring.end {
+        centred = true
+    }
+    join nut_r on sw_r.ring.end {
+        centred = true
+    }
+    join pin_l in cap.ear_l.top {
+        left = 10 mm
+        back = 18 mm
+        lift = 2 mm
+    }
+    join pin_r in cap.ear_r.top {
+        left = 10 mm
+        front = 18 mm
+        lift = 2 mm
+    }
+}

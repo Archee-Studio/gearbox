@@ -26,6 +26,7 @@ Arc's own limit for oil is 80 °C. We set 90. The heat sum uses 1.7 m² of housi
 - The coupling pushes at 0.75 of its outside diameter. 19 checks rest on that.
 - The belts are as stiff and as heavy as those in the source's worked example.
 - Belts are changed every 5,000 hours.
+- The Section-B V-belt centre distance is enlarged to `900 mm` (172.7° small-pulley wrap, 2,613 mm pitch length, 3.98 of 4 belts needed) compared to the source worked example's `391.3 mm` (1,600 mm belt, 1,953 h belt life). At `391.3 mm` the simplified `VBeltCheck` formula requires 4.08 belts.
 
 ## Known faults
 

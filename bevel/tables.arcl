@@ -1,0 +1,29 @@
+arcl 0.1.0
+
+use specs.{GearboxSpec}
+
+use std.paper.sheet.{Split, Table}
+
+pub fn bevel_assembly_notes() -> List<Text> { [
+    "Manufacture and inspect according to TCVN 1992:1995."
+    "Paint inside with oil-resistant paint and outside with rust-inhibiting paint."
+    "All shafts must rotate freely and smoothly by hand after assembly."
+    "Shaft-axis-to-base parallelism <= 0.1 mm per 100 mm."
+    "Run in for 2 hours checking noise, bearing temperature and oil leaks; drain, flush and refill oil."
+    "Apply a thin coat of water-glass sealant on mating housing flanges."
+    "Leave 0.1 mm thermal expansion clearance between bearing cover and outer ring."
+    "Keyway fits: P9/h9 on shafts, JS9/h9 in hubs."
+    "Unspecified tolerances: H8 holes, h8 shafts."
+] }
+
+pub part BevelTechData(cfg: GearboxSpec) {
+    about = "Exact TCVN technical data table matching A0 assembly drawing"
+    let d = cfg.duty
+    header_row = [Split { split: ["Qty", "Shaft"] }, "Motor", "I", "II", "III", "Drum"]
+    power_row = ["Power P, kW", "6.23", "5.86", "5.63", "5.46", "5.30"]
+    ratio_row = ["Ratio u", "2.205", "3.15", "2.54", "1", "-"]
+    speed_row = ["Speed n, rpm", "970", "439.91", "139.65", "54.98", "54.98"]
+    torque_row = ["Torque T, N·m", "61.38", "127.26", "384.59", "948.54", "920.27"]
+    duty_row = ["Life L_h, h", "${d.total_hours}", "-", "-", "-", "-"]
+    table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [48, 22, 22, 22, 22, 22] mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row, duty_row] }
+}

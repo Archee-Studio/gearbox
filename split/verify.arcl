@@ -1,0 +1,58 @@
+arcl 0.1.0
+
+use detail.{OutputSpurWheel}
+
+use specs.{SplitSpec, bearing_bore_d, bearing_life_hours, bearing_outer_d, bearing_width, key_crush_stress, key_shear_stress}
+
+test "golden split high-speed helical-spur geometry and axial thrust cancellation" {
+    let s = SplitSpec()
+    invariant abs(s.a_w1 - 125 mm) < 0.05 mm, "HS center distance is 125 mm"
+    invariant abs(s.a_w2 - 160 mm) < 0.05 mm, "LS center distance is 160 mm"
+    invariant abs(s.d1 - 45.454 mm) < 0.01 mm, "HS pinion pitch diameter"
+    invariant abs(s.d2 - 204.545 mm) < 0.01 mm, "HS driven pitch diameter"
+    invariant s.d3 == 98 mm && s.d4 == 222 mm, "LS spur pitch diameters"
+    invariant s.da4 == 226 mm && s.b3 == 85 mm && s.b4 == 80 mm, "LS spur wheel outer dimensions"
+    invariant abs(s.fa1_left + s.fa1_right) < 0.001 N, "opposite-hand HS axial thrusts cancel identically"
+    invariant abs(s.fa1_net) < 0.001 N, "net axial thrust on Shaft I and II is zero"
+    invariant s.gear_gap == 15 mm && s.wall_gap == 20 mm && s.floor_gap == 20 mm, "housing clearances exact"
+    invariant abs(s.envelope_l - 582 mm) < 0.1 mm && abs(s.envelope_h - 329 mm) < 0.1 mm, "overall envelope 582x329"
+}
+
+test "bearing catalog dimensions, loads, and 7680 h design life" {
+    let s = SplitSpec()
+    invariant bearing_bore_d("6305") == 25 mm && bearing_outer_d("6305") == 62 mm && bearing_width("6305") == 17 mm, "6305 dims"
+    invariant bearing_bore_d("N 208 ECP") == 40 mm && bearing_outer_d("N 208 ECP") == 80 mm && bearing_width("N 208 ECP") == 18 mm, "N 208 ECP dims"
+    invariant bearing_bore_d("6210") == 50 mm && bearing_outer_d("6210") == 90 mm && bearing_width("6210") == 20 mm, "6210 dims"
+    invariant s.life_i_a >= s.life_hours && s.life_i_b >= s.life_hours, "6305 exceeds 7680 h"
+    invariant s.life_ii >= s.life_hours, "N 208 ECP exceeds 7680 h"
+    invariant s.life_iii_a >= s.life_hours && s.life_iii_b >= s.life_hours, "6210 exceeds 7680 h"
+}
+
+test "key shear and crushing stresses stay well within C45 limits" {
+    let s = SplitSpec()
+    invariant s.tau_key_in < 60 MPa, "input stub key shear"
+    invariant s.tau_key_hs < 60 MPa, "HS driven gear key shear"
+    invariant s.tau_key_ls3 < 60 MPa, "LS pinion key shear"
+    invariant s.tau_key_ls4 < 60 MPa, "LS wheel key shear"
+    invariant s.crush_key_ls4 < 120 MPa, "LS wheel key crushing"
+}
+
+test "deliberate fault: same-hand HS helix does NOT cancel axial thrust" {
+    let ft_half = (56.796336 Nm / 2) / (45.4545 mm / 2) * 1 rad
+    let fa_same_left = ft_half * tan(37.627 deg)
+    let fa_same_right = ft_half * tan(37.627 deg)
+    invariant abs(fa_same_left + fa_same_right) > 1800 N, "same-hand helix creates large unbalanced axial thrust"
+}
+
+test "deliberate fault: 4x motor power overloads 6210 bearing life and LS wheel key" {
+    let bad_life = bearing_life_hours("6210", 7473.3 N * 4, 144.841 rpm)
+    let bad_tau = key_shear_stress(527.936496 Nm * 4, 55 mm, 16 mm, 47 mm)
+    let bad_crush = key_crush_stress(527.936496 Nm * 4, 55 mm, 10 mm, 47 mm)
+    invariant bad_life < 7680, "6210 fails 7680 h life at 4x power"
+    invariant bad_tau > 60 MPa || bad_crush > 120 MPa, "LS wheel key overloads at 4x power"
+}
+
+test "A3 detail wheel geometry matches BOM item 47" {
+    let w = OutputSpurWheel()
+    invariant w.module == 2 mm && w.teeth == 111 && w.pitch_d == 222 mm && w.tip_d == 226 mm, "detail wheel gear table"
+}

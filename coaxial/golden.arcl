@@ -1,0 +1,157 @@
+arcl 0.1.0
+
+use common.{BomBolt}
+
+use housing.base.{HousingBase}
+
+use housing.fittings.{BreatherPlug, Dipstick, DrainGasket, DrainPlug, InspectionCover, InspectionGasket}
+
+use housing.lid.{HousingLid}
+
+use shafts.input.{ShaftIAssembly}
+
+use shafts.mid.{ShaftIIAssembly}
+
+use shafts.out.{MiddleSupportAssembly, ShaftIIIAssembly}
+
+use specs.{CoaxialSpec}
+
+use std.mcad.fasteners.nut.{nut}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{spring_washer}
+
+use std.paper.sheet.{Cad, Medium, SheetOf, Style, Title}
+
+use tables.{TechData, assembly_notes}
+
+pub part CoaxialReducer() {
+    about = "Two-stage coaxial helical gearbox A0 assembly matched 1:1 to golden drawing (a_w = 250 mm, u = 16, 240 kg)"
+    name = "Coaxial two-stage helical gearbox"
+    duty = CoaxialSpec()
+    base = HousingBase()
+    lid = HousingLid()
+    join lid on base.rim.top {
+        left = 0 mm
+        centred = true
+    }
+    boss_bolts_f = BomBolt(item_name: "Bearing-boss bolt M16x140", size: .M16, length: 140 mm)
+    flange_bolts = BomBolt(item_name: "Split-flange bolt M16x70", size: .M16, length: 70 mm)
+    end_bolts = BomBolt(item_name: "End-flange bolt M16x70", size: .M16, length: 70 mm)
+    sw_flange = spring_washer(size: .M16)
+    sw_end = spring_washer(size: .M16)
+    n_flange = nut(size: .M16)
+    n_end = nut(size: .M16)
+    join flange_bolts in lid.rim.top {
+        from = base.walls
+        left = [48 mm, 653 mm]
+        front = [37.5 mm, 411.5 mm]
+        lift = flange_bolts.head
+    }
+    join boss_bolts_f in lid.rim.top {
+        from = base.walls
+        left = [150.5 mm, 300.5 mm, 378.5 mm, 572.5 mm]
+        front = [37.5 mm, 411.5 mm]
+        lift = boss_bolts_f.head
+    }
+    join sw_flange on base.rim.bottom {
+        from = base.walls
+        left = [48 mm, 150.5 mm, 300.5 mm, 378.5 mm, 572.5 mm, 653 mm]
+        front = [37.5 mm, 411.5 mm]
+    }
+    join n_flange on base.rim.bottom {
+        from = base.walls
+        left = [48 mm, 150.5 mm, 300.5 mm, 378.5 mm, 572.5 mm, 653 mm]
+        front = [37.5 mm, 411.5 mm]
+        lift = 3.5 mm
+    }
+    join end_bolts in lid.rim.top {
+        from = base.walls
+        left = [-26.5 mm, 727.5 mm]
+        front = [137.9 mm, 313.2 mm]
+        lift = end_bolts.head
+    }
+    join sw_end on base.rim.bottom {
+        from = base.walls
+        left = [-26.5 mm, 727.5 mm]
+        front = [137.9 mm, 313.2 mm]
+    }
+    join n_end on base.rim.bottom {
+        from = base.walls
+        left = [-26.5 mm, 727.5 mm]
+        front = [137.9 mm, 313.2 mm]
+        lift = 3.5 mm
+    }
+    pin_l = taper_pin(d: 8 mm, length: 50 mm)
+    pin_r = taper_pin(d: 8 mm, length: 50 mm)
+    join pin_l in lid.rim.top {
+        from = base.walls
+        left = -17.5 mm
+        front = 400.5 mm
+        lift = 1 mm
+    }
+    join pin_r in lid.rim.top {
+        from = base.walls
+        left = 721.5 mm
+        front = 31.5 mm
+        lift = 1 mm
+    }
+    gasket = InspectionGasket()
+    cover = InspectionCover()
+    win_screws = BomBolt(item_name: "Inspection cover screw M8x22", size: .M8, length: 22 mm)
+    breather = BreatherPlug()
+    d_gasket = DrainGasket()
+    d_plug = DrainPlug()
+    stick = Dipstick()
+    join gasket on lid.win_pad.top {
+        centred = true
+    }
+    join cover on gasket.body.top {
+        centred = true
+    }
+    join win_screws in cover.body.top {
+        left = [7.5 mm, 182.5 mm]
+        front = [10 mm, 130 mm]
+        lift = win_screws.head
+    }
+    join breather.stem on cover.boss.end {
+        centred = true
+        lift = -12 mm
+    }
+    join d_gasket on base.drain_boss.end {
+        centred = true
+    }
+    join d_plug.flange on d_gasket.body.end {
+        centred = true
+    }
+    join stick.neck in base.stick_lug.side4 {
+        at = 17 mm
+        across = 22 mm
+        lift = 14 mm
+        flip = true
+    }
+    shaft_i = ShaftIAssembly()
+    shaft_ii = ShaftIIAssembly()
+    shaft_iii = ShaftIIIAssembly()
+    mid_support = MiddleSupportAssembly()
+    join shaft_i.shaft.s0 on base.bore_i {
+        at = -83 mm
+        overlap = [shaft_i.pinion, shaft_ii.w2]
+    }
+    join shaft_ii.shaft.s0 on base.bore_ii_l {
+        at = 44 mm
+        overlap = [shaft_ii.w2, shaft_i.pinion, shaft_ii.p3, shaft_iii.w4]
+    }
+    join shaft_iii.shaft.s0 on base.bore_iii {
+        at = 252.5 mm
+        flip = true
+        overlap = [shaft_iii.w4, shaft_ii.p3]
+    }
+    join mid_support.sleeve.body on base.bore_mid {
+        at = 0 mm
+        overlap = [shaft_i.brg_r, shaft_iii.brg_l]
+    }
+    tech = TechData()
+    cad = Cad { mend: false, sheet: "A0", scale: 0.5, standard: "TCVN", language: "en", style: Style { hatch: [2.2, 1.6] mm }, views: ["front", "left", "section_top"], roughness: "Rz 40", general: "H14 / h14 / ±IT12/2", limits: true, hidden: false, sheets: [SheetOf { of: "shaft_ii.w2", accuracy: "9-B" }], medium: [Medium { of: "base.room_core", kind: "oil", mode: "bath", high: -178 mm, low: -193 mm, views: ["front", "left"] }], shafts: false, requirements: false, notes: assembly_notes(), tables: [tech.table], title: Title { project: "Chain conveyor drive", name: "Coaxial two-stage helical gearbox", number: "COAX-A0-01", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}

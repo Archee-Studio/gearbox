@@ -1,0 +1,480 @@
+arcl 0.1.0
+
+use common.{AngularBearingPart, BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, TaperBearingPart}
+
+use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec}
+
+use std.mcad.drives.gear.{gear}
+
+use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.shape.{cylinder, involute, revolve, Teeth, tube}
+
+use std.paper.sheet.{Cad}
+
+pub part BevelPinion(bevel: BevelStageSpec) {
+    about = "Straight bevel pinion z1=32, m_e=4, delta1=17.74 deg, Re=209.99 mm, C45 250 HB"
+    name = "Bevel pinion"
+    code = "me4-z32-d128"
+    material = "C45"
+    module = bevel.module_outer
+    teeth = bevel.teeth_pinion
+    pressure_angle = bevel.pressure_angle
+    pitch_d = bevel.d_e1
+    tip_d = bevel.d_ae1
+    cone = bevel.delta1
+    root_cone = bevel.delta1_f
+    cone_angle = bevel.delta1
+    cone_distance = bevel.re
+    face = bevel.b
+    face_width = bevel.b
+    mate = bevel.teeth_wheel
+    root_d = bevel.d_fe1
+    cad = Cad { kind: "bevel", circles: [128 mm] }
+    let r_bore = 12.5 mm
+    let hub_l = 58.0 mm
+    blank = revolve(outline: [[0 mm, r_bore], [hub_l, r_bore], [hub_l, 59.43 mm], [0.55 mm, 42.49 mm], [0 mm, 42.49 mm]])
+    teeth_ring = revolve(cad: Cad { hatch: false, dims: false }, outline: [[1.92 mm, 42.49 mm], [0 mm, 48.48 mm], [56.65 mm, 67.81 mm], [59.33 mm, 59.43 mm]])
+    bore_cut = cut(cylinder(d: 25 mm @ H7, length: hub_l, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { dims: ["d"] }))
+    slot = BomHubKeyway(bore: 25 mm, width: 8 mm, hub_depth: 3.3 mm, length: hub_l)
+    join teeth_ring on blank {
+        at = -1.37 mm
+    }
+    join bore_cut in blank.start
+    join slot on blank
+}
+
+pub part BevelWheel(bevel: BevelStageSpec) {
+    about = "Straight bevel wheel z2=100, m_e=4, delta2=72.26 deg, Re=209.99 mm, C45 220-240 HB"
+    name = "Bevel wheel"
+    code = "me4-z100-d400"
+    material = "C45"
+    module = bevel.module_outer
+    teeth = bevel.teeth_wheel
+    pressure_angle = bevel.pressure_angle
+    pitch_d = bevel.d_e2
+    tip_d = bevel.wheel_tip_drawing
+    cone = bevel.delta2
+    root_cone = bevel.delta2_f
+    cone_angle = bevel.delta2
+    cone_distance = bevel.re
+    face = bevel.b
+    face_width = bevel.b
+    mate = bevel.teeth_pinion
+    root_d = bevel.d_fe2
+    cad = Cad { kind: "bevel", circles: [400 mm] }
+    let hub_l = 70.0 mm
+    let r_hub = 32.0 mm
+    let bore = 50.0 mm
+    blank = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, r_hub], [41.61 mm, r_hub, 5 mm], [41.61 mm, 141.95 mm], [22.43 mm, 198.54 mm], [22.29 mm, r_hub, 5 mm], [0 mm, r_hub]])
+    teeth_ring = revolve(cad: Cad { hatch: false, dims: false }, outline: [[41.97 mm, 141.95 mm], [47.7 mm, 143.87 mm], [30.81 mm, 201.22 mm], [22.43 mm, 198.54 mm]])
+    bore_cut = cut(cylinder(d: bore @ H7, length: hub_l, start_chamfer: 2 mm, end_chamfer: 2 mm, cad: Cad { dims: ["d"] }))
+    slot = BomHubKeyway(bore: bore, width: 14 mm, hub_depth: 3.8 mm, length: hub_l)
+    join teeth_ring on blank
+    join bore_cut in blank.start
+    join slot on blank
+}
+
+pub part HelicalPinion(helical: HelicalStageSpec) {
+    about = "Helical pinion z3=54, m_n=2.5, beta=17.254 deg, b=67.5 mm, C45 250 HB"
+    name = "Helical pinion"
+    code = "mn2.5-z54-b17.25"
+    material = "C45"
+    let bore = 45 mm
+    body = gear(module: helical.module_n, teeth: helical.teeth_pinion, helix: helical.helix, width: helical.width_pinion, bore: bore, chamfer: 1.5 mm)
+    slot = BomHubKeyway(bore: bore, width: 14 mm, hub_depth: 3.8 mm, length: helical.width_pinion)
+    join slot on body.rim
+}
+
+pub part HelicalWheel(helical: HelicalStageSpec) {
+    about = "Webbed helical wheel z4=137, m_n=2.5, beta=17.254 deg, b=62.5 mm, C45 230 HB"
+    name = "Helical wheel"
+    code = "mn2.5-z137-b17.25"
+    material = "C45"
+    module = helical.module_n
+    teeth = helical.teeth_wheel
+    helix = helical.helix
+    pressure_angle = helical.pressure_angle_n
+    shift = 0
+    pitch_d = helical.d_w4
+    tip_d = helical.d_a4
+    let root_d = helical.d_f4
+    let rim_w = helical.width_wheel
+    let bore = 80 mm
+    let r_hub = 47 mm
+    let r_root = root_d / 2
+    let r_rim_in = 158 mm
+    let web_t = 24.5 mm
+    let w0 = (rim_w - web_t) / 2
+    let w1 = w0 + web_t
+    let ch = 2 mm
+    let fil = 5 mm
+    invariant r_root - r_rim_in >= 2.5 * module, "rim thickness clears 2.5 modules"
+    cad = Cad { circles: [pitch_d], kind: "toothed" }
+    blank = revolve(outline: [[0 mm, 0 mm], [rim_w, 0 mm], [rim_w, r_hub], [w1, r_hub, fil], [w1, r_rim_in, fil], [rim_w, r_rim_in], [rim_w, r_root], [0 mm, r_root], [0 mm, r_rim_in], [w0, r_rim_in, fil], [w0, r_hub, fil], [0 mm, r_hub]])
+    bore_cut = cut(cylinder(d: bore @ H7, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { dims: ["d"] }))
+    crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { hatch: false, slant: helix, dims: ["d", "length"] }, mesh: Teeth { section: involute(module, teeth, 0, helix), count: teeth, twist: 2 * rim_w * tan(helix) / pitch_d * 1 rad })
+    light = cut(cylinder(d: 30.5 mm, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm))
+    slot = BomHubKeyway(bore: bore, width: 22 mm, hub_depth: 5.4 mm, length: rim_w)
+    join bore_cut in blank.start
+    join crown, slot on blank
+    join light on blank {
+        at = w0
+        across = 108 mm
+        around = 45 deg
+        count = 6
+    }
+}
+
+pub part ShaftISolid() {
+    about = "Stepped C45 input bevel pinion shaft, length 244.5 mm"
+    name = "Shaft I"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s_pinion = cylinder(d: 25 mm @ m6, length: 58.0 mm, start_chamfer: 1.5 mm)
+    s_sp1 = cylinder(d: 28 mm, length: 18.0 mm)
+    s_brg1 = cylinder(d: 30 mm @ k6, length: 23.0 mm)
+    s_mid = cylinder(d: 35 mm, length: 52.5 mm)
+    s_brg2 = cylinder(d: 30 mm @ k6, length: 23.0 mm)
+    s_seal = cylinder(d: 28 mm, length: 30.0 mm)
+    s_stub = cylinder(d: 25 mm @ h6, length: 40.0 mm, end_chamfer: 1.5 mm)
+    join s_sp1 on s_pinion.end
+    join s_brg1 on s_sp1.end
+    join s_mid on s_brg1.end
+    join s_brg2 on s_mid.end
+    join s_seal on s_brg2.end
+    join s_stub on s_seal.end
+    kw_pinion = BomKeyway(width: 8 mm, depth: 4 mm, length: 34 mm)
+    kw_stub = BomKeyway(width: 8 mm, depth: 4 mm, length: 30 mm)
+    join kw_pinion in s_pinion.side {
+        at = 10 mm
+    }
+    join kw_stub in s_stub.side {
+        at = 5 mm
+    }
+}
+
+pub part ShaftICartridge() {
+    about = "Removable flanged cast-iron bearing cartridge cup housing twin 6406 bearings"
+    name = "Bearing cartridge"
+    material = "GX15-32"
+    let bore = 90 mm
+    let barrel_d = 104 mm
+    let flange_d = 158 mm
+    let inner_lip_d = 85 mm
+    let inner_lip_bore = 48 mm
+    body = revolve(outline: [[0 mm, inner_lip_bore / 2], [8 mm, inner_lip_bore / 2], [8 mm, bore / 2], [102.3 mm, bore / 2], [102.3 mm, barrel_d / 2], [68.1 mm, barrel_d / 2], [68.1 mm, flange_d / 2], [46.1 mm, flange_d / 2], [46.1 mm, barrel_d / 2], [8 mm, barrel_d / 2], [8 mm, inner_lip_d / 2], [0 mm, inner_lip_d / 2]])
+    holes = hole(d: 15 mm, depth: 24 mm)
+    join holes on body {
+        at = 46.1 mm
+        across = 68 mm
+        around = 45 deg
+        count = 4
+    }
+}
+
+pub part ShaftIOpenCap() {
+    about = "Open outer cap OD 130 with lip seal seat for shaft I cartridge"
+    name = "Open cover, shaft I"
+    material = "GX15-32"
+    body = revolve(outline: [[0 mm, 20 mm], [9.5 mm, 20 mm], [9.5 mm, 45 mm], [19.5 mm, 45 mm], [19.5 mm, 65 mm], [0 mm, 65 mm]])
+    seal_recess = cut(tube(d: 40 mm, bore: 28 mm, length: 7 mm))
+    holes = hole(d: 15 mm, depth: 12 mm)
+    join seal_recess on body {
+        at = 13.5 mm
+    }
+    join holes on body {
+        at = 0 mm
+        across = 54 mm
+        around = 45 deg
+        count = 4
+    }
+}
+
+pub part ShaftIAssembly(cfg: GearboxSpec) {
+    about = "Shaft I orthogonal input sub-assembly along +X starting at bevel apex + 143.5 mm"
+    shaft = ShaftISolid()
+    pinion = BevelPinion(bevel: cfg.bevel)
+    key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x34", width: 8 mm, height: 7 mm, length: 34 mm)
+    key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x34", width: 8 mm, height: 7 mm, length: 34 mm)
+    brg_in = BallBearingPart(item_name: "Deep groove ball bearing, shaft I", code_name: "6406", d: 30 mm, od: 90 mm, w: 23 mm)
+    brg_out = BallBearingPart(item_name: "Deep groove ball bearing, shaft I", code_name: "6406", d: 30 mm, od: 90 mm, w: 23 mm)
+    cart = ShaftICartridge()
+    shim = BomShim(item_name: "Shim pack, shaft I cap", bore: 90 mm, d: 130 mm, thick: 2 mm, pcd: 108 mm, bolts: 4, bolt_d: 15 mm, turn: 45 deg)
+    cap = ShaftIOpenCap()
+    lip = BomSeal(item_name: "Lip seal, shaft I", bore: 28 mm, outside: 40 mm, width: 7 mm)
+    bolts = BomBolt(item_name: "Cartridge bolt M14", size: .M14, length: 35 mm)
+    join pinion on shaft.s_pinion {
+        at = 0 mm
+    }
+    join key_pinion in shaft.s_pinion.side {
+        at = 10 mm
+        lift = 3 mm
+    }
+    join brg_in on shaft.s_pinion {
+        at = 76.0 mm
+    }
+    join brg_out on shaft.s_pinion {
+        at = 151.5 mm
+    }
+    join cart on shaft.s_pinion {
+        at = 67.7 mm
+    }
+    join shim on shaft.s_pinion {
+        at = 170.0 mm
+    }
+    join cap on shaft.s_pinion {
+        at = 172.0 mm
+    }
+    join lip on shaft.s_pinion {
+        at = 185.5 mm
+    }
+    join bolts on cart.body {
+        at = 104.3 mm
+        across = 54 mm
+        around = 45 deg
+        count = 4
+    }
+    join key_stub in shaft.s_stub.side {
+        at = 5 mm
+        lift = 3 mm
+    }
+}
+
+pub part ShaftIISolid() {
+    about = "Stepped C45 intermediate shaft, length 253.5 mm"
+    name = "Shaft II"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s_brg1 = cylinder(view: "front", d: 40 mm @ k6, length: 19.0 mm, start_chamfer: 2 mm)
+    s_sp1 = cylinder(d: 45 mm, length: 35.0 mm)
+    s_bevel = cylinder(d: 50 mm @ m6, length: 70.0 mm)
+    s_sh = cylinder(d: 60 mm, length: 15.0 mm)
+    s_hel = cylinder(d: 45 mm @ k6, length: 67.5 mm)
+    s_sp2 = cylinder(d: 43 mm, length: 28.0 mm)
+    s_brg2 = cylinder(d: 40 mm @ k6, length: 19.0 mm, end_chamfer: 2 mm)
+    join s_sp1 on s_brg1.end
+    join s_bevel on s_sp1.end
+    join s_sh on s_bevel.end
+    join s_hel on s_sh.end
+    join s_sp2 on s_hel.end
+    join s_brg2 on s_sp2.end
+    kw_bevel = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 56 mm)
+    kw_hel = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 56 mm)
+    join kw_bevel in s_bevel.side {
+        at = 7 mm
+    }
+    join kw_hel in s_hel.side {
+        at = 6 mm
+    }
+}
+
+pub part ShaftIIClosedCover() {
+    about = "Blind bearing cover OD 110, PCD 90, 4x M10 bolts for shaft II"
+    name = "Closed cover, shaft II"
+    material = "GX15-32"
+    body = revolve(outline: [[0 mm, 0 mm], [6 mm, 0 mm], [6 mm, 28 mm], [18 mm, 28 mm], [18 mm, 34 mm], [6 mm, 34 mm], [6 mm, 55 mm], [0 mm, 55 mm]])
+    holes = hole(d: 11 mm, depth: 8 mm)
+    join holes on body {
+        at = 0 mm
+        across = 45 mm
+        around = 45 deg
+        count = 4
+    }
+}
+
+pub part ShaftIIAssembly(cfg: GearboxSpec) {
+    about = "Shaft II intermediate sub-assembly along +Y from Y=-145.0 to +108.5 mm"
+    shaft = ShaftIISolid()
+    wheel = BevelWheel(bevel: cfg.bevel)
+    pinion = HelicalPinion(helical: cfg.helical)
+    key_bevel = BomKey(item_name: "Key, bevel wheel", item_code: "14x9x56", width: 14 mm, height: 9 mm, length: 56 mm)
+    key_hel = BomKey(item_name: "Key, helical pinion", item_code: "14x9x56", width: 14 mm, height: 9 mm, length: 56 mm)
+    brg1 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: 68 mm, t: 19 mm, b: 19 mm, c: 14.5 mm)
+    brg2 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: 68 mm, t: 19 mm, b: 19 mm, c: 14.5 mm)
+    flinger1 = OilFlinger(item_name: "Oil thrower, shaft II lower", bore: 45 mm, outer_d: 57 mm, flange_d: 67.5 mm, total_len: 33 mm, flange_at: 8 mm, flange_len: 8 mm)
+    flinger2 = OilFlinger(item_name: "Oil thrower, shaft II upper", bore: 43 mm, outer_d: 55 mm, flange_d: 67.5 mm, total_len: 26 mm, flange_at: 10 mm, flange_len: 8 mm)
+    cover1 = ShaftIIClosedCover()
+    cover2 = ShaftIIClosedCover()
+    shim1 = BomShim(item_name: "Shim pack, shaft II", bore: 68 mm, d: 110 mm, thick: 1.5 mm, pcd: 90 mm, bolts: 4, bolt_d: 11 mm, turn: 45 deg)
+    shim2 = BomShim(item_name: "Shim pack, shaft II", bore: 68 mm, d: 110 mm, thick: 1.5 mm, pcd: 90 mm, bolts: 4, bolt_d: 11 mm, turn: 45 deg)
+    bolts1 = BomBolt(item_name: "Cover bolt M10, shaft II", size: .M10, length: 22 mm)
+    bolts2 = BomBolt(item_name: "Cover bolt M10, shaft II", size: .M10, length: 22 mm)
+    join brg1 on shaft.s_brg1 {
+        at = 0 mm
+        flip = true
+    }
+    join flinger1 on shaft.s_brg1 {
+        at = 20 mm
+    }
+    join wheel on shaft.s_brg1 {
+        at = 54.0 mm
+    }
+    join key_bevel in shaft.s_bevel.side {
+        at = 7 mm
+        lift = 3.5 mm
+    }
+    join pinion on shaft.s_brg1 {
+        at = 139.0 mm
+    }
+    join key_hel in shaft.s_hel.side {
+        at = 6 mm
+        lift = 3.5 mm
+    }
+    join flinger2 on shaft.s_brg1 {
+        at = 207.5 mm
+    }
+    join brg2 on shaft.s_brg1 {
+        at = 234.5 mm
+    }
+    join cover1 on shaft.s_brg1 {
+        at = -18 mm
+    }
+    join shim1 on shaft.s_brg1 {
+        at = -12 mm
+    }
+    join bolts1 on cover1.body {
+        at = -bolts1.head
+        across = 45 mm
+        around = 45 deg
+        count = 4
+    }
+    join cover2 on shaft.s_brg1 {
+        at = 271.5 mm
+        flip = true
+    }
+    join shim2 on shaft.s_brg1 {
+        at = 264.0 mm
+    }
+    join bolts2 on cover2.body {
+        at = -bolts2.head
+        across = 45 mm
+        around = 45 deg
+        count = 4
+    }
+}
+
+pub part ShaftIIISolid() {
+    about = "Stepped C45 output shaft, length 414.5 mm"
+    name = "Shaft III"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s_brg1 = cylinder(view: "front", d: 60 mm @ k6, length: 22.0 mm, start_chamfer: 2 mm)
+    s_sp1 = cylinder(d: 64 mm, length: 35.0 mm)
+    s_tr = cylinder(d: 70 mm, length: 56.0 mm)
+    s_loc = cylinder(d: 94 mm, length: 32.0 mm)
+    s_hel = cylinder(d: 80 mm @ k6, length: 62.5 mm)
+    s_sp2 = cylinder(d: 62 mm, length: 35.0 mm)
+    s_brg2 = cylinder(d: 60 mm @ k6, length: 22.0 mm)
+    s_stub = cylinder(d: 50 mm @ h6, length: 150.0 mm, end_chamfer: 2.5 mm)
+    join s_sp1 on s_brg1.end
+    join s_tr on s_sp1.end
+    join s_loc on s_tr.end
+    join s_hel on s_loc.end
+    join s_sp2 on s_hel.end
+    join s_brg2 on s_sp2.end
+    join s_stub on s_brg2.end
+    kw_hel = BomKeyway(width: 22 mm, depth: 9 mm, length: 50 mm)
+    kw_stub = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 110 mm)
+    join kw_hel in s_hel.side {
+        at = 6 mm
+    }
+    join kw_stub in s_stub.side {
+        at = 25 mm
+    }
+}
+
+pub part ShaftIIIClosedCover() {
+    about = "Blind bearing cover OD 155, PCD 130, 6x M10 bolts for shaft III"
+    name = "Closed cover, shaft III"
+    material = "GX15-32"
+    body = revolve(outline: [[0 mm, 0 mm], [13 mm, 0 mm], [13 mm, 47.5 mm], [22.5 mm, 47.5 mm], [22.5 mm, 55 mm], [13 mm, 55 mm], [13 mm, 77.5 mm], [0 mm, 77.5 mm]])
+    holes = hole(d: 11 mm, depth: 15 mm)
+    join holes on body {
+        at = 0 mm
+        across = 65 mm
+        around = 30 deg
+        count = 6
+    }
+}
+
+pub part ShaftIIIOpenCover() {
+    about = "Open bearing cover OD 155, PCD 130 with lip seal seat for shaft III"
+    name = "Open cover, shaft III"
+    material = "GX15-32"
+    body = revolve(outline: [[0 mm, 26 mm], [13 mm, 26 mm], [13 mm, 39 mm], [22.5 mm, 39 mm], [22.5 mm, 55 mm], [13 mm, 55 mm], [13 mm, 77.5 mm], [0 mm, 77.5 mm]])
+    holes = hole(d: 11 mm, depth: 15 mm)
+    join holes on body {
+        at = 0 mm
+        across = 65 mm
+        around = 30 deg
+        count = 6
+    }
+}
+
+pub part ShaftIIIAssembly(cfg: GearboxSpec) {
+    about = "Shaft III output sub-assembly along +Y from Y=-148.5 to +266.0 mm"
+    shaft = ShaftIIISolid()
+    wheel = HelicalWheel(helical: cfg.helical)
+    key_hel = BomKey(item_name: "Key, helical wheel", item_code: "22x14x50", width: 22 mm, height: 14 mm, length: 50 mm)
+    key_stub = BomKey(item_name: "Key, output coupling", item_code: "14x9x110", width: 14 mm, height: 9 mm, length: 110 mm)
+    brg1 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: 110 mm, w: 22 mm)
+    brg2 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: 110 mm, w: 22 mm)
+    flinger1 = OilFlinger(item_name: "Oil thrower, shaft III lower", bore: 64 mm, outer_d: 88 mm, flange_d: 109 mm, total_len: 33 mm, flange_at: 8 mm, flange_len: 9 mm)
+    flinger2 = OilFlinger(item_name: "Oil thrower, shaft III upper", bore: 62 mm, outer_d: 88 mm, flange_d: 109 mm, total_len: 33 mm, flange_at: 16 mm, flange_len: 9 mm)
+    sleeve = PlainSleeve(item_name: "Spacer bushing, shaft III", bore: 50 mm, d: 60 mm, length: 33.5 mm)
+    lip = BomSeal(item_name: "Lip seal, shaft III", bore: 50 mm, outside: 78 mm, width: 7.6 mm)
+    cover1 = ShaftIIIClosedCover()
+    cover2 = ShaftIIIOpenCover()
+    bolts1 = BomBolt(item_name: "Cover bolt M10, shaft III", size: .M10, length: 28 mm)
+    bolts2 = BomBolt(item_name: "Cover bolt M10, shaft III", size: .M10, length: 28 mm)
+    join brg1 on shaft.s_brg1 {
+        at = 0 mm
+        flip = true
+    }
+    join flinger1 on shaft.s_brg1 {
+        at = 23 mm
+    }
+    join wheel on shaft.s_brg1 {
+        at = 145.0 mm
+    }
+    join key_hel in shaft.s_hel.side {
+        at = 6 mm
+        lift = 5 mm
+    }
+    join flinger2 on shaft.s_brg1 {
+        at = 208.5 mm
+    }
+    join brg2 on shaft.s_brg1 {
+        at = 242.5 mm
+    }
+    join sleeve on shaft.s_brg1 {
+        at = 264.5 mm
+    }
+    join lip on shaft.s_brg1 {
+        at = 279.0 mm
+    }
+    join cover1 on shaft.s_brg1 {
+        at = -22.5 mm
+    }
+    join cover2 on shaft.s_brg1 {
+        at = 287.0 mm
+        flip = true
+    }
+    join bolts1 on cover1.body {
+        at = -bolts1.head
+        across = 65 mm
+        around = 30 deg
+        count = 6
+    }
+    join bolts2 on cover2.body {
+        at = -bolts2.head
+        across = 65 mm
+        around = 30 deg
+        count = 6
+    }
+    join key_stub in shaft.s_stub.side {
+        at = 25 mm
+        lift = 3.5 mm
+    }
+}

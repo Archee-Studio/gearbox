@@ -1,0 +1,178 @@
+arcl 0.1.0
+
+use std.mcad.fasteners.hole.{hole, tapped_hole}
+
+use std.mcad.shape.{Arc, block, cylinder, extrude, fillet}
+
+use std.paper.sheet.{Cad, Thread}
+
+pub part HousingBase() {
+    about = "Lower GX 15-32 cast-iron housing base (795x474, foot 705x474, bolt pattern 605x402, wall 10.5 mm)"
+    name = "Housing base"
+    code = "GX15-32-BASE"
+    material = "GX 15-32"
+    cad = Cad { kind: "cast" }
+    let w = 10.5 mm
+    let iw = 301 mm
+    let bw = 446 mm
+    let x_l = -475.5 mm
+    let x_r = 225.5 mm
+    let body_w = x_r - x_l
+    let inner_w = 680 mm
+    let z_bot = -255 mm
+    let z_foot_top = -228 mm
+    let z_floor = -223 mm
+    let rim_h = 24 mm
+    let flange_w = 795 mm
+    let flange_y = 446 mm
+    let foot_x = 705 mm
+    let foot_y = 474 mm
+    let foot_h = 27 mm
+    let ii_off = 225.5 mm
+    let coax_off = 475.5 mm
+    let mid_off = 350.5 mm
+    wall_thickness = w
+    floor_thickness = z_floor - z_bot
+    invariant wall_thickness >= 10 mm && floor_thickness >= 20 mm, "casting walls and sump floor meet minimum"
+    walls = extrude(view: "front", length: bw, outline: [[x_l, 0 mm], [x_l, z_foot_top], [x_r, z_foot_top], [x_r, 0 mm]])
+    room_core = cut(block(length: inner_w, width: iw, height: -z_floor + 2 mm, round: 10 mm, corners: ["upright"]))
+    join room_core on walls {
+        left = w
+        front = 74 mm
+        top = -2 mm
+    }
+    foot = block(length: foot_x, width: foot_y, height: foot_h, round: 12 mm, corners: ["upright"])
+    join foot on walls {
+        left = -2 mm
+        centred = true
+        bottom = -27 mm
+    }
+    foot_holes = hole(d: 22 mm, depth: foot_h + 2 mm)
+    foot_spot = cut(cylinder(d: 42 mm, length: 4 mm))
+    join foot_holes in foot.top {
+        from = walls
+        left = [48 mm, mid_off, 653 mm]
+        front = [22 mm, 424 mm]
+    }
+    join foot_spot in foot.top {
+        from = walls
+        left = [48 mm, mid_off, 653 mm]
+        front = [22 mm, 424 mm]
+        lift = 0.2 mm
+    }
+    rim = block(length: flange_w, width: flange_y, height: rim_h, round: 24 mm, corners: ["upright"])
+    join rim on walls {
+        top = 0 mm
+        centred = true
+    }
+    rim_fil = fillet(r: 4 mm, edges: ["rim.start rim.bottom", "rim.end rim.bottom"])
+    let b_i_od = 125 mm
+    let b_ii_od = 150 mm
+    let b_iii_od = 194 mm
+    let boss_p = 10 mm
+    let b_i_prof = [Arc { from: [b_i_od / 2, 0 mm], to: [-b_i_od / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b_i_od / 2, round: 0 mm }]
+    let b_ii_prof = [Arc { from: [b_ii_od / 2, 0 mm], to: [-b_ii_od / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b_ii_od / 2, round: 0 mm }]
+    let b_iii_prof = [Arc { from: [b_iii_od / 2, 0 mm], to: [-b_iii_od / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b_iii_od / 2, round: 0 mm }]
+    boss_i = extrude(view: "front", length: boss_p, outline: b_i_prof)
+    boss_ii_back = extrude(view: "front", length: boss_p, outline: b_ii_prof)
+    boss_ii_front = extrude(view: "front", length: boss_p, outline: b_ii_prof)
+    boss_iii = extrude(view: "front", length: boss_p, outline: b_iii_prof)
+    join boss_i on walls {
+        left = coax_off - b_i_od / 2
+        back = -boss_p
+        top = 0 mm
+    }
+    join boss_ii_back on walls {
+        left = ii_off - b_ii_od / 2
+        back = -boss_p
+        top = 0 mm
+    }
+    join boss_ii_front on walls {
+        left = ii_off - b_ii_od / 2
+        front = -boss_p
+        top = 0 mm
+    }
+    join boss_iii on walls {
+        left = coax_off - b_iii_od / 2
+        front = -boss_p
+        top = 0 mm
+    }
+    pedestal = block(length: 238 mm, width: 86 mm, height: 223 mm, round: 6 mm, corners: ["upright"])
+    join pedestal on walls {
+        left = coax_off - 119 mm
+        front = 207 mm
+        top = 0 mm
+    }
+    bore_i = cut(cylinder(d: 80 mm @ H7, length: 90 mm))
+    bore_ii_l = cut(cylinder(d: 100 mm @ H7, length: 90 mm))
+    bore_ii_r = cut(cylinder(d: 100 mm @ H7, length: 90 mm))
+    bore_iii = cut(cylinder(d: 150 mm @ H7, length: 92 mm))
+    bore_mid = cut(cylinder(d: 150 mm @ H7, length: 90 mm))
+    join bore_i in boss_i.back {
+        centred = true
+        top = 0 mm
+    }
+    join bore_ii_l in boss_ii_back.back {
+        centred = true
+        top = 0 mm
+    }
+    join bore_ii_r in boss_ii_front.front {
+        centred = true
+        top = 0 mm
+    }
+    join bore_iii in boss_iii.front {
+        centred = true
+        top = 0 mm
+    }
+    join bore_mid in pedestal.back {
+        centred = true
+        top = 0 mm
+    }
+    flange_holes = hole(d: 17.5 mm, depth: rim_h + 2 mm)
+    end_holes = hole(d: 17.5 mm, depth: rim_h + 2 mm)
+    pin_l = hole(d: 8 mm, depth: rim_h + 2 mm)
+    pin_r = hole(d: 8 mm, depth: rim_h + 2 mm)
+    join flange_holes in rim.top {
+        from = walls
+        left = [48 mm, 150.5 mm, 300.5 mm, 378.5 mm, 572.5 mm, 653 mm]
+        front = [37.5 mm, 411.5 mm]
+    }
+    join end_holes in rim.top {
+        from = walls
+        left = [-26.5 mm, 727.5 mm]
+        front = [137.9 mm, 313.2 mm]
+    }
+    join pin_l in rim.top {
+        from = walls
+        left = -17.5 mm
+        front = 400.5 mm
+    }
+    join pin_r in rim.top {
+        from = walls
+        left = 721.5 mm
+        front = 31.5 mm
+    }
+    mid_stud_holes = tapped_hole(size: .M16, thread: 32 mm, depth: 36 mm)
+    join mid_stud_holes in pedestal.top {
+        left = [22 mm, 216 mm]
+        centred = true
+    }
+    drain_boss = cylinder(d: 36 mm, length: 6 mm, view: "left", start_fillet: 2 mm)
+    drain_hole = cut(cylinder(d: 16 mm, length: 24 mm, cad: Cad { thread: Thread { size: "M16", pitch: 1.5 mm } }))
+    join drain_boss on walls.left {
+        bottom = 19.5 mm
+        centred = true
+    }
+    join drain_hole in drain_boss.end
+    stick_lug = extrude(view: "front", length: 34 mm, outline: [[0, 0], [-1, 0], [-1, 4, 8], [-32, 35, 4], [-1, 66, 8], [-1, 70], [0, 70]] mm)
+    stick_hole = cut(cylinder(d: 12 mm, length: 22 mm, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
+    join stick_lug on walls {
+        left = 1 mm
+        bottom = 125 mm
+        centred = true
+    }
+    join stick_hole in stick_lug.side4 {
+        at = 17 mm
+        across = 22 mm
+    }
+}

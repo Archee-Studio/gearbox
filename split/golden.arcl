@@ -1,0 +1,135 @@
+arcl 0.1.0
+
+use common.{BomBolt, BomNut, BomWasher}
+
+use housing.{BreatherPlug, Dipstick, DrainGasket, DrainPlug, HousingBase, HousingLid, InspectionCover, InspectionGasket}
+
+use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}
+
+use specs.{SplitSpec}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.paper.sheet.{Cad, Medium, Open, Style, Title}
+
+use tables.{TechData, assembly_notes}
+
+pub part SplitReducer() {
+    about = "A0 1:1 golden assembly for the split high-speed 2-stage helical-spur gearbox"
+    name = "Split high-speed helical-spur gearbox"
+    cfg = SplitSpec()
+    base = HousingBase(cfg: cfg)
+    lid = HousingLid(cfg: cfg)
+    join lid on base.rim.top {
+        from = base.walls
+        left = 0 mm
+        front = 0 mm
+    }
+    let fl_l = cfg.flange_x_l
+    brg_bolts = BomBolt(item_name: "Bearing-side bolt", size: .M16, length: 45 mm, mat: "C45")
+    brg_washers = BomWasher(item_name: "Spring washer M16", size: .M16, mat: "C45")
+    brg_nuts = BomNut(item_name: "Hex nut M16", size: .M16, mat: "C45")
+    join brg_bolts in lid.rim.top {
+        left = [cfg.brg_bolt_x[0] - fl_l, cfg.brg_bolt_x[1] - fl_l, cfg.brg_bolt_x[2] - fl_l, cfg.brg_bolt_x[3] - fl_l]
+        front = [147.5 mm + cfg.brg_bolt_y[0], 147.5 mm + cfg.brg_bolt_y[1]]
+        lift = brg_bolts.head
+    }
+    join brg_washers on base.rim.bottom {
+        left = [cfg.brg_bolt_x[0] - fl_l, cfg.brg_bolt_x[1] - fl_l, cfg.brg_bolt_x[2] - fl_l, cfg.brg_bolt_x[3] - fl_l]
+        front = [147.5 mm + cfg.brg_bolt_y[0], 147.5 mm + cfg.brg_bolt_y[1]]
+    }
+    join brg_nuts on base.rim.bottom {
+        left = [cfg.brg_bolt_x[0] - fl_l, cfg.brg_bolt_x[1] - fl_l, cfg.brg_bolt_x[2] - fl_l, cfg.brg_bolt_x[3] - fl_l]
+        front = [147.5 mm + cfg.brg_bolt_y[0], 147.5 mm + cfg.brg_bolt_y[1]]
+        lift = 3.5 mm
+    }
+    fl_bolts = BomBolt(item_name: "Split flange bolt", size: .M12, length: 40 mm, mat: "C45")
+    fl_washers = BomWasher(item_name: "Spring washer M12", size: .M12, mat: "C45")
+    fl_nuts = BomNut(item_name: "Hex nut M12", size: .M12, mat: "C45")
+    join fl_bolts in lid.rim.top {
+        left = [cfg.end_bolt_x[0] - fl_l, cfg.end_bolt_x[1] - fl_l]
+        front = [147.5 mm + cfg.end_bolt_y[0], 147.5 mm + cfg.end_bolt_y[1]]
+        lift = fl_bolts.head
+    }
+    join fl_washers on base.rim.bottom {
+        left = [cfg.end_bolt_x[0] - fl_l, cfg.end_bolt_x[1] - fl_l]
+        front = [147.5 mm + cfg.end_bolt_y[0], 147.5 mm + cfg.end_bolt_y[1]]
+    }
+    join fl_nuts on base.rim.bottom {
+        left = [cfg.end_bolt_x[0] - fl_l, cfg.end_bolt_x[1] - fl_l]
+        front = [147.5 mm + cfg.end_bolt_y[0], 147.5 mm + cfg.end_bolt_y[1]]
+        lift = 3 mm
+    }
+    pin_l = taper_pin(d: 6 mm, length: 35 mm)
+    pin_r = taper_pin(d: 6 mm, length: 35 mm)
+    join pin_l in lid.rim.top {
+        left = cfg.pin_l_x - fl_l
+        front = 147.5 mm + cfg.pin_l_y
+        lift = 1 mm
+    }
+    join pin_r in lid.rim.top {
+        left = cfg.pin_r_x - fl_l
+        front = 147.5 mm + cfg.pin_r_y
+        lift = 1 mm
+    }
+    jack_l = BomBolt(item_name: "Jackscrew", size: .M8, length: 24 mm, mat: "CT3")
+    jack_r = BomBolt(item_name: "Jackscrew", size: .M8, length: 24 mm, mat: "CT3")
+    join jack_l in lid.rim.top {
+        left = cfg.jack_l_x - fl_l
+        front = 147.5 mm + cfg.jack_l_y
+        lift = jack_l.head + 6 mm
+    }
+    join jack_r in lid.rim.top {
+        left = cfg.jack_r_x - fl_l
+        front = 147.5 mm + cfg.jack_r_y
+        lift = jack_r.head + 6 mm
+    }
+    gasket = InspectionGasket()
+    cover = InspectionCover()
+    cover_screws = BomBolt(item_name: "Cover screw", size: .M8, length: 22 mm, mat: "CT3")
+    breather = BreatherPlug()
+    join gasket on lid.deck.top {
+        centred = true
+    }
+    join cover on gasket.body.top {
+        centred = true
+    }
+    join cover_screws in cover.body.top {
+        left = [7.5 mm, 182.5 mm]
+        front = [10 mm, 130 mm]
+        lift = cover_screws.head
+    }
+    join breather.stem on cover.breather_hole {
+        centred = true
+        lift = -10 mm
+    }
+    d_gasket = DrainGasket()
+    d_plug = DrainPlug()
+    stick = Dipstick()
+    join d_gasket on base.drain_boss.end {
+        centred = true
+    }
+    join d_plug.flange on d_gasket.body.end {
+        centred = true
+    }
+    join stick.neck in base.stick_boss.end {
+        centred = true
+    }
+    s1 = ShaftIAssembly(cfg: cfg)
+    s2 = ShaftIIAssembly(cfg: cfg)
+    s3 = ShaftIIIAssembly(cfg: cfg)
+    join s1.shaft.s_rear on base.bore1 {
+        at = -0.9 mm
+        overlap = [s1.pin_r, s1.pin_l, s2.hs_r, s2.hs_l]
+    }
+    join s2.shaft.s_end_r on base.bore2 {
+        at = -1.5 mm
+        overlap = [s1.pin_r, s1.pin_l, s2.hs_r, s2.hs_l, s2.ls_pin, s3.wheel]
+    }
+    join s3.shaft.s_stub on base.bore3 {
+        at = -69.7 mm
+        overlap = [s2.ls_pin, s3.wheel]
+    }
+    tech = TechData()
+    cad = Cad { mend: false, sheet: "A0", scale: 0.5, standard: "TCVN", language: "en", style: Style { hatch: [2.2, 1.6] mm }, views: ["front", "left", "section_top"], roughness: "Ra 2.5", general: "ISO 2768-mK", limits: true, hidden: false, medium: [Medium { of: "base.room", kind: "oil", mode: "bath", high: cfg.oil_high, low: cfg.oil_low, views: ["front", "left"] }], open: [Open { of: "stick", view: "front", at: [0 mm], outline: [[-136 mm, -153 mm], [-20 mm, -153 mm], [-20 mm, -45 mm], [-136 mm, -45 mm]] }, Open { of: "d_plug", view: "front", at: [0 mm], outline: [[340 mm, -153 mm], [450 mm, -153 mm], [450 mm, -90 mm], [340 mm, -90 mm]] }], shafts: false, requirements: false, notes: assembly_notes(), tables: [tech.table], title: Title { project: "Conveyor belt drive", name: "Split high-speed helical-spur gearbox", number: "HGT-PD-09-17", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}

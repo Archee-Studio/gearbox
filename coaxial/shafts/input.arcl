@@ -1,0 +1,100 @@
+arcl 0.1.0
+
+use common.{BallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilRing, OpenBearingCap}
+
+use specs.{bearing_od}
+
+use std.mcad.drives.gear.{gear}
+
+use std.mcad.shape.{cylinder}
+
+use std.paper.sheet.{Cad}
+
+pub part InputShaftSolid() {
+    about = "Turned C45 input shaft I carrying fast pinion z1 and 307 ball bearings"
+    name = "Input shaft (shaft I)"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s0 = cylinder(view: "front", d: 30 mm @ k6, length: 55 mm, start_chamfer: 1.5 mm)
+    s1 = cylinder(d: 35 mm @ k6, length: 115 mm)
+    s2 = cylinder(d: 50 mm, length: 10 mm)
+    s3 = cylinder(d: 45 mm @ k6, length: 49 mm)
+    s4 = cylinder(d: 35 mm @ k6, length: 52 mm, end_chamfer: 1.5 mm)
+    join s1 on s0.end
+    join s2 on s1.end
+    join s3 on s2.end
+    join s4 on s3.end
+    kw_in = BomKeyway(width: 12 mm, depth: 5 mm, length: 50 mm)
+    kw_p1 = BomKeyway(width: 14 mm, depth: 5.5 mm, length: 45 mm)
+    join kw_in in s0.side {
+        at = 2 mm
+    }
+    join kw_p1 in s3.side {
+        at = 2 mm
+    }
+}
+
+pub part FastPinion() {
+    about = "Fast stage driving helical pinion z1=33, m_n=3, beta=8.11 deg right-hand"
+    name = "Fast helical pinion"
+    code = "m3-z33-b50"
+    material = "C45"
+    body = gear(module: 3 mm, teeth: 33, helix: 8.109614 deg, width: 50 mm, bore: 45 mm, chamfer: 1 mm, solid: true)
+    slot = BomHubKeyway(bore: 45 mm, width: 14 mm, hub_depth: 3.8 mm, length: 50 mm)
+    join slot on body.rim
+}
+
+pub part ShaftIAssembly() {
+    about = "Shaft I sub-assembly along -Y from Y=+205 mm to Y=-76 mm"
+    shaft = InputShaftSolid()
+    pinion = FastPinion()
+    brg_l = BallBearingPart(item_name: "Ball bearing 307", code_name: "307")
+    brg_r = BallBearingPart(item_name: "Ball bearing 307", code_name: "307")
+    ring_l = OilRing(item_name: "Oil ring, shaft I", item_code: "OR-I-L", bore: 35 mm, outer_d: 79.2 mm, hub_d: 47 mm, length: 17 mm, disc_off: 7 mm)
+    ring_r = OilRing(item_name: "Oil ring, shaft I", item_code: "OR-I-R", bore: 35 mm, outer_d: 79.2 mm, hub_d: 47 mm, length: 30 mm, disc_off: 10 mm)
+    key_in = BomKey(item_name: "Key, input pulley", item_code: "12x8x50", width: 12 mm, height: 8 mm, length: 50 mm)
+    key_p1 = BomKey(item_name: "Key, fast pinion", item_code: "14x9x45", width: 14 mm, height: 9 mm, length: 45 mm)
+    let od = bearing_od("307")
+    cap_i = OpenBearingCap(item_name: "Open cap, shaft I", item_code: "CAP-I", bearing_od: od, seal_bore: 35 mm, seal_od: 65 mm, seal_w: 12 mm, flange_d: 125 mm, pcd: 102 mm, bolt_hole_d: 9 mm, bolts: 4, flange_t: 12 mm, spigot_len: 39 mm, turn: 45 deg)
+    seal_i = BomSeal(item_name: "Oil seal, shaft I", item_code: "SEAL-35x65x12", bore: 35 mm, outside: 65 mm, width: 12 mm)
+    shim_i = BomShim(item_name: "Shim, shaft I", item_code: "SHIM-I", bore: 78 mm, d: 125 mm, thick: 1 mm, pcd: 102 mm, bolts: 4, bolt_d: 9 mm, turn: 45 deg)
+    bolts_i = BomBolt(item_name: "Screw, cap I", size: .M8, length: 25 mm)
+    join key_in in shaft.s0.side {
+        at = 2 mm
+        lift = 5 mm
+    }
+    join cap_i on shaft.s0 {
+        at = 81 mm
+    }
+    join seal_i on shaft.s0 {
+        at = 84 mm
+    }
+    join shim_i on shaft.s0 {
+        at = 92 mm
+    }
+    join bolts_i on cap_i.body {
+        at = 0 mm - bolts_i.head
+        across = 51 mm
+        around = 45 deg
+        count = 4
+    }
+    join brg_l on shaft.s0 {
+        at = 132 mm
+    }
+    join ring_l on shaft.s0 {
+        at = 153 mm
+    }
+    join pinion on shaft.s0 {
+        at = 180 mm
+    }
+    join key_p1 in shaft.s3.side {
+        at = 2 mm
+        lift = 5.5 mm
+    }
+    join ring_r on shaft.s0 {
+        at = 230 mm
+    }
+    join brg_r on shaft.s0 {
+        at = 260 mm
+    }
+}
