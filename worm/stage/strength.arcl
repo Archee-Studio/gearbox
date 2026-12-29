@@ -1,3 +1,5 @@
+use stage.bearings.{Bearing}
+
 use stage.drive.{Drive, ToothPair, WormPair}
 
 use calc.duty.{Duty}
@@ -118,7 +120,7 @@ pub part CouplingCheck(torque: Torque, machine_factor: Ratio = 1.56, rated: Torq
     require !enforce || needed <= rated, "output coupling is overloaded"
 }
 
-pub part KnownFaults(worm_bearing: Bool = false, far_bearing: Bool = false, middle_bearings: Bool = false, output_bearings: Bool = false, keys: Bool = false, gears: Bool = false, belt: Bool = false, worm_shaft: Bool = false, middle_shaft: Bool = false, output_shaft: Bool = false) {
+pub part KnownFaults(worm_width: Bool = false, worm_bearing: Bool = false, far_bearing: Bool = false, middle_bearings: Bool = false, output_bearings: Bool = false, keys: Bool = false, gears: Bool = false, belt: Bool = false, worm_shaft: Bool = false, middle_shaft: Bool = false, output_shaft: Bool = false) {
     about = "Rules a gearbox is known to break; every other rule stops the build"
 }
 
@@ -166,6 +168,9 @@ pub part ReducerStrength(duty: Duty, drive: Drive, worm_pair: WormPair, tooth_pa
     require !enforce || oil.ok, "the oil runs hotter than its limit"
     require !enforce || known.gears || gears.ok, "the helical teeth pit or break before the wanted life"
     require !enforce || coupling.ok, "the output coupling is overloaded"
+    let worm_rolling = Bearing(code: choices.worm_shaft.fixed_bearing)
+    worm_width_ok = abs(worm_rolling.width - worm_rolling.listed_width) < 0.01 mm
+    require !enforce || known.worm_width || worm_width_ok, "the thrust bearing of shaft I is drawn narrower than its code says"
     require !enforce || known.worm_bearing || worm_loads.fixed_life.ok per "ISO 281:2007#5", "the thrust bearing of shaft I wears out before the wanted life"
     require !enforce || known.far_bearing || worm_loads.far_life.ok per "ISO 281:2007#5", "the far bearing of shaft I wears out before the wanted life"
     require !enforce || known.middle_bearings || middle_loads.life.ok per "ISO 281:2007#5", "a bearing of shaft II wears out before the wanted life"

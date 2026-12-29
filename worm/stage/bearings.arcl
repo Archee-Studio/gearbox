@@ -31,19 +31,23 @@ pub part Bearing(code: Text) {
         "46122" => 170 mm
         _ => bearing_outer_d(code)
     }
-    width = match code {
+    listed_width = match code {
         "7607" => 32.75 mm
+        _ => width
+    }
+    width = match code {
+        "7607" => 22.75 mm
         "46307" => 21 mm
         "36216" => 26 mm
         "46122" => 28 mm
         _ => bearing_width(code)
     }
     cone = match code {
-        "7607" => 31 mm
+        "7607" => 21 mm
         _ => if kind == "taper" { bearing_cone_w(code) } else { width }
     }
     cup = match code {
-        "7607" => 27 mm
+        "7607" => 15 mm
         _ => if kind == "taper" { bearing_cup_w(code) } else { width }
     }
     c = match code {
@@ -87,6 +91,10 @@ pub part Bearing(code: Text) {
         "36216" => 12 deg
         "46122" => 26 deg
         _ => atan(e / 1.5)
+    }
+    lean = match code {
+        "7607" => 23.8 deg
+        _ => contact
     }
     wear = if kind == "taper" || kind == "roller" { 10 / 3 } else { bearing_exp(code) }
     reach = width / 2 + (d + od) / 4 * tan(contact)

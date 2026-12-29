@@ -2,9 +2,11 @@ use casing.cap.{SeatCap}
 
 use casing.plan.{EndSeat, Seat}
 
-use common.{AngularBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, PlainSleeve, TaperBearingPart}
+use common.{AngularBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, PlainSleeve}
 
 use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec, KeySpec}
+
+use std.mcad.bearings.rolling.{tapered_bearing}
 
 use std.mcad.bearings.rolling.{ball_bearing}
 
@@ -329,8 +331,8 @@ pub part ShaftIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Length
     pinion = HelicalPinion(helical: cfg.helical)
     key_bevel = BomKey(item_name: "Key, bevel wheel", item_code: "14x9x${cfg.keys.bevel2 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.bevel2)
     key_hel = BomKey(item_name: "Key, helical pinion", item_code: "14x9x${cfg.keys.helical2 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.helical2)
-    brg1 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: seat.bore, t: 19 mm, b: 19 mm, c: 14.5 mm)
-    brg2 = TaperBearingPart(item_name: "Tapered roller bearing, shaft II", code_name: "32008 X/VA983", d: 40 mm, od: seat.bore, t: 19 mm, b: 19 mm, c: 14.5 mm)
+    brg1 = tapered_bearing(title: "Tapered roller bearing, shaft II", number: "32008 X/VA983", d: 40 mm, outside: seat.bore, width: 19 mm, cone: 19 mm, cup: 14.5 mm, contact: 14.17 deg)
+    brg2 = tapered_bearing(title: "Tapered roller bearing, shaft II", number: "32008 X/VA983", d: 40 mm, outside: seat.bore, width: 19 mm, cone: 19 mm, cup: 14.5 mm, contact: 14.17 deg)
     flinger1 = oil_ring(title: "Oil ring, shaft II lower", metal: "GX15-32", d: 45 mm, hub: 57 mm, seat: seat.bore, length: 35 mm, wall: depth - low - 19 mm)
     flinger2 = oil_ring(title: "Oil ring, shaft II upper", metal: "GX15-32", d: 43 mm, hub: 51 mm, seat: seat.bore, length: 28 mm, wall: depth - high - 19 mm)
     let shim_t = 1.5 mm

@@ -112,10 +112,11 @@ test "the bought gearbox breaks the rules it names and keeps the others" {
     let far = r.worm_loads.far_life.life_hours
     let middle = r.middle_loads.life.min_life / (1 h)
     let output = r.output_loads.life.min_life / (1 h)
-    require thrust > 1500 && thrust < 1650, "the 7607 pair lasts about 1,560 h"
-    require far > 6100 && far < 6350, "the 46307 lasts about 6,220 h"
+    require thrust > 1500 && thrust < 1650, "the 7607 pair lasts about 1,590 h"
+    require far > 6450 && far < 6700, "the 46307 lasts about 6,570 h"
     require middle > 3600 && middle < 3800, "the 36216 pair lasts about 3,710 h"
     require output > 1200 && output < 1300, "the 46122 pair lasts about 1,240 h"
+    require !p.worm_width_ok, "7607 is 32.75 wide and the bought sheet draws 22.75, the width of 7307"
     require !p.all_keys_ok && !p.belt.ok && !p.worm_shaft_ok, "keys, belts and shaft I fall short"
     require p.worm.ok && p.oil.ok && p.gears.ok && p.coupling.ok && p.middle_shaft_ok && p.output_shaft_ok, "the rest holds"
     require r.worm_line.key.ok && r.output_line.gear_key.ok, "the pulley key and the gear key hold"

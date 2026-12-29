@@ -4,7 +4,7 @@ use housing.layout.{HousingLayout}
 
 use std.mcad.fasteners.hole.{hole, tapped_hole}
 
-use std.mcad.shape.{Arc, block, cylinder, extrude, fillet}
+use std.mcad.shape.{Arc, block, cylinder, extrude, fillet, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
@@ -299,12 +299,20 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         front = -2 * w
     }
     worm_bore = cut(cylinder(d: layout.worm_bore_d @ H7, length: 7 * w))
+    let bore_r = layout.worm_bore_d / 2
+    let seat_end = brl - r4
+    worm_seat_round = cut(revolve(cad: Cad { dims: false }, outline: [[seat_end, bore_r - 1 mm], [brl + 1 mm, bore_r - 1 mm], [brl + 1 mm, bore_r + r4], [brl, bore_r + r4], Arc { at: [seat_end, bore_r + r4], r: r4, hollow: true }, [seat_end, bore_r]]))
     worm_cover_tap = tapped_hole(size: hw.worm_cover.size, thread: hw.worm_cover.tap, depth: hw.worm_cover.drill)
     post_bore = cut(cylinder(d: layout.post_bore_d @ H7, length: (layout.post_end_bore_x - layout.post_bore_x) + 0.1 mm))
     post_end_bore = cut(cylinder(d: layout.post_end_bore_d, length: 1.2 * w))
     join worm_bore in walls.left {
         bottom = wz
         front = wy
+    }
+    join worm_seat_round on walls {
+        left = seat_end - xl
+        front = wy
+        bottom = wz
     }
     join worm_cover_tap in bonnet.left {
         from = walls
@@ -377,9 +385,10 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     let ez0 = zt + 27.96 mm
     let ez1 = zt + 56 mm
     let ez2 = zt + 57 mm
-    eye_l = extrude(view: "left", length: 56 mm, outline: [[-16 mm, 0 mm], [16 mm, 0 mm], Arc { at: [16 mm, 6 mm], r: 6 mm, hollow: true }, [10 mm, 6 mm], [10 mm, 56 mm, 4 mm], [-10 mm, 56 mm, 4 mm], [-10 mm, 6 mm], Arc { at: [-16 mm, 6 mm], r: 6 mm, hollow: true }])
+    eye_l = extrude(view: "left", length: 56 mm, outline: [[-10 mm, 0 mm], [10 mm, 0 mm], [10 mm, 56 mm, 4 mm], [-10 mm, 56 mm, 4 mm]])
     eye_l_trim_l = cut(extrude(view: "front", length: 24 mm, outline: [[ecx - 29 mm, ez0], [ecx - 28 mm, ez0], Arc { at: [ecx, ez0], r: 28 mm, hollow: true }, [ecx, ez1], [ecx, ez2], [ecx - 29 mm, ez2]]))
     eye_l_trim_r = cut(extrude(view: "front", length: 24 mm, outline: [[ecx + 28 mm, ez0], [ecx + 29 mm, ez0], [ecx + 29 mm, ez2], [ecx, ez2], [ecx, ez1], Arc { at: [ecx, ez0], r: 28 mm, hollow: true }]))
+    eye_l_foot = fillet(r: 5 mm, edges: ["eye_l.start walls.side5", "eye_l.end walls.side5", "eye_l.side2 walls.side5", "eye_l.side4 walls.side5"])
     eye_l_hole = hole(d: 30 mm, depth: 36 mm)
     join eye_l on walls {
         left = ecx - 28 mm - xl
