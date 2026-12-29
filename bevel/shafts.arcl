@@ -155,10 +155,10 @@ pub part ShaftISolid() {
     join s_brg2 on s_mid.end
     join s_seal on s_brg2.end
     join s_stub on s_seal.end
-    kw_pinion = BomKeyway(width: 8 mm, depth: 4 mm, length: KeySpec().pinion1)
-    kw_stub = BomKeyway(width: 8 mm, depth: 4 mm, length: KeySpec().stub1)
+    kw_pinion = BomKeyway(width: 8 mm, depth: 4 mm, length: KeySpec().pinion1, open: "start")
+    kw_stub = BomKeyway(width: 8 mm, depth: 4 mm, length: KeySpec().stub1, open: "end")
     join kw_pinion in s_pinion.side {
-        at = 10 mm
+        at = 0 mm
     }
     join kw_stub in s_stub.side {
         at = 5 mm
@@ -245,8 +245,8 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
     let spigot = cap_at - bearing_end
     shaft = ShaftISolid()
     pinion = BevelPinion(bevel: cfg.bevel)
-    key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x${cfg.keys.pinion1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.pinion1)
-    key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x${cfg.keys.stub1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.stub1)
+    key_pinion = BomKey(item_name: "Key, bevel pinion", item_code: "8x7x${cfg.keys.pinion1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.pinion1, open: "start")
+    key_stub = BomKey(item_name: "Key, input stub", item_code: "8x7x${cfg.keys.stub1 / (1 mm)}", width: 8 mm, height: 7 mm, length: cfg.keys.stub1, open: "end")
     flinger = oil_ring(title: "Oil ring, shaft I", metal: "GX15-32", d: 28 mm, hub: 48 mm, seat: bore - 5 mm, length: 18 mm, wall: 76 mm - cart_start, rim: 8 mm, teeth: 4, edge: 1.5 mm)
     brg_in = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
     brg_out = ball_bearing(title: "Deep groove ball bearing, shaft I", number: "6406", d: 30 mm, outside: bore, width: 23 mm)
@@ -260,7 +260,7 @@ pub part ShaftIAssembly(cfg: GearboxSpec, end: EndSeat, face: Length) {
         at = -1.37 mm
     }
     join key_pinion in shaft.s_pinion.side {
-        at = 10 mm
+        at = 0 mm
         lift = 3 mm
     }
     join flinger on brg_in.inner.start {
@@ -422,7 +422,7 @@ pub part ShaftIIISolid() {
     join s_brg2 on s_sp2.end
     join s_stub on s_brg2.end
     kw_hel = BomKeyway(width: 22 mm, depth: 9 mm, length: KeySpec().helical3)
-    kw_stub = BomKeyway(width: 14 mm, depth: 5.5 mm, length: KeySpec().stub3)
+    kw_stub = BomKeyway(width: 14 mm, depth: 5.5 mm, length: KeySpec().stub3, open: "end")
     join kw_hel in s_hel.side {
         at = 6 mm
     }
@@ -436,7 +436,7 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
     shaft = ShaftIIISolid()
     wheel = HelicalWheel(helical: cfg.helical)
     key_hel = BomKey(item_name: "Key, helical wheel", item_code: "22x14x${cfg.keys.helical3 / (1 mm)}", width: 22 mm, height: 14 mm, length: cfg.keys.helical3)
-    key_stub = BomKey(item_name: "Key, output coupling", item_code: "14x9x${cfg.keys.stub3 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.stub3)
+    key_stub = BomKey(item_name: "Key, output coupling", item_code: "14x9x${cfg.keys.stub3 / (1 mm)}", width: 14 mm, height: 9 mm, length: cfg.keys.stub3, open: "end")
     brg1 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: seat.bore, w: 22 mm)
     brg2 = AngularBearingPart(item_name: "Angular contact bearing, shaft III", code_name: "7212 BECBM", d: 60 mm, od: seat.bore, w: 22 mm)
     flinger1 = oil_ring(title: "Oil ring, shaft III lower", metal: "GX15-32", d: 64 mm, hub: 74 mm, seat: seat.bore, length: 35 mm, wall: depth - low - 22 mm, rim: 8 mm, teeth: 4, edge: 1.5 mm)

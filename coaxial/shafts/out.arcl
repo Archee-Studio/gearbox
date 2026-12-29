@@ -41,7 +41,7 @@ pub part OutShaftSolid() {
     join s5 on s4.end
     join s6 on s5.end
     kw_w4 = BomKeyway(width: 25 mm, depth: 9 mm, length: 100 mm)
-    kw_out = BomKeyway(width: 25 mm, depth: 9 mm, length: 52 mm)
+    kw_out = BomKeyway(width: 25 mm, depth: 9 mm, length: 55.8 mm, open: "end")
     join kw_w4 in s2.side {
         at = 4.5 mm
     }
@@ -116,7 +116,7 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     ring_l = oil_ring(title: "Oil ring, shaft III, inner", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 15 mm, wall: middle)
     ring_r = oil_ring(title: "Oil ring, shaft III, outer", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 17 mm, wall: depth - high - 28 mm)
     key_w4 = BomKey(item_name: "Key, slow wheel", item_code: "25x14x100", width: 25 mm, height: 14 mm, length: 100 mm)
-    key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 52 mm)
+    key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 55.8 mm, open: "end")
     let shim_t = 1 mm
     let face = 208.5 mm + high
     cap_iii = SeatCap(item_name: "Open cap, shaft III", seat: seat, metal: "GX 15-32", spigot: high + shim_t, shaft_d: 85 mm, seal_d: 120 mm, seal_w: 12 mm)

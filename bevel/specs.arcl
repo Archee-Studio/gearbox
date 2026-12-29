@@ -151,12 +151,12 @@ pub part BearingSpec() {
 
 pub part KeySpec() {
     about = "Length of each parallel key; width and height follow from the shaft"
-    pinion1 = 34 mm
-    stub1 = 30 mm
+    pinion1 = 38 mm
+    stub1 = 35 mm
     bevel2 = 56 mm
     helical2 = 56 mm
     helical3 = 50 mm
-    stub3 = 110 mm
+    stub3 = 125 mm
 }
 
 pub part ShaftLineSpec() {
