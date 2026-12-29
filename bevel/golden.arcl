@@ -1,6 +1,6 @@
 use casing.base.{CasingBase}
 
-use casing.fittings.{BreatherPlug, Dipstick, DrainGasket, DrainPlug, WindowCover, WindowGasket}
+use casing.fittings.{BreatherPlug, Dipstick, DipstickGasket, DrainGasket, DrainPlug, WindowCover, WindowGasket}
 
 use casing.lid.{CasingLid}
 
@@ -12,13 +12,13 @@ use specs.{GearboxSpec}
 
 use strength.{BevelProof, KnownFaults}
 
-use std.mcad.fasteners.bolt.{bolt}
+use std.mcad.fasteners.bolt.{bolt, bolt_length_through, bolt_nut_size, bolt_washer_size}
 
 use std.mcad.fasteners.nut.{nut}
 
 use std.mcad.fasteners.pin.{taper_pin}
 
-use std.mcad.fasteners.washer.{spring_washer}
+use std.mcad.fasteners.washer.{slim_washer_thick, spring_washer}
 
 use std.paper.sheet.{Cad, Medium, Open, SheetOf, Style, Title}
 
@@ -40,10 +40,10 @@ pub part BevelHelicalReducer() {
     join lid.rim on base.rim.top {
         centred = true
     }
-    insp_gasket = WindowGasket(lid: lid)
-    insp_cover = WindowCover(lid: lid, metal: "GX15-32")
+    insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
+    insp_cover = WindowCover(lid: lid, metal: "GX15-32", bolt: p.lid_bolt, boss: 8 mm, edge: 5 mm, soft: true)
     breather = BreatherPlug()
-    insp_bolt = bolt(size: .M10, length: 25 mm)
+    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm)
     join insp_gasket on lid.pad.top {
         centred = true
     }
@@ -51,16 +51,16 @@ pub part BevelHelicalReducer() {
         centred = true
     }
     join insp_bolt in insp_cover.body.top {
-        left = [14 mm, insp_cover.length / 2, insp_cover.length - 14 mm]
-        front = [10 mm, insp_cover.width - 10 mm]
+        left = lid.window_bolt_at
+        front = lid.window_bolt_front
         lift = insp_bolt.table.head
     }
     join breather.lower.foot on insp_cover.body.top {
         centred = true
     }
-    d_gasket = DrainGasket()
-    d_plug = DrainPlug()
-    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt)
+    d_gasket = DrainGasket(p: p)
+    d_plug = DrainPlug(p: p)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d)
     join d_gasket on base.drain_boss.start {
         centred = true
     }
@@ -70,7 +70,14 @@ pub part BevelHelicalReducer() {
     join dipstick.collar in base.stick.root.side1 {
         at = 2 mm
         across = -2 mm
-        lift = base.stick.long + 13.2 mm
+        lift = base.stick.long + dipstick.stand
+        flip = true
+    }
+    stick_gasket = DipstickGasket(stick: dipstick)
+    join stick_gasket.body in base.stick.root.side1 {
+        at = 2 mm
+        across = -2 mm
+        lift = base.stick.long + dipstick.seal
         flip = true
     }
     let lug_x = [p.lug_x[0] - xl, p.lug_x[1] - xl, p.lug_x[2] - xl, p.lug_x[3] - xl]
@@ -80,18 +87,18 @@ pub part BevelHelicalReducer() {
     let rim_xl = p.rim_bolt_left - xl
     let rim_yl = [half - p.rim_bolt_y, half, half + p.rim_bolt_y]
     let rim_xr = p.rim_bolt_right - xl
-    lug_bolt = bolt(size: .M14, length: 100 mm)
-    lug_washer = spring_washer(size: .M14)
-    lug_nut = nut(size: .M14)
-    end_bolt = bolt(size: .M14, length: 100 mm)
-    end_washer = spring_washer(size: .M14)
-    end_nut = nut(size: .M14)
-    rim_bolt = bolt(size: .M10, length: 45 mm)
-    rim_washer = spring_washer(size: .M10)
-    rim_nut = nut(size: .M10)
-    rim_bolt_r = bolt(size: .M10, length: 45 mm)
-    rim_washer_r = spring_washer(size: .M10)
-    rim_nut_r = nut(size: .M10)
+    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))))
+    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402")
+    lug_nut = nut(size: bolt_nut_size(p.lug_bolt))
+    end_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))))
+    end_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402")
+    end_nut = nut(size: bolt_nut_size(p.lug_bolt))
+    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))))
+    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
+    rim_nut = nut(size: bolt_nut_size(p.rim_bolt))
+    rim_bolt_r = bolt(size: p.rim_bolt, length: rim_bolt.length)
+    rim_washer_r = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
+    rim_nut_r = nut(size: bolt_nut_size(p.rim_bolt))
     join lug_bolt in lid.rim.top {
         from = base.walls
         left = lug_x
@@ -108,7 +115,7 @@ pub part BevelHelicalReducer() {
         from = base.walls
         left = lug_x
         front = lug_y
-        lift = p.lug_height - p.rim_down + 3.5 mm
+        lift = p.lug_height - p.rim_down + lug_washer.thick
     }
     join end_bolt in lid.rim.top {
         from = base.walls
@@ -126,7 +133,7 @@ pub part BevelHelicalReducer() {
         from = base.walls
         left = end_x
         front = end_y
-        lift = p.lug_height - p.rim_down + 3.5 mm
+        lift = p.lug_height - p.rim_down + end_washer.thick
     }
     join rim_bolt in lid.rim.top {
         from = base.walls
@@ -143,7 +150,7 @@ pub part BevelHelicalReducer() {
         from = base.walls
         left = rim_xl
         front = rim_yl
-        lift = 2.5 mm
+        lift = rim_washer.thick
     }
     join rim_bolt_r in lid.rim.top {
         from = base.walls
@@ -160,21 +167,21 @@ pub part BevelHelicalReducer() {
         from = base.walls
         left = rim_xr
         front = lug_y
-        lift = 2.5 mm
+        lift = rim_washer_r.thick
     }
-    pin_l = taper_pin(d: 6 mm, length: 40 mm)
-    pin_r = taper_pin(d: 6 mm, length: 40 mm)
+    pin_l = taper_pin(d: p.pin_d, length: p.pin_length)
+    pin_r = taper_pin(d: p.pin_d, length: p.pin_length)
     join pin_l in lid.rim.top {
         from = base.walls
-        left = -171.5 mm - xl
-        front = half - p.bolt_y
-        lift = 1 mm
+        left = p.corner_at[0]
+        front = p.pin_front[0]
+        lift = p.pin_out
     }
     join pin_r in lid.rim.top {
         from = base.walls
-        left = p.rim_bolt_right + 40 mm - xl
-        front = half + p.bolt_y
-        lift = 1 mm
+        left = p.corner_at[1]
+        front = p.pin_front[1]
+        lift = p.pin_out
     }
     let start2 = g.s2_y_start + apex
     let start3 = g.s3_y_start + apex

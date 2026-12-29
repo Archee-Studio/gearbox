@@ -1,10 +1,8 @@
 use casing.base.{CasingBase}
 
-use casing.fittings.{BreatherPlug, Dipstick, DrainGasket, DrainPlug, WindowCover, WindowGasket}
+use casing.fittings.{BreatherPlug, Dipstick, DipstickGasket, DrainGasket, DrainPlug, WindowCover, WindowGasket}
 
 use casing.lid.{CasingLid}
-
-use common.{BomBolt}
 
 use housing.{SplitHousing}
 
@@ -12,13 +10,13 @@ use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}
 
 use specs.{SplitSpec}
 
-use std.mcad.fasteners.bolt.{bolt}
+use std.mcad.fasteners.bolt.{bolt, bolt_length_through, bolt_nut_size, bolt_washer_size}
 
 use std.mcad.fasteners.nut.{nut}
 
 use std.mcad.fasteners.pin.{taper_pin}
 
-use std.mcad.fasteners.washer.{spring_washer}
+use std.mcad.fasteners.washer.{slim_washer_thick, spring_washer}
 
 use std.paper.sheet.{Cad, Medium, Open, Style, Title}
 
@@ -38,10 +36,10 @@ pub part SplitReducer() {
     join lid.rim on base.rim.top {
         centred = true
     }
-    insp_gasket = WindowGasket(lid: lid)
-    insp_cover = WindowCover(lid: lid, metal: "GX15-32")
-    breather = BreatherPlug(turn: 0 deg)
-    insp_bolt = bolt(size: .M10, length: 25 mm)
+    insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
+    insp_cover = WindowCover(lid: lid, metal: "GX15-32", bolt: p.lid_bolt, thick: 8 mm)
+    breather = BreatherPlug()
+    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm)
     join insp_gasket on lid.pad.top {
         centred = true
     }
@@ -50,15 +48,15 @@ pub part SplitReducer() {
     }
     join insp_bolt in insp_cover.body.top {
         left = lid.window_bolt_at
-        front = [10 mm, insp_cover.width - 10 mm]
+        front = lid.window_bolt_front
         lift = insp_bolt.table.head
     }
     join breather.lower.foot on insp_cover.body.top {
         centred = true
     }
-    d_gasket = DrainGasket(right: true)
-    d_plug = DrainPlug(right: true)
-    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt)
+    d_gasket = DrainGasket(p: p)
+    d_plug = DrainPlug(p: p)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d)
     join d_gasket on base.drain_boss.start {
         centred = true
     }
@@ -68,17 +66,24 @@ pub part SplitReducer() {
     join dipstick.collar in base.stick.root.side1 {
         at = 2 mm
         across = -2 mm
-        lift = base.stick.long + 13.2 mm
+        lift = base.stick.long + dipstick.stand
+        flip = true
+    }
+    stick_gasket = DipstickGasket(stick: dipstick)
+    join stick_gasket.body in base.stick.root.side1 {
+        at = 2 mm
+        across = -2 mm
+        lift = base.stick.long + dipstick.seal
         flip = true
     }
     let lug_x = [p.lug_x[0] - xl, p.lug_x[1] - xl, p.lug_x[2] - xl, p.lug_x[3] - xl]
     let lug_y = [half - p.bolt_y, half + p.bolt_y]
-    lug_bolt = bolt(size: .M16, length: 120 mm)
-    lug_washer = spring_washer(size: .M16)
-    lug_nut = nut(size: .M16)
-    rim_bolt = bolt(size: .M12, length: 45 mm)
-    rim_washer = spring_washer(size: .M12)
-    rim_nut = nut(size: .M12)
+    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))))
+    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402")
+    lug_nut = nut(size: bolt_nut_size(p.lug_bolt))
+    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))))
+    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
+    rim_nut = nut(size: bolt_nut_size(p.rim_bolt))
     join lug_bolt in lid.rim.top {
         from = base.walls
         left = lug_x
@@ -95,7 +100,7 @@ pub part SplitReducer() {
         from = base.walls
         left = lug_x
         front = lug_y
-        lift = p.lug_height - p.rim_down + 3.5 mm
+        lift = p.lug_height - p.rim_down + lug_washer.thick
     }
     join rim_bolt in lid.rim.top {
         from = base.walls
@@ -112,35 +117,35 @@ pub part SplitReducer() {
         from = base.walls
         left = p.rim_end_at
         front = p.rim_front
-        lift = 3 mm
+        lift = rim_washer.thick
     }
     pin_l = taper_pin(d: p.pin_d, length: p.pin_length)
     pin_r = taper_pin(d: p.pin_d, length: p.pin_length)
     join pin_l in lid.rim.top {
         from = base.walls
         left = p.corner_at[0]
-        front = half + p.bolt_y
+        front = p.pin_front[0]
         lift = p.pin_out
     }
     join pin_r in lid.rim.top {
         from = base.walls
         left = p.corner_at[1]
-        front = half - p.bolt_y
+        front = p.pin_front[1]
         lift = p.pin_out
     }
-    jack_l = BomBolt(item_name: "Jackscrew", size: .M8, length: 25 mm, mat: "CT3")
-    jack_r = BomBolt(item_name: "Jackscrew", size: .M8, length: 25 mm, mat: "CT3")
+    jack_l = bolt(size: p.jack, length: p.jack_length, full: true, title: "Jack screw")
+    jack_r = bolt(size: p.jack, length: p.jack_length, full: true, title: "Jack screw")
     join jack_l in lid.rim.top {
         from = base.walls
         left = p.corner_at[0]
-        front = half - p.bolt_y
-        lift = jack_l.head + 9 mm
+        front = p.jack_front[0]
+        lift = jack_l.table.head + p.jack_stand
     }
     join jack_r in lid.rim.top {
         from = base.walls
         left = p.corner_at[1]
-        front = half + p.bolt_y
-        lift = jack_r.head + 9 mm
+        front = p.jack_front[1]
+        lift = jack_r.table.head + p.jack_stand
     }
     let start = p.boss_face + 2 * p.w
     s1 = ShaftIAssembly(cfg: cfg, seat: holds.seat1, boss_face: p.boss_face, inner_half: p.inner_half)

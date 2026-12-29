@@ -47,7 +47,7 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
         centred = true
         top = root_z + root_rise - zb - top_in
     }
-    thread = cut(cylinder(d: thread_d, length: thread_length + 0.5 * wall, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
+    thread = cut(cylinder(d: thread_d, length: thread_length + 0.5 * wall, cad: Cad { thread: Thread { size: "M${thread_d / (1 mm)}", pitch: 1.5 mm } }))
     join thread in tube.end {
         centred = true
     }

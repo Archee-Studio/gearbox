@@ -1,12 +1,16 @@
 use casing.lid.{CasingLid}
 
+use casing.plan.{CasingPlan}
+
+use std.mcad.fasteners.bolt.{BoltSize, bolt_clearance_hole}
+
 use std.mcad.fasteners.hole.{hole}
 
 use std.mcad.shape.{block, cylinder, extrude, hex, revolve, tube}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part WindowGasket(lid: CasingLid) {
+pub part WindowGasket(lid: CasingLid, bolt: BoltSize = .M10) {
     about = "Rubber gasket under the inspection cover, cut to the window"
     name = "Inspection cover gasket"
     material = "Rubber"
@@ -14,50 +18,54 @@ pub part WindowGasket(lid: CasingLid) {
     width = lid.window_width + 2 * lid.window_side
     body = block(length: length, width: width, height: 2 mm, round: 6 mm, corners: ["upright"])
     opening = cut(block(length: lid.window_length, width: lid.window_width, height: 4 mm))
-    holes = hole(d: 11 mm, depth: 3 mm)
+    holes = hole(d: bolt_clearance_hole(bolt), depth: 3 mm)
     join opening on body {
         centred = true
     }
     join holes in body.top {
         left = lid.window_bolt_at
-        front = [10 mm, width - 10 mm]
+        front = lid.window_bolt_front
     }
 }
 
-pub part WindowCover(lid: CasingLid, metal: Text) {
-    about = "Inspection cover: a thin plate with a boss under it for the breather thread"
+pub part WindowCover(lid: CasingLid, metal: Text, bolt: BoltSize = .M10, thick: Length = 7 mm, boss: Length = 0 mm, edge: Length = 2 mm, soft: Bool = false) require thick >= 5 mm && edge < thick, "the cover is a plate" {
+    about = "Inspection cover: a flat plate with a hole for the breather thread; boss is the height of a local boss under a thin plate, edge the chamfer of its upper edge or, when soft, the cast round"
     name = "Inspection cover"
     material = metal
     length = lid.window_length + 2 * lid.window_edge
     width = lid.window_width + 2 * lid.window_side
-    body = block(length: length, width: width, height: 7 mm, round: 6 mm, corners: ["upright"])
-    boss = revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, 20 mm, 1.5 mm], [8 mm, 26 mm], [9 mm, 26 mm], [9 mm, 0 mm]])
-    stem_hole = cut(cylinder(view: "top", d: 27 mm, length: 17 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } }))
-    holes = hole(d: 11 mm, depth: 9 mm)
-    join boss on body {
+    body = extrude(view: "top", length: thick, outline: [[0 mm, 0 mm, 6 mm], [length, 0 mm, 6 mm], [length, width, 6 mm], [0 mm, width, 6 mm]], end_chamfer: if soft { 0 mm } else { edge }, end_round: if soft { edge } else { 0 mm })
+    under = revolve(view: "top", outline: if boss > 0 mm { [[0 mm, 0 mm], [0 mm, 20 mm, 1.5 mm], [boss, 26 mm], [boss + 1 mm, 26 mm], [boss + 1 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 26 mm], [thick - 2 mm, 26 mm], [thick - 2 mm, 0 mm]] })
+    stem_hole = cut(cylinder(view: "top", d: 27 mm, length: thick + boss + 2 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } }))
+    holes = hole(d: bolt_clearance_hole(bolt), depth: thick + 2 mm)
+    join under on body {
         centred = true
-        bottom = -8 mm
+        bottom = if boss > 0 mm { -boss } else { 1 mm }
     }
     join stem_hole on body {
         centred = true
-        bottom = -9 mm
+        bottom = -boss - 1 mm
     }
     join holes in body.top {
         left = lid.window_bolt_at
-        front = [10 mm, width - 10 mm]
+        front = lid.window_bolt_front
     }
 }
 
 pub part BreatherBody(turn: Angle) {
-    about = "Breather stem: M27 below its hexagon foot, a neck above it for the cap, and an open bore; turn is the turn of the foot about its axis"
+    about = "Breather stem: M27 below its hexagon foot with a free groove between, a neck above it for the cap, and an open bore; turn is the turn of the foot about its axis"
     name = "Breather body"
     material = "CT3"
-    stem = cylinder(d: 27 mm, length: 14.5 mm, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } })
+    stem = cylinder(d: 27 mm, length: 11.5 mm, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } })
+    relief = cylinder(d: 23.5 mm, length: 3 mm)
     foot = extrude(outline: hex(32 mm), length: 6 mm, cad: Cad { hex: 32 mm })
     groove = cylinder(d: 21 mm, length: 2.5 mm)
     neck = cylinder(d: 24 mm, length: 8.5 mm, end_chamfer: 0.5 mm, cad: Cad { thread: Thread { size: "M24", pitch: 1.5 mm } })
     bore = cut(cylinder(d: 15 mm, length: 31.5 mm))
-    join foot on stem.end {
+    join relief on stem.end {
+        centred = true
+    }
+    join foot on relief.end {
         centred = true
         angle = turn
     }
@@ -76,14 +84,19 @@ pub part BreatherFilter() {
     about = "Wire gauze between the stem and the cap that keeps dust out"
     name = "Breather filter"
     material = "Brass gauze"
-    body = tube(d: 23.8 mm, bore: 1 mm, length: 1 mm)
+    body = cylinder(d: 23.8 mm, length: 1 mm)
+    mesh = cut(cylinder(d: 1.4 mm, length: 1 mm))
+    join mesh in body.start {
+        across = [2 mm, 4.5 mm, 7 mm, 9.5 mm]
+        around = [0, 90, 180, 270] deg
+    }
 }
 
-pub part BreatherCap() {
-    about = "Knurled breather cap: six vent holes under its rim lead into the room above the filter"
+pub part BreatherCap(plain: Bool = false) {
+    about = "Breather cap, knurled unless plain: six vent holes under its rim lead into the room above the filter"
     name = "Breather cap"
     material = "CT3"
-    head = cylinder(d: 36 mm, length: 6 mm, end_chamfer: 0.8 mm, cad: Cad { knurl: "diamond" })
+    head = cylinder(d: 36 mm, length: 6 mm, end_chamfer: 0.8 mm, cad: if plain { Cad {} } else { Cad { knurl: "diamond" } })
     skirt = cylinder(d: 32 mm, length: 15.5 mm)
     room = cut(cylinder(d: 18 mm, length: 17.5 mm))
     mouth = cut(cylinder(d: 24 mm, length: 9.5 mm))
@@ -100,13 +113,13 @@ pub part BreatherCap() {
     }
 }
 
-pub part BreatherPlug(turn: Angle = 30 deg) {
+pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false) {
     about = "Breather: stem, filter and vented cap"
     name = "Breather"
     material = "CT3"
     lower = BreatherBody(turn: turn)
     filter = BreatherFilter()
-    cap = BreatherCap()
+    cap = BreatherCap(plain: plain)
     join filter on lower.neck.end {
         centred = true
     }
@@ -117,47 +130,64 @@ pub part BreatherPlug(turn: Angle = 30 deg) {
     }
 }
 
-pub part DrainPlug(right: Bool = false) {
-    about = "M20 hexagon drain plug with a flange"
-    let side = if right { "right" } else { "left" }
-    name = "Drain plug"
+pub part DrainPlug(p: CasingPlan) {
+    about = "Hexagon drain plug with a collar; its thread, with a free groove under the collar, ends just before the inner face of the wall"
+    let side = if p.drain_right { "right" } else { "left" }
+    let d = p.plug_d
+    let small = d <= 16 mm
+    let across = if small { 17 mm } else { 22 mm }
+    name = "Drain plug M${d / (1 mm)}"
     material = "CT3"
     cad = Cad { whole: true }
-    body = cylinder(d: 20 mm, length: 22 mm, view: side, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } })
-    flange = cylinder(d: 30 mm, length: 4 mm, view: side)
-    head = extrude(view: side, length: 10 mm, outline: hex(21 mm), cad: Cad { hex: 21 mm })
-    join body, flange
+    body = cylinder(d: d, length: p.plug_reach - 3 mm, view: side, start_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M${d / (1 mm)}", pitch: 1.5 mm } })
+    relief = cylinder(d: d - 2.5 mm, length: 3 mm, view: side)
+    flange = cylinder(d: d + 10 mm, length: if small { 3 mm } else { 4 mm }, view: side)
+    head = extrude(view: side, length: if small { 7.4 mm } else { 8 mm }, outline: hex(across), cad: Cad { hex: across })
+    join relief on body.end {
+        centred = true
+    }
+    join flange on relief.end {
+        centred = true
+    }
     join head on flange.end {
         centred = true
         angle = 30 deg
     }
 }
 
-pub part DrainGasket(right: Bool = false) {
+pub part DrainGasket(p: CasingPlan) {
     about = "Copper sealing ring under the drain plug"
-    let side = if right { "right" } else { "left" }
+    let side = if p.drain_right { "right" } else { "left" }
     name = "Drain plug washer"
     material = "Copper"
-    body = tube(d: 30 mm, bore: 20 mm, length: 2 mm, view: side)
+    body = tube(d: p.plug_d + 10 mm, bore: p.plug_d, length: p.plug_seal, view: side)
 }
 
-pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
-    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane"
+pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg, thread_d: Length = 12 mm) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
+    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane; a thick thread carries a flat knob with a raised top, a thin one a waisted neck with a ball"
     name = "Dipstick"
     material = "CT3"
     cad = Cad { whole: true }
     let cs = cos(tilt)
+    let flat = thread_d >= 16 mm
+    let rod_d = if flat { 5 mm } else { 6 mm }
+    let screw = if flat { 14 mm } else { 9 mm }
+    let knob_r = if flat { 15 mm } else { 9 mm }
     band = (high - low) / cs
-    rod = (seat - high) / cs - 11 mm
+    rod = (seat - high) / cs - screw - 2 mm
+    seal = if flat { 2 mm } else { 1.2 mm }
+    neck_high = if flat { 2 mm } else { 12 mm }
+    stand = seal + neck_high
+    seat_d = 2 * knob_r
     require rod > 10 mm, "the seat of the dipstick is above the oil"
-    stem_tip = cylinder(d: 6 mm, length: 20 mm, view: "top", start_chamfer: 1.5 mm)
-    stem_gauge = cylinder(d: 6 mm, length: band, view: "top", cad: Cad { knurl: "diamond" })
-    stem_top = cylinder(d: 6 mm, length: rod, view: "top")
-    neck = cylinder(d: 12 mm, length: 11 mm, view: "top", cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } })
-    seal_washer = tube(d: 18 mm, bore: 12 mm, length: 1.2 mm, view: "top")
-    collar = revolve(view: "top", outline: [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8.5 mm], [10 mm, 6 mm, 3 mm], [5 mm, 6 mm, 3 mm], [3 mm, 8 mm], [0 mm, 8 mm]])
-    knob = cylinder(d: 20 mm, length: 7 mm, view: "top", start_chamfer: 0.5 mm, end_chamfer: 1 mm, cad: Cad { knurl: "diamond" })
-    nib = cylinder(d: 6 mm, length: 3 mm, view: "top", end_round: 2.9 mm)
+    stem_tip = cylinder(d: rod_d, length: 20 mm, view: "top", start_chamfer: 1.5 mm)
+    stem_gauge = cylinder(d: rod_d, length: band, view: "top", cad: Cad { knurl: "diamond" })
+    stem_top = cylinder(d: rod_d, length: rod, view: "top")
+    neck = cylinder(d: thread_d, length: screw, view: "top", start_chamfer: 1 mm, cad: Cad { thread: Thread { size: "M${thread_d / (1 mm)}", pitch: 1.5 mm } })
+    relief = cylinder(d: thread_d - 2 mm, length: 2 mm + seal, view: "top")
+    collar = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [2 mm, 0 mm], [2 mm, knob_r], [0 mm, knob_r]] } else { [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8 mm], [10 mm, 6 mm, 3 mm], [4 mm, 6 mm, 3 mm], [2 mm, 9 mm], [0 mm, 9 mm]] })
+    knob = cylinder(d: 2 * knob_r, length: 5 mm, view: "top", cad: Cad { knurl: "diamond" })
+    nib = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [0 mm, knob_r], [2 mm, knob_r, 1.9 mm], [2 mm, 8 mm], [4 mm, 8 mm, 1 mm], [4 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 2.5 mm], [3 mm, 2.5 mm, 2.4 mm], [3 mm, 0 mm]] })
     join nib on knob.end {
         centred = true
     }
@@ -170,13 +200,20 @@ pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg)
     join neck on stem_top.end {
         centred = true
     }
-    join seal_washer on neck.end {
+    join relief on neck.end {
         centred = true
     }
-    join collar on seal_washer.end {
+    join collar on relief.end {
         centred = true
     }
     join knob on collar.end {
         centred = true
     }
+}
+
+pub part DipstickGasket(stick: Dipstick) {
+    about = "Flat seal between the collar of the dipstick and its seat"
+    name = "Dipstick washer"
+    material = "Rubber"
+    body = tube(d: stick.seat_d, bore: stick.thread_d, length: stick.seal, view: "top")
 }

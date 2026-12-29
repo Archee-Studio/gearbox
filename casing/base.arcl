@@ -27,7 +27,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     cad = Cad { kind: "cast" }
     let w = p.w
     let foot_z = p.foot_height
-    let plug_d = 20 mm
+    let plug_d = p.plug_d
     let xl = p.x_left
     let xr = p.x_right
     let half = p.body_half
@@ -477,7 +477,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let cove = min(0.6 * w, out - 2.5 mm)
     drain_boss = cylinder(view: drain_view, d: 1.8 * plug_d, length: out + 1 mm, start_round: 2 mm)
     drain_foot = revolve(view: drain_view, sweep: 180 deg, outline: [[0 mm, 0 mm], [0 mm, 0.9 * plug_d], [cove, 0.9 * plug_d, cove - 0.01 mm], [cove, 0.9 * plug_d + cove], [cove + 1 mm, 0.9 * plug_d + cove], [cove + 1 mm, 0 mm]])
-    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: 2 * w + out + 2 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
+    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: 2 * w + out + 2 mm, cad: Cad { thread: Thread { size: "M${plug_d / (1 mm)}", pitch: 1.5 mm } }))
     join drain_boss on walls {
         left = if p.drain_right { p.length - 1 mm } else { -out }
         front = axis_y
@@ -493,7 +493,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
         front = axis_y
         bottom = drain_at
     }
-    let stick = StickBoss(wall: w, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall, bend: p.stick_bend)
+    let stick = StickBoss(wall: w, thread_d: p.stick_d, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall, bend: p.stick_bend)
     join stick.root on walls {
         left = stick.root_x - stick.root_half
         front = axis_y - 2 mm
@@ -512,13 +512,13 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     pin_left = cut(if pinned { revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, p.pin_end], [p.rim_down, p.pin_split], [p.rim_down, 0 mm]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join pin_left on walls {
         left = if pinned { p.corner_at[0] } else { mid }
-        front = if pinned { half + p.bolt_y } else { hide_y }
+        front = if pinned { p.pin_front[0] } else { hide_y }
         top = if pinned { 0 mm } else { 2 * w }
     }
     pin_right = cut(if pinned { revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, p.pin_end], [p.rim_down, p.pin_split], [p.rim_down, 0 mm]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join pin_right on walls {
         left = if pinned { p.corner_at[1] } else { mid }
-        front = if pinned { half - p.bolt_y } else { hide_y }
+        front = if pinned { p.pin_front[1] } else { hide_y }
         top = if pinned { 0 mm } else { 2 * w }
     }
 }
