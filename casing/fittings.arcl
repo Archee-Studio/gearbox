@@ -1,7 +1,5 @@
 use casing.lid.{CasingLid}
 
-use casing.plan.{CasingPlan}
-
 use std.mcad.fasteners.hole.{hole}
 
 use std.mcad.shape.{block, cylinder, extrude, hex, revolve, tube}
@@ -143,14 +141,14 @@ pub part DrainGasket(right: Bool = false) {
     body = tube(d: 30 mm, bore: 20 mm, length: 2 mm, view: side)
 }
 
-pub part Dipstick(p: CasingPlan) {
-    about = "Dipstick whose knurled band runs from the lowest to the highest oil level"
+pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
+    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane"
     name = "Dipstick"
     material = "CT3"
     cad = Cad { whole: true }
-    let cs = cos(30 deg)
-    band = (p.oil_high - p.oil_low) / cs
-    rod = (p.stick_z - p.oil_high) / cs - 11 mm
+    let cs = cos(tilt)
+    band = (high - low) / cs
+    rod = (seat - high) / cs - 11 mm
     require rod > 10 mm, "the seat of the dipstick is above the oil"
     stem_tip = cylinder(d: 6 mm, length: 14 mm, view: "top", start_chamfer: 1.5 mm)
     stem_gauge = cylinder(d: 6 mm, length: band, view: "top", cad: Cad { knurl: "diamond" })
@@ -159,7 +157,7 @@ pub part Dipstick(p: CasingPlan) {
     seal_washer = tube(d: 18 mm, bore: 12 mm, length: 1.2 mm, view: "top")
     collar = revolve(view: "top", outline: [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8.5 mm], [10 mm, 6 mm, 3 mm], [5 mm, 6 mm, 3 mm], [3 mm, 8 mm], [0 mm, 8 mm]])
     knob = cylinder(d: 20 mm, length: 7 mm, view: "top", start_chamfer: 0.5 mm, end_chamfer: 1 mm, cad: Cad { knurl: "diamond" })
-    nib = cylinder(d: 5 mm, length: 2.5 mm, view: "top", end_round: 2 mm)
+    nib = cylinder(d: 6 mm, length: 3 mm, view: "top", end_round: 2.9 mm)
     join nib on knob.end {
         centred = true
     }

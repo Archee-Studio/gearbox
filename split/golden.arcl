@@ -58,7 +58,7 @@ pub part SplitReducer() {
     }
     d_gasket = DrainGasket(right: true)
     d_plug = DrainPlug(right: true)
-    dipstick = Dipstick(p: p)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt)
     join d_gasket on base.drain_boss.start {
         centred = true
     }
@@ -67,7 +67,7 @@ pub part SplitReducer() {
     }
     join dipstick.collar in base.stick.root.side1 {
         at = 2 mm
-        across = 2 mm
+        across = -2 mm
         lift = base.stick.long + 13.2 mm
         flip = true
     }

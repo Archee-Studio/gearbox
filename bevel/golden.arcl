@@ -60,16 +60,16 @@ pub part BevelHelicalReducer() {
     }
     d_gasket = DrainGasket()
     d_plug = DrainPlug()
-    dipstick = Dipstick(p: p)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt)
     join d_gasket on base.drain_boss.start {
         centred = true
     }
-    join d_plug.flange on d_gasket.body.end {
+    join d_plug.flange on d_gasket.body.start {
         centred = true
     }
     join dipstick.collar in base.stick.root.side1 {
         at = 2 mm
-        across = 2 mm
+        across = -2 mm
         lift = base.stick.long + 13.2 mm
         flip = true
     }

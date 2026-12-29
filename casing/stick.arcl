@@ -3,13 +3,14 @@ use std.mcad.shape.{cylinder, extrude, revolve}
 use std.paper.sheet.{Cad, Thread}
 
 pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: Angle = 30 deg, thick: Ratio = 1.25) require out > 0 mm, "the seat of the dipstick stands outside the wall" {
-    about = "Round boss for the dipstick, tilted from the vertical and run through the wall, hollow below its thread; the seat centre is out from the wall face"
+    about = "Round boss for the dipstick, tilted from the vertical and run through the wall; below its thread it is a hollow of even wall that opens into the room; the seat centre is out from the wall face"
     let sn = sin(tilt)
     let cs = cos(tilt)
     boss_d = thread_d + 2 * thick * wall
-    core_d = thread_d + min(0.5, 0.4 * thick) * wall
-    thread_length = 2.2 * wall
-    long = (out + boss_d / 2 * cs + 0.3 * wall) / sn
+    core_d = boss_d - 1.8 * wall
+    thread_length = 1.2 * wall
+    long = (out + core_d / 2 * cs + 1.1 * wall) / sn
+    require core_d >= thread_d + 0.4 * wall, "the hollow is wider than the thread, so the stick hangs free"
     let half = 2 mm
     root_x = long * sn - out
     root_z = -long * cs
