@@ -10,11 +10,13 @@ use stage.line.{OutputLine, setback}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, PlainSleeve, RollingBearing}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, PlainSleeve, RollingBearing}
 
 use housing.hardware.{HousingHardware}
 
 use std.mcad.fittings.{oil_ring}
+
+use std.mcad.seals.seal.{lip_seal}
 
 use std.mcad.shape.{cylinder, involute, revolve, Teeth, tube}
 
@@ -198,7 +200,7 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     key_out = BomKey(item_name: "Key, output shaft", item_code: line.end_key.code, width: line.end_key.width, height: line.end_key.height, length: line.end_key.length, mat: choices.materials.keys)
     key_gear = BomKey(item_name: "Key, helical gear", item_code: line.gear_key.code, width: line.gear_key.width, height: line.gear_key.height, length: line.gear_key.length, mat: choices.materials.keys)
     sleeve = PlainSleeve(item_name: "Sleeve, output shaft", mat: "GG15", bore: pick.end_d, d: pick.seat_d, length: pick.sleeve_length)
-    lip = BomSeal(item_name: "Shaft seal, output shaft", bore: pick.seat_d, outside: seal_od, width: seal_w)
+    lip = lip_seal(title: "Shaft seal, output shaft", d: pick.seat_d, outside: seal_od, width: seal_w)
     brg_neg = RollingBearing(item_name: "${rolling.title}, output shaft", code_name: pick.bearing)
     brg_pos = RollingBearing(item_name: "${rolling.title}, output shaft", code_name: pick.bearing)
     ring_neg = oil_ring(title: "Oil ring, output shaft, coupling side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: neg_len, wall: line.centre - inner_half - line.ring)

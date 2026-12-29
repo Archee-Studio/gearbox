@@ -8,11 +8,13 @@ use stage.line.{WormLine}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomKey, BomKeyway, BomSeal, BomShim, CirclipPart, LockNutPart, PlainSleeve, RollingBearing, TabWasherPart}
+use common.{BomBolt, BomKey, BomKeyway, BomShim, CirclipPart, LockNutPart, PlainSleeve, RollingBearing, TabWasherPart}
 
 use housing.hardware.{HousingHardware}
 
 use std.mcad.fittings.{oil_ring}
+
+use std.mcad.seals.seal.{lip_seal}
 
 use std.mcad.shape.{cone, cylinder, revolve, tube}
 
@@ -126,7 +128,7 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     shaft = WormShaftSolid(pair: pair, line: line, choices: choices)
     key_in = BomKey(item_name: "Key, input shaft", item_code: line.key.code, width: line.key.width, height: line.key.height, length: line.key.length, mat: choices.materials.keys)
     sleeve = PlainSleeve(item_name: "Sleeve, input shaft", mat: "C45", bore: pick.end_d, d: sleeve_d, length: pick.sleeve_length)
-    lip = BomSeal(item_name: "Shaft seal, input", bore: sleeve_d, outside: seal_od, width: seal_w)
+    lip = lip_seal(title: "Shaft seal, input", d: sleeve_d, outside: seal_od, width: seal_w)
     cover = WormOpenCover(bearing_od: fixed.od, seal_bore: sleeve_d, seal_od: seal_od, seal_w: seal_w, flange_d: flange_d, across: across, bolt_hole_d: bolt_hole_d, bolts: bolt_count, turn: turn, spigot: line.first - shim_at, flange_len: cover_flange)
     gasket_5 = BomShim(item_name: "Shim, input cover", bore: fixed.od, d: shim_d, thick: hw.worm_cover.shim_thick, pcd: pcd, bolts: bolt_count, bolt_d: bolt_hole_d, turn: turn)
     cart = WormCartridge(bearing_od: fixed.od, barrel_d: barrel_d, flange_d: flange_d, across: across, bolt_hole_d: bolt_hole_d, bolts: bolt_count, turn: turn, flange_len: cart_end - cart_at, barrel_len: line.ring - cart_end, lip_len: lip_len, lip_bore: lip_bore)
