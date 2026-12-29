@@ -1,0 +1,116 @@
+use calc.bearings.{bearing_bore_d, bearing_cone_w, bearing_cup_w, bearing_dyn_c, bearing_e, bearing_exp, bearing_kind, bearing_outer_d, bearing_stat_c0, bearing_width, bearing_x, bearing_y}
+
+use std.mcad.bearings.bearing.{bearing_l10h}
+
+pub part Bearing(code: Text) {
+    about = "Size, rating and load factors of one bearing: the GOST codes of the bought gearbox, then the shared table"
+    kind = match code {
+        "7607" => "taper"
+        "46307" => "angular"
+        "36216" => "angular"
+        "46122" => "angular"
+        _ => bearing_kind(code)
+    }
+    title = match kind {
+        "taper" => "Tapered roller bearing"
+        "angular" => "Angular contact bearing"
+        "roller" => "Cylindrical roller bearing"
+        _ => "Deep groove ball bearing"
+    }
+    d = match code {
+        "7607" => 35 mm
+        "46307" => 35 mm
+        "36216" => 80 mm
+        "46122" => 110 mm
+        _ => bearing_bore_d(code)
+    }
+    od = match code {
+        "7607" => 80 mm
+        "46307" => 80 mm
+        "36216" => 140 mm
+        "46122" => 170 mm
+        _ => bearing_outer_d(code)
+    }
+    width = match code {
+        "7607" => 32.75 mm
+        "46307" => 21 mm
+        "36216" => 26 mm
+        "46122" => 28 mm
+        _ => bearing_width(code)
+    }
+    cone = match code {
+        "7607" => 31 mm
+        _ => if kind == "taper" { bearing_cone_w(code) } else { width }
+    }
+    cup = match code {
+        "7607" => 27 mm
+        _ => if kind == "taper" { bearing_cup_w(code) } else { width }
+    }
+    c = match code {
+        "7607" => 76 kN
+        "46307" => 33.4 kN
+        "36216" => 73.5 kN
+        "46122" => 74.4 kN
+        _ => bearing_dyn_c(code)
+    }
+    c0 = match code {
+        "7607" => 61.5 kN
+        "46307" => 25.2 kN
+        "36216" => 68.9 kN
+        "46122" => 74.9 kN
+        _ => bearing_stat_c0(code)
+    }
+    e = match code {
+        "7607" => 0.402
+        "46307" => 0.68
+        "36216" => 0.48
+        "46122" => 0.68
+        _ => bearing_e(code)
+    }
+    x = match code {
+        "7607" => 0.4
+        "46307" => 0.41
+        "36216" => 0.45
+        "46122" => 0.41
+        _ => bearing_x(code)
+    }
+    y = match code {
+        "7607" => 1.493
+        "46307" => 0.87
+        "36216" => 1.13
+        "46122" => 0.87
+        _ => bearing_y(code)
+    }
+    contact = match code {
+        "7607" => 15 deg
+        "46307" => 26 deg
+        "36216" => 12 deg
+        "46122" => 26 deg
+        _ => atan(e / 1.5)
+    }
+    wear = if kind == "taper" || kind == "roller" { 10 / 3 } else { bearing_exp(code) }
+    reach = width / 2 + (d + od) / 4 * tan(contact)
+}
+
+pub part BearingLife(place: Text, size: Text, speed: AngularVelocity, radial: Force, axial: Force = 0 N, hours: Time = 20000 h, shock: Ratio = 1.0) {
+    about = "ISO 281 L10h life of one bearing under a radial and an axial load"
+    let b = Bearing(code: size)
+    let pushed = b.e > 0 && axial > b.e * max(radial, 0.001 N)
+    load = shock * (if pushed { b.x * radial + b.y * axial } else { radial })
+    life = if b.c > 0 N && load > 0 N && speed > 0 rpm { bearing_l10h(b.c, load, speed, b.wear) } else { 0 h }
+    life_hours = life / (1 h)
+    ok = b.kind != "unknown" && life >= hours
+}
+
+pub fn drag(kind: Text, e: Ratio, y: Ratio, radial: Force) -> Force { if kind == "angular" { e * radial } else { 0.5 * radial / max(y, 0.001) } }
+
+pub part FacingLife(place: Text, size: Text, speed: AngularVelocity, first: Force, second: Force, axial: Force, hours: Time = 20000 h, shock: Ratio = 1.0) {
+    about = "Two facing bearings of one size, with the outside thrust pushing on either of them"
+    let b = Bearing(code: size)
+    let pull_first = drag(b.kind, b.e, b.y, first)
+    let pull_second = drag(b.kind, b.e, b.y, second)
+    first_life = BearingLife(place: "${place} first", size: size, speed: speed, radial: first, axial: max(pull_first, pull_second + axial), hours: hours, shock: shock)
+    second_life = BearingLife(place: "${place} second", size: size, speed: speed, radial: second, axial: max(pull_second, pull_first + axial), hours: hours, shock: shock)
+    min_life = min(first_life.life, second_life.life)
+    ok = first_life.ok && second_life.ok
+}

@@ -76,10 +76,10 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let core_right_x = x_right - 2 * w
     let foot_top_drop = z_foot_top - z_recess
     walls = extrude(view: "front", length: bw, outline: [[x_left, 0 mm], [x_left, wall_drop, r_wall], [foot_x_left, z_recess], [foot_x_left, z_foot_top], [x_right, z_foot_top], [x_right, 0 mm]])
-    room_top = cut(block(length: (x_right - x_left) - 2 * w, width: iw, height: -core_bend_z + 1 mm, round: w, corners: ["upright"]))
-    room_core = cut(extrude(view: "front", length: iw, outline: [[x_left + w, core_mid_z], [x_left + w, core_bend_z, r_wall], [core_sump_x0, core_sump_z, r_wall], [core_sump_x1, core_sump_z, r_c15], [core_drain_x0, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_mid_z]]))
+    room_top = cut(block(length: (x_right - x_left) - 2 * w, cad: Cad { dims: false }, width: iw, height: -core_bend_z + 1 mm, round: w, corners: ["upright"]))
+    room_core = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, dims: false }, outline: [[x_left + w, core_mid_z], [x_left + w, core_bend_z, r_wall], [core_sump_x0, core_sump_z, r_wall], [core_sump_x1, core_sump_z, r_c15], [core_drain_x0, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_mid_z]]))
     room_lower_r = cut(block(length: 2 * w, width: iw, height: core_mid_z - core_drain_z, round: w, corners: ["front right", "back right"]))
-    room_sump_bot = cut(extrude(view: "left", length: core_sump_x1 - core_sump_x0, outline: [[-ih, w], [-ih, 0 mm, r_wall], [ih, 0 mm, r_wall], [ih, w]]))
+    room_sump_bot = cut(extrude(view: "left", length: core_sump_x1 - core_sump_x0, cad: Cad { dims: false }, outline: [[-ih, w], [-ih, 0 mm, r_wall], [ih, 0 mm, r_wall], [ih, w]]))
     join room_top on walls {
         left = w
         front = w
@@ -101,24 +101,25 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         bottom = foot_top_drop - 0.9 * w
     }
     let foot_left = foot_x_left - x_left
-    let foot_round = min(14 mm, 1.4 * w)
+    let foot_round = min(8 mm, 0.8 * w)
     let r_recess = min(6 mm, 0.6 * w)
     let drain_x_slope = min(1.8 * w, 0.5 * drain_len)
     let drain_floor_h = max(1 mm, 0.406 * w)
     let drain_top_h = z_recess - z_bot - 0.01 mm
-    foot = block(length: foot_len, width: foot_width, height: z_foot_top - z_bot, round: foot_round, corners: ["upright"])
+    foot = block(length: foot_len, width: foot_width, height: z_foot_top - z_bot)
     join foot on walls {
         left = foot_left
         centred = true
         bottom = z_bot - z_recess
     }
+    foot_corners = fillet(r: foot_round, edges: ["foot.start foot.front", "foot.start foot.back", "foot.end foot.front", "foot.end foot.back"])
     foot_bot_round = fillet(r: 0.4 * w, edges: ["foot.front foot.bottom", "foot.back foot.bottom"])
-    foot_recess = cut(extrude(view: "left", length: foot_recess_len, outline: [[-ih, 0 mm], [ih, 0 mm], [ih, 0.9 * w, r_recess], [-ih, 0.9 * w, r_recess]]))
-    join foot_recess in foot.bottom {
+    foot_notch = cut(extrude(view: "left", length: foot_len, outline: [[-3 * w, 0 mm], [3 * w, 0 mm], [3 * w, z_recess - z_bot + 0.5 * w, 0.4 * w], [-3 * w, z_recess - z_bot + 0.5 * w, 0.4 * w]]))
+    drain_recess = cut(extrude(view: "front", length: bw, outline: [[0 mm, -0.5 mm], [drain_len, -0.5 mm], [drain_len, drain_floor_h], [drain_x_slope, drain_floor_h, r_c25], [0 mm, drain_top_h]]))
+    join foot_notch in foot.bottom {
         left = 0
         centred = true
     }
-    drain_recess = cut(extrude(view: "front", length: iw, outline: [[0 mm, -0.5 mm], [drain_len, -0.5 mm], [drain_len, drain_floor_h], [drain_x_slope, drain_floor_h, r_c25], [0 mm, drain_top_h]]))
     join drain_recess on foot {
         left = foot_recess_len
         bottom = -0.5 mm
@@ -287,6 +288,8 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let rib_y_edge3 = my + (25.75 / 70.0) * foot_ovh
     let rib_z2_top = rib_top_z - 0.02 mm
     let rib_z3_top = min(rib_z2_top, -b3_od / 2 - 0.02 mm)
+    let rib_clear = rib_top_z + 0.5 mm
+    let rib_y_face = my + boss_p
     let rib_y_knee3 = max(rib_y_edge3 + 2 mm, min(rib_y_in - 2 mm, my + boss_p - 0.1 mm))
     rib_front_flare = extrude(view: "front", length: rib_len, outline: rib_out)
     rib_back_flare = extrude(view: "front", length: rib_len, outline: rib_out)
@@ -303,10 +306,10 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let rib_cut_len = 2 * (rib_base + 1 mm)
     let rib_cut_bot = foot_top_drop + 0.01 mm
     let rib_cut_z0 = z_foot_top + 0.01 mm
-    rib_cut_f2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_z2_top], [rib_y_edge2, rib_z2_top], [rib_y_edge2 + 1.2 mm, rib_z2_top - 4.39 mm]]))
-    rib_cut_b2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge2 - 1.2 mm, rib_z2_top - 4.39 mm], [-rib_y_edge2, rib_z2_top], [-rib_y_outer, rib_z2_top]]))
-    rib_cut_f3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_z2_top], [rib_y_knee3, rib_z2_top], [rib_y_knee3, rib_z3_top], [rib_y_edge3, rib_z3_top]]))
-    rib_cut_b3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge3, rib_z3_top], [-rib_y_knee3, rib_z3_top], [-rib_y_knee3, rib_z2_top], [-rib_y_outer, rib_z2_top]]))
+    rib_cut_f2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_clear], [rib_y_face, rib_clear], [rib_y_face, rib_z2_top], [rib_y_edge2, rib_z2_top], [rib_y_edge2 + 1.2 mm, rib_z2_top - 4.39 mm]]))
+    rib_cut_b2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge2 - 1.2 mm, rib_z2_top - 4.39 mm], [-rib_y_edge2, rib_z2_top], [-rib_y_face, rib_z2_top], [-rib_y_face, rib_clear], [-rib_y_outer, rib_clear]]))
+    rib_cut_f3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_clear], [rib_y_face, rib_clear], [rib_y_face, rib_z2_top], [rib_y_knee3, rib_z2_top], [rib_y_knee3, rib_z3_top], [rib_y_edge3, rib_z3_top]]))
+    rib_cut_b3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge3, rib_z3_top], [-rib_y_knee3, rib_z3_top], [-rib_y_knee3, rib_z2_top], [-rib_y_face, rib_z2_top], [-rib_y_face, rib_clear], [-rib_y_outer, rib_clear]]))
     join rib_cut_f2 on walls {
         left = b2_x - rib_base - 1 mm
         front = -(rib_len + 3 mm)

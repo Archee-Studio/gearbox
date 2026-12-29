@@ -28,15 +28,7 @@ pub fn shaft_fit_code(fit: ShaftFit) -> Text { match fit {
     .N6 => "n6"
 } }
 
-pub fn assembly_notes(fits: FitChoices) -> List<Text> { [
-    "Paint the inside with red rust primer and the outside blue."
-    "Run the assembled gearbox in for 2 hours and check noise, bearing temperature and oil leaks. Then drain it, fill it with new oil to the marks on the dipstick and renew the bearing grease."
-    "Set the end play of each pair of tapered bearings with the shims under its cover, 0.1 mm at least."
-    "Seal the joint between base and lid with a thin film of sealing compound."
-    "Ream the dowel holes through lid and base together, after the final adjustment."
-    "Gears on shafts: H7/${shaft_fit_code(fits.hub)}."
-    "Keys in shafts: N9/h9."
-] }
+pub fn assembly_notes(fits: FitChoices) -> List<Text> { ["Paint the inside with red rust primer and the outside blue.", "Run the assembled gearbox in for 2 hours and check noise, bearing temperature and oil leaks. Then drain it, fill it with new oil to the marks on the dipstick and renew the bearing grease.", "Set the end play of each pair of bearings with the shims under its cover, 0.1 mm at least.", "Seal the joint between base and lid with a thin film of sealing compound.", "Ream the dowel holes through lid and base together, after the final adjustment.", "Gears on shafts: H7/${shaft_fit_code(fits.hub)}.", "Keys in shafts: N9/h9."] }
 
 pub part TechData(duty: Duty, drive: Drive, gears: GearChoices, tooth_pair: ToothPair, reported: ReportedData = ReportedData()) {
     about = "Technical data table for the A0 assembly sheet"

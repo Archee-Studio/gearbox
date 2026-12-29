@@ -63,7 +63,7 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     let l3r_out = [[l3ri, 0 mm], [l3ro, 0 mm], [l3ro - tp, lz, rl], [l3ri, lz, rl]]
     let pbx = layout.post_bore_x + xl
     let pex = layout.post_end_bore_x + xl
-    let bl = xl + 1.569 * w
+    let bl = layout.lid_face
     let br = pbx - 3.886 * w
     let blen = br - bl
     let bz = max(max(lz + w, b2o / 2 + 0.5 * w), wz - layout.worm_bore_d / 2 - 2.9 * w)
@@ -107,9 +107,9 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     let rix = round((a + rri * cos(ai)) / (0.0001 mm)) * 0.0001 mm
     let riz = round((rcz + rri * sin(ai)) / (0.001 mm)) * 0.001 mm
     walls = extrude(view: "front", length: bw, outline: [[xl, 0 mm], [wx1, 0 mm], Arc { at: [a, rcz], r: rr, round: 0 mm }, [wox, woz], [btr, zt, r8], [bl + 0.399 * w, zt], [bl, zt - 0.402 * w, rl], [bl, bz, rl], [wlx, zs + 0.0603 mm], Arc { at: [lcx, lcz], r: lrad, round: 0 mm }, [xl, lcz]])
-    room_left = cut(extrude(view: "front", length: iw, outline: [[xl + w, -1 mm], [bhx, -1 mm], [bhx, zit - 1.35 * w, rl], [btr - 0.169 * w, zit, r8], [bli, zit, rl], [bli, zit - 1.25 * w, rl], [brl, zit - 1.25 * w, rl], [brl, bz + 1 mm, rl], [bli + 2.57 mm, bz + 1 mm, rl], [rlx, zs + 0.1386 mm], Arc { at: [lcx, lcz], r: lri, round: 0 mm }, Arc { from: [xl + w, lcz], to: [xl + w, -1 mm], round: 0 mm }]))
+    room_left = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, dims: false }, outline: [[xl + w, -1 mm], [bhx, -1 mm], [bhx, zit - 1.35 * w, rl], [btr - 0.169 * w, zit, r8], [bli, zit, rl], [bli, zit - 1.25 * w, rl], [brl, zit - 1.25 * w, rl], [brl, bz + 1 mm, rl], [bli + 2.57 mm, bz + 1 mm, rl], [rlx, zs + 0.1386 mm], Arc { at: [lcx, lcz], r: lri, round: 0 mm }, Arc { from: [xl + w, lcz], to: [xl + w, -1 mm], round: 0 mm }]))
     room_gear_clear = cut(block(length: 5 * w, width: round(min(iw - 2 * w, 0.56075 * iw) / (1 mm)) * 1 mm, height: max(50 mm, min(zit - 10 mm, rrt - 1.95 * w))))
-    room_right = cut(extrude(view: "front", length: iw, outline: [[rrl, -1 mm], [rrx1, -1 mm], Arc { at: [a, rcz], r: rri, round: 0 mm }, [rix, riz], [ptx, rrt], [ptx, rrs, r5], [pwx, rrs, r5], [pwx, rrb, r5], [bhx, rrb, rl], [bhx, rrb + 1.2 * w], [rrl, rrb + 1.2 * w]]))
+    room_right = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, dims: false }, outline: [[rrl, -1 mm], [rrx1, -1 mm], Arc { at: [a, rcz], r: rri, round: 0 mm }, [rix, riz], [ptx, rrt], [ptx, rrs, r5], [pwx, rrs, r5], [pwx, rrb, r5], [bhx, rrb, rl], [bhx, rrb + 1.2 * w], [rrl, rrb + 1.2 * w]]))
     join room_left on walls {
         left = w
         front = w
@@ -375,9 +375,9 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     join breather_hole in breather_boss.end
     let ecx = max(bl + 0.399 * w + 28 mm, round((bl + 0.1404573 * blen) / (0.1 mm)) * 0.1 mm)
     let ez0 = zt + 27.96 mm
-    let ez1 = zt + 55.96 mm
-    let ez2 = zt + 56.97 mm
-    eye_l = extrude(view: "left", length: 56 mm, outline: [[-16 mm, 0 mm], [16 mm, 0 mm], Arc { at: [16 mm, 6 mm], r: 6 mm, hollow: true }, [10 mm, 6 mm], [10 mm, 55.96 mm, 4 mm], [-10 mm, 55.96 mm, 4 mm], [-10 mm, 6 mm], Arc { at: [-16 mm, 6 mm], r: 6 mm, hollow: true }])
+    let ez1 = zt + 56 mm
+    let ez2 = zt + 57 mm
+    eye_l = extrude(view: "left", length: 56 mm, outline: [[-16 mm, 0 mm], [16 mm, 0 mm], Arc { at: [16 mm, 6 mm], r: 6 mm, hollow: true }, [10 mm, 6 mm], [10 mm, 56 mm, 4 mm], [-10 mm, 56 mm, 4 mm], [-10 mm, 6 mm], Arc { at: [-16 mm, 6 mm], r: 6 mm, hollow: true }])
     eye_l_trim_l = cut(extrude(view: "front", length: 24 mm, outline: [[ecx - 29 mm, ez0], [ecx - 28 mm, ez0], Arc { at: [ecx, ez0], r: 28 mm, hollow: true }, [ecx, ez1], [ecx, ez2], [ecx - 29 mm, ez2]]))
     eye_l_trim_r = cut(extrude(view: "front", length: 24 mm, outline: [[ecx + 28 mm, ez0], [ecx + 29 mm, ez0], [ecx + 29 mm, ez2], [ecx, ez2], [ecx, ez1], Arc { at: [ecx, ez0], r: 28 mm, hollow: true }]))
     eye_l_hole = hole(d: 30 mm, depth: 36 mm)

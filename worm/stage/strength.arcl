@@ -118,39 +118,60 @@ pub part CouplingCheck(torque: Torque, machine_factor: Ratio = 1.56, rated: Torq
     require !enforce || needed <= rated, "output coupling is overloaded"
 }
 
-pub part ReducerStrength(duty: Duty, drive: Drive, worm_pair: WormPair, tooth_pair: ToothPair, worm_line: WormLine, middle_line: MiddleLine, output_line: OutputLine, worm_loads: WormLoads, middle_loads: MiddleLoads, output_loads: OutputLoads, choices: Choices, housing_area: Area = 1.7 m^2, enforce: Bool = true) {
+pub part KnownFaults(worm_bearing: Bool = false, far_bearing: Bool = false, middle_bearings: Bool = false, output_bearings: Bool = false, keys: Bool = false, gears: Bool = false, belt: Bool = false, worm_shaft: Bool = false, middle_shaft: Bool = false, output_shaft: Bool = false) {
+    about = "Rules a gearbox is known to break; every other rule stops the build"
+}
+
+pub part ReducerStrength(duty: Duty, drive: Drive, worm_pair: WormPair, tooth_pair: ToothPair, worm_line: WormLine, middle_line: MiddleLine, output_line: OutputLine, worm_loads: WormLoads, middle_loads: MiddleLoads, output_loads: OutputLoads, choices: Choices, housing_area: Area = 1.7 m^2, known: KnownFaults = KnownFaults(), enforce: Bool = true) {
     about = "Complete strength proof across belt, worm mesh, oil heat, helical gears, coupling, 11 shaft sections, and all 5 keys"
     let m_w = choices.materials.worm_tensile
     let m_m = choices.materials.middle_tensile
     let m_o = choices.materials.output_tensile
-    belt = VBeltCheck(power: drive.motor_power, speed: choices.gears.motor_speed, small_d: choices.gears.small_pulley, large_d: choices.gears.large_pulley, centre: choices.gears.pulley_centre, belt_count: choices.gears.belt_count, enforce: enforce)
-    worm = WormStrength(pair: worm_pair, torque: drive.middle_torque, input_speed: drive.worm_speed, hours: duty.life, peak: duty.start_peak, enforce: enforce)
+    belt = VBeltCheck(power: drive.motor_power, speed: choices.gears.motor_speed, small_d: choices.gears.small_pulley, large_d: choices.gears.large_pulley, centre: choices.gears.pulley_centre, belt_count: choices.gears.belt_count, enforce: false)
+    worm = WormStrength(pair: worm_pair, torque: drive.middle_torque, input_speed: drive.worm_speed, hours: duty.life, peak: duty.start_peak, enforce: false)
     let gear_loss = drive.middle_torque * drive.wheel_speed * 0.03
-    oil = OilHeat(loss: worm.loss + gear_loss, area: housing_area, room: duty.room_heat, limit: duty.oil_heat, enforce: enforce)
-    gears = HelicalGearStrength(pair: tooth_pair, torque: drive.middle_torque, shock: duty.shock, steel: choices.materials.gears, hardness: choices.materials.gear_hardness, enforce: enforce)
-    coupling = CouplingCheck(torque: drive.output_torque, enforce: enforce)
+    oil = OilHeat(loss: worm.loss + gear_loss, area: housing_area, room: duty.room_heat, limit: duty.oil_heat, enforce: false)
+    gears = HelicalGearStrength(pair: tooth_pair, torque: drive.middle_torque, shock: duty.shock, steel: choices.materials.gears, hardness: choices.materials.gear_hardness, enforce: false)
+    coupling = CouplingCheck(torque: drive.output_torque, enforce: false)
     let kb = 2.14
     let kt = 3.0
     let w_pick = choices.worm_shaft
     let m_pick = choices.middle_shaft
     let o_pick = choices.output_shaft
-    let w_belt_m = duty.shock * belt.shaft_load * worm_loads.belt_arm / (1 rad)
+    let seat_wide = if w_pick.step_d > w_pick.seat_d { w_pick.step_d } else { w_pick.shoulder_d }
+    let w_belt_m = duty.shock * w_pick.belt_pull * worm_loads.belt_arm / (1 rad)
     let w_tot_m = duty.shock * worm_loads.moment
-    worm_end_fatigue = ShaftFatigue(place: "worm end", d: w_pick.end_d, moment: duty.shock * belt.shaft_load * w_pick.end_length / (1 rad), torque: duty.shock * drive.worm_torque, tensile: m_w, notch: step_notch_bend(w_pick.end_d, w_pick.step_d, 1.5 mm, m_w), notch_shear: step_notch_shear(w_pick.end_d, w_pick.step_d, 1.5 mm, m_w), enforce: enforce)
-    worm_key_fatigue = ShaftFatigue(place: "worm key", d: w_pick.end_d, moment: duty.shock * belt.shaft_load * w_pick.end_length / (2 * 1 rad), torque: duty.shock * drive.worm_torque, tensile: m_w, notch: kb, notch_shear: kt, enforce: enforce)
-    worm_thread_fatigue = ShaftFatigue(place: "worm thread", d: 45 mm, moment: w_belt_m, torque: duty.shock * drive.worm_torque, tensile: m_w, notch: 2.8, notch_shear: 2.3, enforce: enforce)
-    worm_seat_fatigue = ShaftFatigue(place: "worm seat", d: w_pick.seat_d, moment: w_belt_m + w_tot_m * 0.4, torque: duty.shock * drive.worm_torque, tensile: m_w, notch: step_notch_bend(w_pick.seat_d, w_pick.shoulder_d, 1.5 mm, m_w), notch_shear: step_notch_shear(w_pick.seat_d, w_pick.shoulder_d, 1.5 mm, m_w), enforce: enforce)
-    worm_root_fatigue = ShaftFatigue(place: "worm root", d: worm_pair.worm_root_d, moment: w_tot_m, torque: duty.shock * drive.worm_torque, tensile: m_w, notch: 2.3, notch_shear: 1.8, enforce: enforce)
+    worm_end_fatigue = ShaftFatigue(place: "worm end", d: w_pick.end_d, moment: duty.shock * w_pick.belt_pull * w_pick.end_length / (1 rad), torque: duty.shock * drive.worm_torque, tensile: m_w, notch: step_notch_bend(w_pick.end_d, w_pick.seat_d, 1.5 mm, m_w), notch_shear: step_notch_shear(w_pick.end_d, w_pick.seat_d, 1.5 mm, m_w), enforce: false)
+    worm_key_fatigue = ShaftFatigue(place: "worm key", d: w_pick.end_d, moment: duty.shock * w_pick.belt_pull * w_pick.end_length / (2 * 1 rad), torque: duty.shock * drive.worm_torque, tensile: m_w, notch: kb, notch_shear: kt, enforce: false)
+    worm_thread_fatigue = ShaftFatigue(place: "worm thread", d: if w_pick.locked { w_pick.step_d - 3 mm } else { w_pick.seat_d }, moment: w_belt_m, torque: duty.shock * drive.worm_torque, tensile: m_w, notch: if w_pick.locked { 2.8 } else { 1 }, notch_shear: if w_pick.locked { 2.3 } else { 1 }, enforce: false)
+    worm_seat_fatigue = ShaftFatigue(place: "worm seat", d: w_pick.seat_d, moment: w_belt_m + w_tot_m * 0.4, torque: duty.shock * drive.worm_torque, tensile: m_w, notch: step_notch_bend(w_pick.seat_d, seat_wide, 1.5 mm, m_w), notch_shear: step_notch_shear(w_pick.seat_d, seat_wide, 1.5 mm, m_w), enforce: false)
+    worm_root_fatigue = ShaftFatigue(place: "worm root", d: worm_pair.worm_root_d, moment: w_tot_m, torque: duty.shock * drive.worm_torque, tensile: m_w, notch: 2.3, notch_shear: 1.8, enforce: false)
     let m_tot_m = duty.shock * middle_loads.moment
-    middle_step_fatigue = ShaftFatigue(place: "middle step", d: m_pick.gear_seat_d, moment: m_tot_m, torque: duty.shock * drive.middle_torque, tensile: m_m, notch: step_notch_bend(m_pick.gear_seat_d, m_pick.collar_d, 2 mm, m_m), notch_shear: step_notch_shear(m_pick.gear_seat_d, m_pick.collar_d, 2 mm, m_m), enforce: enforce)
-    middle_key_fatigue = ShaftFatigue(place: "middle key", d: m_pick.gear_seat_d, moment: m_tot_m, torque: duty.shock * drive.middle_torque, tensile: m_m, notch: kb, notch_shear: kt, enforce: enforce)
+    middle_step_fatigue = ShaftFatigue(place: "middle step", d: m_pick.gear_seat_d, moment: m_tot_m, torque: duty.shock * drive.middle_torque, tensile: m_m, notch: step_notch_bend(m_pick.gear_seat_d, m_pick.collar_d, 2 mm, m_m), notch_shear: step_notch_shear(m_pick.gear_seat_d, m_pick.collar_d, 2 mm, m_m), enforce: false)
+    middle_key_fatigue = ShaftFatigue(place: "middle key", d: m_pick.gear_seat_d, moment: m_tot_m, torque: duty.shock * drive.middle_torque, tensile: m_m, notch: kb, notch_shear: kt, enforce: false)
     let o_tot_m = duty.shock * output_loads.moment
-    output_key_fatigue = ShaftFatigue(place: "output gear key", d: o_pick.gear_seat_d, moment: o_tot_m, torque: duty.shock * drive.output_torque, tensile: m_o, notch: kb, notch_shear: kt, enforce: enforce)
-    output_step_fatigue = ShaftFatigue(place: "output step", d: o_pick.seat_d, moment: o_tot_m * 0.72, torque: duty.shock * drive.output_torque, tensile: m_o, notch: step_notch_bend(o_pick.seat_d, o_pick.collar_d, 2 mm, m_o), notch_shear: step_notch_shear(o_pick.seat_d, o_pick.collar_d, 2 mm, m_o), enforce: enforce)
-    output_end_fatigue = ShaftFatigue(place: "output end step", d: o_pick.end_d, moment: duty.shock * coupling.side * (o_pick.end_length - output_line.end_key.length / 2) / (1 rad), torque: duty.shock * drive.output_torque, tensile: m_o, notch: step_notch_bend(o_pick.end_d, o_pick.seat_d, 2 mm, m_o), notch_shear: step_notch_shear(o_pick.end_d, o_pick.seat_d, 2 mm, m_o), enforce: enforce)
-    output_end_key_fatigue = ShaftFatigue(place: "output end key", d: o_pick.end_d, moment: duty.shock * coupling.side * output_line.end_key.length / (2 * 1 rad), torque: duty.shock * drive.output_torque, tensile: m_o, notch: kb, notch_shear: kt, enforce: enforce)
-    all_shafts_ok = worm_end_fatigue.ok && worm_key_fatigue.ok && worm_thread_fatigue.ok && worm_seat_fatigue.ok && worm_root_fatigue.ok && middle_step_fatigue.ok && middle_key_fatigue.ok && output_key_fatigue.ok && output_step_fatigue.ok && output_end_fatigue.ok && output_end_key_fatigue.ok
+    output_key_fatigue = ShaftFatigue(place: "output gear key", d: o_pick.gear_seat_d, moment: o_tot_m, torque: duty.shock * drive.output_torque, tensile: m_o, notch: kb, notch_shear: kt, enforce: false)
+    output_step_fatigue = ShaftFatigue(place: "output step", d: o_pick.seat_d, moment: o_tot_m * 0.72, torque: duty.shock * drive.output_torque, tensile: m_o, notch: step_notch_bend(o_pick.seat_d, o_pick.collar_d, 2 mm, m_o), notch_shear: step_notch_shear(o_pick.seat_d, o_pick.collar_d, 2 mm, m_o), enforce: false)
+    output_end_fatigue = ShaftFatigue(place: "output end step", d: o_pick.end_d, moment: duty.shock * coupling.side * (o_pick.end_length - output_line.end_key.length / 2) / (1 rad), torque: duty.shock * drive.output_torque, tensile: m_o, notch: step_notch_bend(o_pick.end_d, o_pick.seat_d, 2 mm, m_o), notch_shear: step_notch_shear(o_pick.end_d, o_pick.seat_d, 2 mm, m_o), enforce: false)
+    output_end_key_fatigue = ShaftFatigue(place: "output end key", d: o_pick.end_d, moment: duty.shock * coupling.side * output_line.end_key.length / (2 * 1 rad), torque: duty.shock * drive.output_torque, tensile: m_o, notch: kb, notch_shear: kt, enforce: false)
+    worm_shaft_ok = worm_end_fatigue.ok && worm_key_fatigue.ok && worm_thread_fatigue.ok && worm_seat_fatigue.ok && worm_root_fatigue.ok
+    middle_shaft_ok = middle_step_fatigue.ok && middle_key_fatigue.ok
+    output_shaft_ok = output_key_fatigue.ok && output_step_fatigue.ok && output_end_fatigue.ok && output_end_key_fatigue.ok
+    all_shafts_ok = worm_shaft_ok && middle_shaft_ok && output_shaft_ok
     all_keys_ok = worm_line.key.ok && middle_line.pinion_key.ok && middle_line.wheel_key.ok && output_line.gear_key.ok && output_line.end_key.ok
     all_bearings_ok = worm_loads.fixed_life.ok && worm_loads.far_life.ok && middle_loads.life.ok && output_loads.life.ok
     ok = belt.ok && worm.ok && oil.ok && gears.ok && coupling.ok && all_shafts_ok && all_keys_ok && all_bearings_ok
+    require !enforce || known.belt || belt.ok, "the belts slip, run too fast or grip too little of the small pulley"
+    require !enforce || worm.ok, "the bronze worm wheel wears, pits or breaks before the wanted life"
+    require !enforce || oil.ok, "the oil runs hotter than its limit"
+    require !enforce || known.gears || gears.ok, "the helical teeth pit or break before the wanted life"
+    require !enforce || coupling.ok, "the output coupling is overloaded"
+    require !enforce || known.worm_bearing || worm_loads.fixed_life.ok per "ISO 281:2007#5", "the thrust bearing of shaft I wears out before the wanted life"
+    require !enforce || known.far_bearing || worm_loads.far_life.ok per "ISO 281:2007#5", "the far bearing of shaft I wears out before the wanted life"
+    require !enforce || known.middle_bearings || middle_loads.life.ok per "ISO 281:2007#5", "a bearing of shaft II wears out before the wanted life"
+    require !enforce || known.output_bearings || output_loads.life.ok per "ISO 281:2007#5", "a bearing of shaft III wears out before the wanted life"
+    require !enforce || known.keys || all_keys_ok, "a key is crushed"
+    require !enforce || known.worm_shaft || worm_shaft_ok, "shaft I breaks by fatigue"
+    require !enforce || known.middle_shaft || middle_shaft_ok, "shaft II breaks by fatigue"
+    require !enforce || known.output_shaft || output_shaft_ok, "shaft III breaks by fatigue"
 }

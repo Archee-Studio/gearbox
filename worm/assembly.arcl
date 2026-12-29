@@ -6,11 +6,11 @@ use stage.line.{MiddleLine, OutputLine, WormLine}
 
 use stage.loads.{MiddleLoads, OutputLoads, WormLoads}
 
-use stage.strength.{ReducerStrength}
+use stage.strength.{KnownFaults, ReducerStrength}
 
 use choices.{Choices}
 
-use golden.{ConveyorSpec}
+use golden.{BoughtConveyor}
 
 use housing.base.{HousingBase}
 
@@ -40,7 +40,7 @@ use std.mcad.fasteners.washer.{spring_washer}
 
 use std.paper.sheet.{Cad, Medium, Open, SheetOf, Style, Title}
 
-pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power = 0 kW, housing_area: Area = 1.7 m^2, enforce_strength: Bool = true) {
+pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power = 0 kW, housing_area: Area = 1.7 m^2, known: KnownFaults = KnownFaults(), enforce_strength: Bool = true) {
     about = "Two-stage worm and helical reducer built from a duty and designer choices, with full strength proof"
     name = "Worm and helical gearbox"
     drive = Drive(duty: duty, gears: choices.gears, losses: choices.losses, use_motor_power: use_motor_power)
@@ -49,17 +49,17 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
     worm_line = WormLine(pair: worm_pair, drive: drive, choices: choices)
     middle_line = MiddleLine(tooth_pair: tooth_pair, worm_pair: worm_pair, drive: drive, choices: choices)
     output_line = OutputLine(pair: tooth_pair, middle: middle_line, drive: drive, choices: choices)
-    worm_loads = WormLoads(pair: worm_pair, drive: drive, line: worm_line, duty: duty, choices: choices, enforce: enforce_strength)
-    middle_loads = MiddleLoads(tooth_pair: tooth_pair, worm_pair: worm_pair, drive: drive, line: middle_line, duty: duty, choices: choices, enforce: enforce_strength)
-    output_loads = OutputLoads(pair: tooth_pair, drive: drive, line: output_line, duty: duty, choices: choices, enforce: enforce_strength)
-    proof = ReducerStrength(duty: duty, drive: drive, worm_pair: worm_pair, tooth_pair: tooth_pair, worm_line: worm_line, middle_line: middle_line, output_line: output_line, worm_loads: worm_loads, middle_loads: middle_loads, output_loads: output_loads, choices: choices, housing_area: housing_area, enforce: enforce_strength)
+    worm_loads = WormLoads(pair: worm_pair, drive: drive, line: worm_line, duty: duty, choices: choices)
+    middle_loads = MiddleLoads(tooth_pair: tooth_pair, worm_pair: worm_pair, drive: drive, line: middle_line, duty: duty, choices: choices)
+    output_loads = OutputLoads(pair: tooth_pair, drive: drive, line: output_line, duty: duty, choices: choices)
+    proof = ReducerStrength(duty: duty, drive: drive, worm_pair: worm_pair, tooth_pair: tooth_pair, worm_line: worm_line, middle_line: middle_line, output_line: output_line, worm_loads: worm_loads, middle_loads: middle_loads, output_loads: output_loads, choices: choices, housing_area: housing_area, known: known, enforce: enforce_strength)
     layout = HousingLayout(worm_pair: worm_pair, tooth_pair: tooth_pair, worm_line: worm_line, middle_line: middle_line, output_line: output_line, choices: choices, housing: choices.housing)
     hw = HousingHardware(centre: tooth_pair.centre, worm_bearing_od: layout.worm_bore_d, mid_bearing_od: layout.boss2_bore, out_bearing_od: layout.boss3_bore, worm_seal_d: choices.worm_shaft.end_d + 10 mm, out_seal_d: choices.output_shaft.seat_d, choices: choices.hardware, foot_grip: layout.z_foot_top - layout.z_bot, lug_grip: layout.lug_z_top - layout.lug_z_bot, flange_grip: layout.base_rim_h + layout.lid_rim_h)
     base = HousingBase(layout: layout, hw: hw)
     lid = HousingLid(layout: layout, hw: hw)
     join lid on base.rim.top {
         left = 0
-        front = -7.5 mm
+        front = layout.flange_width / 2 - max(layout.boss_face, layout.inner_half + 6 * layout.wall)
     }
     require layout.oil_low < layout.oil_high, "oil bath band ordered"
     require layout.body_width > 0 mm && layout.boss3_x > layout.boss2_x, "housing span valid"
@@ -307,9 +307,9 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = layout.mid_y - 2.9 mm
         top = -5 mm
     }
-    worm = WormAssembly(pair: worm_pair, line: worm_line, choices: choices, hw: hw)
-    mid = MidAssembly(tooth_pair: tooth_pair, worm_pair: worm_pair, line: middle_line, choices: choices, hw: hw)
-    out = OutAssembly(pair: tooth_pair, line: output_line, choices: choices, hw: hw)
+    worm = WormAssembly(pair: worm_pair, line: worm_line, choices: choices, hw: hw, face: layout.lid_face, barrel_d: layout.worm_bore_d)
+    mid = MidAssembly(tooth_pair: tooth_pair, worm_pair: worm_pair, line: middle_line, choices: choices, hw: hw, face: layout.boss_face)
+    out = OutAssembly(pair: tooth_pair, line: output_line, choices: choices, hw: hw, face: layout.boss_face)
     join mid.shaft.s_brg_neg on base.bore2 {
         at = layout.mid_join_at
         flip = true
@@ -329,11 +329,11 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
     let w_cut_r = (worm_line.end + 12 mm) - w_half_x
     let w_cut_h = max(layout.worm_bore_d / 2 + 12 mm, worm_pair.worm_tip_d / 2 + 25 mm)
     let sheet_open = if choices.sheet.open == [] { [Open { of: "worm.shaft", view: "front", at: [0 mm], exclude: ["mid.wheel"], outline: [[w_cut_l, -w_cut_h], [w_cut_r, -w_cut_h], [w_cut_r, w_cut_h], [w_cut_l, w_cut_h]] }] } else { choices.sheet.open }
-    cad = Cad { mend: false, sheet: choices.sheet.sheet, scale: choices.sheet.scale, standard: "ISO", language: "en", style: Style { hatch: [2.2, 1.6] mm }, views: choices.sheet.views, roughness: "Ra 6.3", general: "ISO 2768-mK", limits: true, hidden: false, sheets: [SheetOf { of: "mid.pinion", accuracy: "8" }, SheetOf { of: "mid.wheel.rim", accuracy: "8" }, SheetOf { of: "out.gear", accuracy: "8" }], medium: [Medium { of: "base.room_core", kind: "oil", mode: "bath", high: layout.oil_high, low: layout.oil_low, views: ["front", "left"] }], open: sheet_open, shafts: false, requirements: false, notes: assembly_notes(choices.fits), tables: [tech.table], title: Title { project: "Chain conveyor drive", name: "Worm and helical gearbox", number: "ARCHEE-L01-00", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+    cad = Cad { mend: false, sheet: choices.sheet.sheet, scale: choices.sheet.scale, standard: "TCVN", language: "en", style: Style { pitch: 6 mm, hatch: [2.2, 1.6] mm }, views: choices.sheet.views, roughness: "Ra 6.3", general: "ISO 2768-mK", limits: true, hidden: false, sheets: [SheetOf { of: "mid.pinion", accuracy: "8" }, SheetOf { of: "mid.wheel.rim", accuracy: "8" }, SheetOf { of: "out.gear", accuracy: "8" }], medium: [Medium { of: "base.room_core", kind: "oil", mode: "bath", high: layout.oil_high, low: layout.oil_low, views: ["front", "left"] }], open: sheet_open, shafts: false, requirements: false, notes: assembly_notes(choices.fits), tables: [tech.table], title: Title { project: "Chain conveyor drive", name: "Worm and helical gearbox", number: "ARCHEE-L01-00", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
 }
 
 pub part Gearbox() {
-    about = "Top-level A0 paper assembly for the upgraded 20,000 hour worm and helical gearbox"
-    conveyor = ConveyorSpec()
-    reducer = WormHelicalReducer(duty: conveyor.duty, choices: conveyor.all, use_motor_power: conveyor.motor_power, housing_area: conveyor.p.housing_area)
+    about = "Top-level A0 paper assembly of the worm and helical gearbox that was bought"
+    conveyor = BoughtConveyor()
+    reducer = WormHelicalReducer(duty: conveyor.spec.duty, choices: conveyor.spec.all, use_motor_power: conveyor.spec.motor_power, housing_area: conveyor.plan.housing_area, known: conveyor.spec.known)
 }

@@ -1,4 +1,4 @@
-use calc.bearings.{bearing_outer_d, bearing_width}
+use stage.bearings.{Bearing}
 
 use stage.drive.{ToothPair}
 
@@ -10,7 +10,7 @@ use stage.line.{OutputLine, setback}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, TaperBearingPart}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomSeal, BomShim, OilFlinger, PlainSleeve, RollingBearing}
 
 use housing.hardware.{HousingHardware}
 
@@ -19,20 +19,26 @@ use std.mcad.shape.{cylinder, involute, revolve, Teeth, tube}
 use std.paper.sheet.{Cad}
 
 pub part OutShaftSolid(line: OutputLine, choices: Choices) {
-    about = "Turned C45 output shaft carrying the driven helical gear, tapered bearings and dual coupling keys"
+    about = "Turned C45 output shaft carrying the driven helical gear, bearings and coupling keys"
     name = "Output shaft"
     material = choices.materials.shafts
     let pick = choices.output_shaft
     let fits = choices.fits
     cad = Cad { whole: true, kind: "turned" }
-    s_stub = cylinder(view: "front", d: apply_shaft_fit(pick.end_d, fits.end), length: line.first + setback(), start_chamfer: 2.5 mm)
-    s_brg_neg = cylinder(d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.gear - line.first - 8 mm)
-    s_collar = cylinder(d: pick.collar_d, length: 8 mm)
-    s_gear = cylinder(d: apply_shaft_fit(pick.gear_seat_d, fits.hub), length: pick.hub_length - 2 * setback())
+    let collared = pick.collar_d > pick.gear_seat_d
+    let collar_len = if collared { 8 mm } else { 0 mm - setback() }
+    s_stub = cylinder(view: "front", d: apply_shaft_fit(pick.end_d, fits.end), length: line.seat_start, start_chamfer: 2.5 mm)
+    s_brg_neg = cylinder(d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.gear - line.seat_start - collar_len)
+    s_gear = cylinder(d: apply_shaft_fit(pick.gear_seat_d, fits.hub), length: pick.hub_length - setback() + min(collar_len, 0 mm))
     s_brg_pos = cylinder(d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.end - line.far_ring + setback(), end_chamfer: 2.5 mm)
     join s_brg_neg on s_stub.end
-    join s_collar on s_brg_neg.end
-    join s_gear on s_collar.end
+    if collared {
+        s_collar = cylinder(d: pick.collar_d, length: collar_len)
+        join s_collar on s_brg_neg.end
+        join s_gear on s_collar.end
+    } else {
+        join s_gear on s_brg_neg.end
+    }
     join s_brg_pos on s_gear.end
     kw_out = BomKeyway(width: line.end_key.width, depth: line.end_key.depth, length: line.end_key.length)
     kw_gear = BomKeyway(width: line.gear_key.width, depth: line.gear_key.depth, length: line.gear_key.length)
@@ -104,27 +110,27 @@ pub part HelicalGear(pair: ToothPair, key: KeySeat, choices: Choices) {
     }
 }
 
-pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, seal_w: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, seal_x: Length = 4.8 mm, spigot_len: Length = 8.8 mm) {
-    about = "Open output bearing cover with rotary lip seal pocket and centering spigot >= 10 mm"
+pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, seal_w: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 19 mm, seal_x: Length = 3 mm) {
+    about = "Open output bearing cover with a seal pocket and a spigot that reaches the outer ring of the bearing"
     name = "Open cover, output shaft"
     material = "GG20"
     let r_bore = bearing_od / 2
     let r_flange = flange_d / 2
-    let r_seal_bore = seal_bore / 2 + 0.5 mm
-    let r_seal_od = seal_od / 2
-    let r_neck = min(r_bore - 2 mm, r_seal_od + 18 mm)
-    let spigot_bore = 2 * r_neck
-    let seal_end_x = seal_x + seal_w
-    let flange_len = seal_end_x + 3.7 mm
-    let spigot_x = flange_len + 5.2 mm
-    reach = 5.2 mm + spigot_len
-    require reach >= 10 mm, "output open cover spigot reach must be at least 10 mm"
-    require r_seal_od < r_bore, "output seal outer diameter must clear the cover bore"
-    body = revolve(outline: [[0 mm, r_seal_bore], [seal_x, r_seal_bore], [seal_x, r_seal_od], [seal_end_x, r_seal_od], [seal_end_x, r_seal_bore], [flange_len, r_seal_bore], [flange_len, r_neck, 5 mm], [spigot_x, r_neck], [spigot_x, r_bore], [flange_len, r_bore], [flange_len, r_flange], [0 mm, r_flange, 6 mm]])
-    spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_len)
+    let r_shaft = seal_bore / 2 + 0.5 mm
+    let r_seal = seal_od / 2
+    let r_in = r_bore - 10 mm
+    let shy = r_bore - 2 mm
+    let relief = 0.25 * spigot
+    let seal_end = seal_x + seal_w
+    let floor = max(flange_len - 2 mm, seal_end + 3 mm)
+    let tip = flange_len + spigot
+    require spigot >= 10 mm, "output open cover spigot reach must be at least 10 mm"
+    require r_seal < r_in, "output seal outer diameter must clear the cover bore"
+    body = revolve(outline: [[0 mm, r_shaft], [seal_x, r_shaft], [seal_x, r_seal], [seal_end, r_seal], [seal_end, r_shaft], [floor, r_shaft], [floor, r_in, 5 mm], [tip, r_in], [tip, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm]])
+    land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
-    join spigot on body {
-        at = spigot_x
+    join land on body {
+        at = flange_len + relief
     }
     join holes on body {
         at = 0
@@ -134,36 +140,38 @@ pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, se
     }
 }
 
-pub part OutClosedCover(bearing_od: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, face_off: Length = 2 mm, flange_end: Length = 21 mm, spigot_x: Length = 27 mm, spigot_len: Length = 14.3 mm) {
-    about = "Closed output bearing cover with centering spigot >= 10 mm"
+pub part OutClosedCover(bearing_od: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 19 mm) {
+    about = "Closed output bearing cover whose spigot reaches the outer ring of the bearing"
     name = "Closed cover, output shaft"
     material = "GG20"
     let r_bore = bearing_od / 2
     let r_flange = flange_d / 2
-    let r_spigot_in = r_bore - 22 mm
-    let r_recess = r_bore - 17 mm
-    let spigot_bore = bearing_od - 44 mm
-    reach = (spigot_x - flange_end) + spigot_len
-    require reach >= 10 mm, "output closed cover spigot reach must be at least 10 mm"
-    body = revolve(outline: [[0 mm, 0 mm], [flange_end, 0 mm], [flange_end, r_spigot_in, 5 mm], [spigot_x, r_spigot_in], [spigot_x, r_bore], [flange_end, r_bore], [flange_end, r_flange], [face_off, r_flange, 6 mm], [face_off, r_recess, 0.5 mm], [0 mm, r_recess, 1 mm]])
-    spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_len)
-    holes = cut(cylinder(d: bolt_hole_d, length: flange_end - face_off))
-    join spigot on body {
-        at = spigot_x
+    let r_in = r_bore - 15 mm
+    let recess = 3 mm
+    let floor = flange_len - 1 mm
+    let shy = r_bore - 2 mm
+    let relief = 0.25 * spigot
+    require spigot >= 10 mm, "output closed cover spigot reach must be at least 10 mm"
+    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in, 1 mm], [recess, r_in, 1 mm]])
+    land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
+    holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
+    join land on body {
+        at = flange_len + relief
     }
     join holes on body {
-        at = face_off
+        at = 0
         across = across
         around = turn
         count = bolts
     }
 }
 
-pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: HousingHardware) {
-    about = "Shaft III sub-assembly along +Y with datum Y=0 at housing mid-plane"
+pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: HousingHardware, face: Length) {
+    about = "Shaft III sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss"
     let pick = choices.output_shaft
-    let brg_od = bearing_outer_d(pick.bearing)
-    let brg_w = bearing_width(pick.bearing)
+    let rolling = Bearing(code: pick.bearing)
+    let brg_od = rolling.od
+    let brg_w = rolling.width
     let seal_od = hw.out_seal.outer_d
     let seal_w = hw.out_seal.width
     let cover_flange_d = hw.out_cover.flange_od
@@ -176,18 +184,16 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     let shim_thick = hw.out_cover.shim_thick
     let flinger_outer_d = pick.seat_d + 24 mm
     let flinger_flange_d = brg_od - 0.8 mm
-    let flinger_neg_len = min(7 mm, max(3 mm, pick.left_gap - 6 mm))
-    let flinger_neg_at = min(max(pick.left_gap - 12.7 mm, 2 mm), max(2 mm, pick.left_gap - flinger_neg_len - 2 mm))
+    let neg_len = pick.left_gap - (if pick.collar_d > pick.gear_seat_d { 8 mm } else { 0 mm })
+    let flinger_neg_len = min(7 mm, max(3 mm, neg_len - 6 mm))
+    let flinger_neg_at = min(max(neg_len - 12.7 mm, 2 mm), max(2 mm, neg_len - flinger_neg_len - 2 mm))
     let flinger_pos_len = min(6.9 mm, max(3 mm, pick.right_gap - 6 mm))
     let flinger_pos_at = min(max(pick.right_gap - flinger_pos_len - 2.2 mm, 2 mm), max(2 mm, pick.right_gap - flinger_pos_len - 2 mm))
-    let open_seal_x = 4.8 mm
-    let open_flange_len = open_seal_x + seal_w + 3.7 mm
-    let open_spigot_x = open_flange_len + 5.2 mm
-    let open_depth = open_spigot_x + 8.8 mm
-    let closed_face_off = 2 mm
-    let closed_flange_end = 21 mm
-    let closed_spigot_x = 27 mm
-    let closed_depth = closed_spigot_x + 14.3 mm
+    let flange_len = 19 mm
+    let seal_x = 3 mm
+    let open_spigot = face + shim_thick - (line.centre - line.first)
+    let closed_spigot = face + shim_thick - (line.far_end - line.centre)
+    let open_at = line.first - open_spigot - flange_len
     require line.far_end - line.first >= 2 * brg_w, "shaft III must fit both bearings"
     datum_y = line.centre
     shaft = OutShaftSolid(line: line, choices: choices)
@@ -196,12 +202,12 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
     key_gear = BomKey(item_name: "Key, helical gear", item_code: line.gear_key.code, width: line.gear_key.width, height: line.gear_key.height, length: line.gear_key.length, mat: choices.materials.keys)
     sleeve = PlainSleeve(item_name: "Sleeve, output shaft", mat: "GG15", bore: pick.end_d, d: pick.seat_d, length: pick.sleeve_length)
     lip = BomSeal(item_name: "Shaft seal, output shaft", bore: pick.seat_d, outside: seal_od, width: seal_w)
-    brg_neg = TaperBearingPart(item_name: "Tapered roller bearing, output shaft", code_name: pick.bearing)
-    brg_pos = TaperBearingPart(item_name: "Tapered roller bearing, output shaft", code_name: pick.bearing)
-    flinger_neg = OilFlinger(item_name: "Oil flinger, output shaft, coupling side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.left_gap, flange_at: flinger_neg_at, flange_len: flinger_neg_len)
+    brg_neg = RollingBearing(item_name: "${rolling.title}, output shaft", code_name: pick.bearing)
+    brg_pos = RollingBearing(item_name: "${rolling.title}, output shaft", code_name: pick.bearing)
+    flinger_neg = OilFlinger(item_name: "Oil flinger, output shaft, coupling side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: neg_len, flange_at: flinger_neg_at, flange_len: flinger_neg_len)
     flinger_pos = OilFlinger(item_name: "Oil flinger, output shaft, closed side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.right_gap, flange_at: flinger_pos_at, flange_len: flinger_pos_len)
-    cover_neg = OutOpenCover(bearing_od: brg_od, seal_bore: pick.seat_d, seal_od: seal_od, seal_w: seal_w, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn)
-    cover_pos = OutClosedCover(bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn)
+    cover_neg = OutOpenCover(bearing_od: brg_od, seal_bore: pick.seat_d, seal_od: seal_od, seal_w: seal_w, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: open_spigot, flange_len: flange_len, seal_x: seal_x)
+    cover_pos = OutClosedCover(bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: closed_spigot, flange_len: flange_len)
     shim_neg = BomShim(item_name: "Shim, output shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
     shim_pos = BomShim(item_name: "Shim, output shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
     bolts_neg = BomBolt(item_name: "Screw, output shaft", size: hw.out_cover.size, length: hw.out_cover.length, mat: "C45")
@@ -216,13 +222,13 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
         at = pick.end_length
     }
     join cover_neg on shaft.s_stub {
-        at = line.first - open_depth
+        at = open_at
     }
     join shim_neg on shaft.s_stub {
-        at = line.first - open_depth + open_flange_len
+        at = line.first - open_spigot
     }
     join lip on shaft.s_stub {
-        at = line.first - open_depth + open_seal_x
+        at = open_at + seal_x
     }
     join bolts_neg on cover_neg.body {
         at = 0 mm - bolts_neg.head
@@ -257,10 +263,10 @@ pub part OutAssembly(pair: ToothPair, line: OutputLine, choices: Choices, hw: Ho
         flip = true
     }
     join shim_pos on shaft.s_stub {
-        at = line.far_end + (closed_depth - closed_flange_end - shim_thick)
+        at = line.far_end + closed_spigot - shim_thick
     }
     join bolts_pos on cover_pos.body {
-        at = closed_face_off - bolts_pos.head
+        at = 0 mm - bolts_pos.head
         across = cover_across
         around = cover_turn
         count = cover_bolts

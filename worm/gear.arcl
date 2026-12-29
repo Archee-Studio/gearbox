@@ -1,12 +1,13 @@
-use golden.{ConveyorSpec}
+use golden.{BoughtConveyor}
 
 use stage.drive.{Drive, ToothPair}
 
 use sheet.gear.{DrivenGear}
 
 pub part OutputGear() {
-    about = "Top-level A3 detail drawing for the quenched and tempered 42CrMo4 output helical gear"
-    conveyor = ConveyorSpec()
+    about = "Top-level A3 detail drawing for the hardened helical gear"
+    bought = BoughtConveyor()
+    let conveyor = bought.spec
     drive = Drive(duty: conveyor.duty, gears: conveyor.gears, losses: conveyor.losses, use_motor_power: conveyor.motor_power)
     pair = ToothPair(ratio: drive.helical_ratio, gears: conveyor.gears)
     gear = DrivenGear(pair: pair, rim_width: conveyor.gears.width, hub_len: conveyor.output_shaft.hub_length, bore_d: conveyor.output_shaft.gear_seat_d, material_name: conveyor.materials.gears)

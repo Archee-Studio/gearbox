@@ -1,4 +1,4 @@
-use calc.bearings.{BearingLifeSum, FacingPair, PressureCentre, bearing_width}
+use stage.bearings.{Bearing, BearingLife, FacingLife}
 
 use stage.drive.{Drive, ToothPair, WormPair}
 
@@ -19,15 +19,15 @@ pub part WormForce(torque: Torque, wheel_d: Length, lead_angle: Angle, friction_
     radial = wheel_tangential * tan(tooth_angle()) / cos(lead_angle)
 }
 
-pub part WormLoads(pair: WormPair, drive: Drive, line: WormLine, duty: Duty, choices: Choices, enforce: Bool = true) {
+pub part WormLoads(pair: WormPair, drive: Drive, line: WormLine, duty: Duty, choices: Choices) {
     about = "Loads and bearing life checks for shaft I including worst-direction belt pull"
     let pick = choices.worm_shaft
     let lead = pair.lead
     let friction_angle = 1.233 deg
     forces = WormForce(torque: drive.middle_torque, wheel_d: pair.wheel_pitch_d, lead_angle: lead, friction_angle: friction_angle)
-    let far_w = bearing_width(pick.far_bearing)
+    let floating = Bearing(code: pick.far_bearing)
     let hold = line.second
-    let far = line.far_start + far_w / 2
+    let far = line.far_start + floating.width / 2
     span = far - hold
     mesh_at = line.worm_centre - hold
     belt_arm = hold - pick.end_length / 2
@@ -39,19 +39,18 @@ pub part WormLoads(pair: WormPair, drive: Drive, line: WormLine, duty: Duty, cho
     fixed_radial = max(mesh_beam.left, back_beam.left) + belt_near
     far_radial = max(mesh_beam.right, back_beam.right) + belt_far
     moment = max(mesh_beam.moment, back_beam.moment) + pick.belt_pull * belt_arm / (1 rad)
-    fixed_life = BearingLifeSum(place: "worm thrust bearing", size: pick.fixed_bearing, speed: drive.worm_speed, radial: fixed_radial, axial: forces.worm_axial, hours: duty.life, shock: duty.shock, enforce: enforce)
-    far_life = BearingLifeSum(place: "worm far bearing", size: pick.far_bearing, speed: drive.worm_speed, radial: far_radial, axial: 0 N, hours: duty.life, shock: duty.shock, enforce: enforce)
-    require !enforce || fixed_life.life >= duty.life, "worm thrust bearing must reach required life"
-    require !enforce || far_life.life >= duty.life, "worm far bearing must reach required life"
+    fixed_life = BearingLife(place: "worm thrust bearing", size: pick.fixed_bearing, speed: drive.worm_speed, radial: fixed_radial, axial: forces.worm_axial, hours: duty.life, shock: duty.shock)
+    far_life = BearingLife(place: "worm far bearing", size: pick.far_bearing, speed: drive.worm_speed, radial: far_radial, axial: 0 N, hours: duty.life, shock: duty.shock)
 }
 
-pub part MiddleLoads(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, line: MiddleLine, duty: Duty, choices: Choices, enforce: Bool = true) {
+pub part MiddleLoads(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, line: MiddleLine, duty: Duty, choices: Choices) {
     about = "Loads and bearing life checks for shaft II turning either way"
     let pick = choices.middle_shaft
-    let pc = PressureCentre(size: pick.bearing)
-    let span = line.end - 2 * pc.reach
-    let pinion_at = line.pinion + tooth_pair.pinion_width / 2 - pc.reach
-    let wheel_at = line.wheel + worm_pair.wheel_width / 2 - pc.reach
+    let rolling = Bearing(code: pick.bearing)
+    let from = line.first + rolling.reach
+    let span = line.far_end - line.first - 2 * rolling.reach
+    let pinion_at = line.pinion + tooth_pair.pinion_width / 2 - from
+    let wheel_at = line.wheel + worm_pair.wheel_width / 2 - from
     worm_forces = WormForce(torque: drive.middle_torque, wheel_d: worm_pair.wheel_pitch_d, lead_angle: worm_pair.lead, friction_angle: 1.233 deg)
     gear_forces = GearForce(torque: drive.middle_torque, pitch_d: tooth_pair.pinion_pitch_d, helix: tooth_pair.helix)
     let pinion_couple = gear_forces.axial * tooth_pair.pinion_pitch_d / (2 * 1 rad)
@@ -61,16 +60,15 @@ pub part MiddleLoads(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, l
     first_radial = max(beam_one.left, beam_other.left)
     second_radial = max(beam_one.right, beam_other.right)
     moment = max(beam_one.moment, beam_other.moment)
-    life = FacingPair(place: "middle shaft bearings", size: pick.bearing, speed: drive.wheel_speed, first: first_radial, second: second_radial, axial: gear_forces.axial + worm_forces.wheel_axial, hours: duty.life, shock: duty.shock, enforce: enforce)
-    require !enforce || life.min_life >= duty.life, "middle shaft bearings must reach required life"
+    life = FacingLife(place: "middle shaft bearings", size: pick.bearing, speed: drive.wheel_speed, first: first_radial, second: second_radial, axial: gear_forces.axial + worm_forces.wheel_axial, hours: duty.life, shock: duty.shock)
 }
 
-pub part OutputLoads(pair: ToothPair, drive: Drive, line: OutputLine, duty: Duty, choices: Choices, enforce: Bool = true) {
+pub part OutputLoads(pair: ToothPair, drive: Drive, line: OutputLine, duty: Duty, choices: Choices) {
     about = "Loads and bearing life checks for shaft III including coupling side pull"
     let pick = choices.output_shaft
-    let pc = PressureCentre(size: pick.bearing)
-    let from = line.first + pc.reach
-    let span = line.far_end - line.first - 2 * pc.reach
+    let rolling = Bearing(code: pick.bearing)
+    let from = line.first + rolling.reach
+    let span = line.far_end - line.first - 2 * rolling.reach
     let gear_at = line.gear + pair.gear_width / 2 - from
     let coupling_arm = from - pick.end_length / 2
     gear_forces = GearForce(torque: drive.middle_torque, pitch_d: pair.pinion_pitch_d, helix: pair.helix)
@@ -80,6 +78,5 @@ pub part OutputLoads(pair: ToothPair, drive: Drive, line: OutputLine, duty: Duty
     first_radial = max(beam_one.left, beam_other.left) + pick.coupling_pull * (span + coupling_arm) / span
     second_radial = max(beam_one.right, beam_other.right) + pick.coupling_pull * coupling_arm / span
     moment = max(beam_one.moment, beam_other.moment) + pick.coupling_pull * coupling_arm / (1 rad)
-    life = FacingPair(place: "output shaft bearings", size: pick.bearing, speed: drive.output_speed, first: first_radial, second: second_radial, axial: gear_forces.axial, hours: duty.life, shock: duty.shock, enforce: enforce)
-    require !enforce || life.min_life >= duty.life, "output shaft bearings must reach required life"
+    life = FacingLife(place: "output shaft bearings", size: pick.bearing, speed: drive.output_speed, first: first_radial, second: second_radial, axial: gear_forces.axial, hours: duty.life, shock: duty.shock)
 }

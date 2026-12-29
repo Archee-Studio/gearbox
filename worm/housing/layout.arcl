@@ -1,14 +1,14 @@
-use calc.bearings.{bearing_outer_d}
+use stage.bearings.{Bearing}
 
 use stage.drive.{ToothPair, WormPair}
 
-use stage.line.{MiddleLine, OutputLine, WormLine}
+use stage.line.{MiddleLine, OutputLine, WormLine, setback}
 
 use choices.{Choices}
 
 use housing.hardware.{cover_flange_od}
 
-pub part HousingChoices(wall: Length = 0 mm, inner_half: Length = 0 mm, base_x_left: Length = 0 mm, base_x_right: Length = 0 mm, lid_x_left: Length = 0 mm, z_bot: Length = 0 mm, z_foot_top: Length = 0 mm, z_recess: Length = 0 mm, z_top: Length = 0 mm, foot_x_left: Length = 0 mm, foot_width: Length = 0 mm, flange_width: Length = 0 mm, flange_x_left: Length = 0 mm, flange_x_right: Length = 0 mm, base_rim_h: Length = 0 mm, lid_rim_h: Length = 0 mm, boss2_od: Length = 0 mm, boss3_od: Length = 0 mm, boss_proj: Length = 0 mm, lug_z_bot: Length = 0 mm, lug_z_top: Length = 0 mm, lug_proj: Length = 0 mm, lug2_l_x: Length = 0 mm, lug2_r_x: Length = 0 mm, lug3_l_x: Length = 0 mm, lug3_r_x: Length = 0 mm, lug_bolt_x0: Length = 0 mm, lug_bolt_x1: Length = 0 mm, lug_bolt_x2: Length = 0 mm, lug_bolt_x3: Length = 0 mm, lug_bolt_back_off: Length = 0 mm, end_x_l: Length = 0 mm, end_x_r: Length = 0 mm, end_y_off: Length = 0 mm, pin_l_x: Length = 0 mm, pin_l_y_off: Length = 0 mm, pin_r_x: Length = 0 mm, pin_r_y_off: Length = 0 mm, jack_x: Length = 0 mm, foot_bolt_x0: Length = 0 mm, foot_bolt_x1: Length = 0 mm, foot_bolt_x2: Length = 0 mm, foot_bolt_y_off: Length = 0 mm, worm_y_g: Length = 0 mm, worm_bore_d: Length = 0 mm, post_bore_x_g: Length = 0 mm, post_end_bore_d: Length = 0 mm, post_end_bore_x_g: Length = 0 mm, worm_bolt_half: Length = 0 mm, boss2_bolt_xy: Length = 0 mm, boss3_bolt_x_off: Length = 0 mm, boss3_bolt_y_low: Length = 0 mm, boss3_bolt_y_high: Length = 0 mm, oil_low: Length = 0 mm, oil_high: Length = 0 mm, mid_join_off: Length = 0 mm, out_join_off: Length = 0 mm, worm_join_x: Length = 0 mm, sump_depth: Length = 0 mm, gear_room: Length = 0 mm, wheel_room: Length = 0 mm) {
+pub part HousingChoices(wall: Length = 0 mm, inner_half: Length = 0 mm, base_x_left: Length = 0 mm, base_x_right: Length = 0 mm, lid_x_left: Length = 0 mm, z_bot: Length = 0 mm, z_foot_top: Length = 0 mm, z_recess: Length = 0 mm, z_top: Length = 0 mm, foot_x_left: Length = 0 mm, foot_width: Length = 0 mm, flange_width: Length = 0 mm, flange_x_left: Length = 0 mm, flange_x_right: Length = 0 mm, base_rim_h: Length = 0 mm, lid_rim_h: Length = 0 mm, boss2_od: Length = 0 mm, boss3_od: Length = 0 mm, boss_proj: Length = 0 mm, lug_z_bot: Length = 0 mm, lug_z_top: Length = 0 mm, lug_proj: Length = 0 mm, lug2_l_x: Length = 0 mm, lug2_r_x: Length = 0 mm, lug3_l_x: Length = 0 mm, lug3_r_x: Length = 0 mm, lug_bolt_x0: Length = 0 mm, lug_bolt_x1: Length = 0 mm, lug_bolt_x2: Length = 0 mm, lug_bolt_x3: Length = 0 mm, lug_bolt_back_off: Length = 0 mm, end_x_l: Length = 0 mm, end_x_r: Length = 0 mm, end_y_off: Length = 0 mm, pin_l_x: Length = 0 mm, pin_l_y_off: Length = 0 mm, pin_r_x: Length = 0 mm, pin_r_y_off: Length = 0 mm, jack_x: Length = 0 mm, foot_bolt_x0: Length = 0 mm, foot_bolt_x1: Length = 0 mm, foot_bolt_x2: Length = 0 mm, foot_bolt_y_off: Length = 0 mm, worm_y_g: Length = 0 mm, worm_bore_d: Length = 0 mm, post_bore_x_g: Length = 0 mm, post_end_bore_d: Length = 0 mm, post_end_bore_x_g: Length = 0 mm, worm_bolt_half: Length = 0 mm, boss2_bolt_xy: Length = 0 mm, boss3_bolt_x_off: Length = 0 mm, boss3_bolt_y_low: Length = 0 mm, boss3_bolt_y_high: Length = 0 mm, oil_low: Length = 0 mm, oil_high: Length = 0 mm, sump_depth: Length = 0 mm, gear_room: Length = 0 mm, wheel_room: Length = 0 mm) {
     about = "Optional housing dimension overrides; zero falls back to cast-housing sizing rules"
 }
 
@@ -23,11 +23,15 @@ pub part HousingLayout(worm_pair: WormPair, tooth_pair: ToothPair, worm_line: Wo
     inner_width = 2 * inner_half
     body_width = inner_width + 2 * wall
     mid_y = wall + inner_half
-    boss2_bore = bearing_outer_d(choices.middle_shaft.bearing)
-    boss3_bore = bearing_outer_d(choices.output_shaft.bearing)
+    let middle_bearing = Bearing(code: choices.middle_shaft.bearing)
+    let output_bearing = Bearing(code: choices.output_shaft.bearing)
+    let worm_bearing = Bearing(code: choices.worm_shaft.fixed_bearing)
+    let far_bearing = Bearing(code: choices.worm_shaft.far_bearing)
+    boss2_bore = middle_bearing.od
+    boss3_bore = output_bearing.od
     boss2_od = if housing.boss2_od > 0 mm { housing.boss2_od } else { cover_flange_od(boss2_bore) }
     boss3_od = if housing.boss3_od > 0 mm { housing.boss3_od } else { cover_flange_od(boss3_bore) }
-    let mid_need = max(middle_line.centre, output_line.centre - output_line.first) - body_width / 2 + 4 mm
+    let mid_need = max(middle_line.centre - middle_line.first, output_line.centre - output_line.first) - body_width / 2 + 4 mm
     boss_proj = if housing.boss_proj > 0 mm { housing.boss_proj } else { max(40 mm, mid_need) }
     let wheel_r = worm_pair.wheel_outside_d / 2
     let gear_r = tooth_pair.gear_tip_d / 2
@@ -101,8 +105,8 @@ pub part HousingLayout(worm_pair: WormPair, tooth_pair: ToothPair, worm_line: Wo
     foot_bolt_y = [mid_y - fby_off, mid_y + fby_off]
     worm_y_g = if housing.worm_y_g != 0 mm { housing.worm_y_g } else { middle_line.wheel_centre }
     worm_y = mid_y - worm_y_g
-    worm_bore_d = if housing.worm_bore_d > 0 mm { housing.worm_bore_d } else { max(worm_pair.worm_tip_d + 14 mm, bearing_outer_d(choices.worm_shaft.fixed_bearing) + 50 mm) }
-    post_bore_d = bearing_outer_d(choices.worm_shaft.far_bearing)
+    worm_bore_d = if housing.worm_bore_d > 0 mm { housing.worm_bore_d } else { max(worm_pair.worm_tip_d + 14 mm, worm_bearing.od + 50 mm) }
+    post_bore_d = far_bearing.od
     let pb_g = if housing.post_bore_x_g != 0 mm { housing.post_bore_x_g } else { worm_line.far_start - worm_line.worm_centre - 10 mm }
     post_bore_x = pb_g - lid_x_left
     post_end_bore_d = if housing.post_end_bore_d > 0 mm { housing.post_end_bore_d } else { post_bore_d - 20 mm }
@@ -116,12 +120,11 @@ pub part HousingLayout(worm_pair: WormPair, tooth_pair: ToothPair, worm_line: Wo
     boss3_bolt_y_high = if housing.boss3_bolt_y_high > 0 mm { housing.boss3_bolt_y_high } else { r3_bolt }
     oil_low = if housing.oil_low != 0 mm { housing.oil_low } else { -gear_r + max(10 mm, 0.2 * gear_r) }
     oil_high = if housing.oil_high != 0 mm { housing.oil_high } else { oil_low + max(10 mm, 1.4 * wall) }
-    let mid_off = if housing.mid_join_off != 0 mm { housing.mid_join_off } else { inner_half - 3.5 mm }
-    mid_join_at = middle_line.centre + mid_off
-    let out_off = if housing.out_join_off != 0 mm { housing.out_join_off } else { -38.8 mm }
-    out_join_at = output_line.centre + out_off
-    let w_x = if housing.worm_join_x > 0 mm { housing.worm_join_x } else { boss2_x }
-    worm_join_at = w_x - worm_line.worm_centre
+    boss_face = mid_y + boss_proj
+    lid_face = lid_x_left + 1.569 * wall
+    mid_join_at = boss_face + middle_line.centre - middle_line.pinion - setback()
+    out_join_at = boss_face + output_line.centre - output_line.seat_start
+    worm_join_at = -lid_face - worm_line.worm_centre
     require wall >= 8 mm, "cast iron housing wall must be at least 8 mm"
     require body_width == inner_width + 2 * wall, "housing width must match inner width plus two walls"
     require (boss2_od - boss2_bore) / 2 >= 30 mm, "middle bearing boss wall must be at least 30 mm"

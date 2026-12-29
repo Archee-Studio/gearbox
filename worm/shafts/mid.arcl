@@ -1,4 +1,4 @@
-use calc.bearings.{bearing_outer_d, bearing_width}
+use stage.bearings.{Bearing}
 
 use stage.drive.{ToothPair, WormPair}
 
@@ -10,7 +10,7 @@ use stage.line.{MiddleLine, setback}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilFlinger, TaperBearingPart}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, OilFlinger, RollingBearing}
 
 use housing.hardware.{HousingHardware}
 
@@ -21,7 +21,7 @@ use std.mcad.shape.{cylinder, revolve, tube}
 use std.paper.sheet.{Cad}
 
 pub part MidShaftSolid(line: MiddleLine, choices: Choices) {
-    about = "Turned C45 intermediate shaft carrying helical pinion, worm wheel and tapered roller bearings"
+    about = "Turned C45 intermediate shaft carrying helical pinion, worm wheel and bearings"
     name = "Middle shaft"
     material = choices.materials.shafts
     let pick = choices.middle_shaft
@@ -152,23 +152,23 @@ pub part BuiltWheel(pair: WormPair, key: KeySeat, choices: Choices) {
     join hub on rim.crown
 }
 
-pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, flange_len: Length = 13 mm, spigot_x: Length = 15 mm, spigot_len: Length = 9.5 mm) {
-    about = "Closed bearing cover for shaft II with centering spigot reach >= 10 mm"
+pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 15 mm) {
+    about = "Closed bearing cover for shaft II whose spigot reaches the outer ring of the bearing"
     name = item_name
-    code = "66406"
     material = "GG20"
     let r_bore = bearing_od / 2
-    let r_spigot_in = r_bore - 12 mm
-    let r_recess = r_bore - 6 mm
     let r_flange = flange_d / 2
-    let spigot_bore = bearing_od - 24 mm
-    reach = (spigot_x - flange_len) + spigot_len
-    require reach >= 10 mm, "middle cover spigot reach must be at least 10 mm"
-    body = revolve(outline: [[3 mm, 0 mm], [12.5 mm, 0 mm], [12.5 mm, r_spigot_in, 2 mm], [spigot_x, r_spigot_in], [spigot_x, r_bore], [flange_len, r_bore], [flange_len, r_flange], [0 mm, r_flange, 6 mm], [0 mm, r_recess, 1 mm], [3 mm, r_recess, 1 mm]])
-    spigot = tube(d: bearing_od @ h7, bore: spigot_bore, length: spigot_len)
+    let r_in = r_bore - 12 mm
+    let recess = 3 mm
+    let floor = flange_len - 2 mm
+    let shy = r_bore - 2 mm
+    let relief = 0.25 * spigot
+    require spigot >= 10 mm, "middle cover spigot reach must be at least 10 mm"
+    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in + 4 mm, 1 mm], [recess, r_in + 4 mm, 1 mm]])
+    land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
-    join spigot on body {
-        at = spigot_x
+    join land on body {
+        at = flange_len + relief
     }
     join holes on body {
         at = 0
@@ -178,11 +178,12 @@ pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, a
     }
 }
 
-pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLine, choices: Choices, hw: HousingHardware) {
-    about = "Shaft II sub-assembly along +Y with datum Y=0 at housing mid-plane"
+pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLine, choices: Choices, hw: HousingHardware, face: Length) {
+    about = "Shaft II sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss"
     let pick = choices.middle_shaft
-    let brg_od = bearing_outer_d(pick.bearing)
-    let brg_w = bearing_width(pick.bearing)
+    let rolling = Bearing(code: pick.bearing)
+    let brg_od = rolling.od
+    let brg_w = rolling.width
     let cover_flange_d = hw.mid_cover.flange_od
     let cover_shim_d = hw.mid_cover.shim_od
     let cover_pcd = hw.mid_cover.pcd
@@ -190,36 +191,35 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     let cover_turn = hw.mid_cover.turn
     let cover_bolts = hw.mid_cover.count
     let bolt_hole_d = hw.mid_cover.hole_d
-    let cover_flange_len = 13 mm
-    let cover_spigot_x = 15 mm
-    let cover_spigot_len = 9.5 mm
-    let cover_depth = cover_spigot_x + cover_spigot_len
     let shim_thick = hw.mid_cover.shim_thick
+    let cover_flange_len = 15 mm
+    let spigot = face + shim_thick - (line.centre - line.first)
+    let cover_depth = cover_flange_len + spigot
     let flinger_outer_d = pick.seat_d + 20 mm
     let flinger_flange_d = brg_od - 0.6 mm
     let flinger_neg_len = min(7 mm, max(3 mm, pick.left_gap - 6 mm))
     let flinger_neg_at = min(max(pick.left_gap - 10.3 mm, 2 mm), max(2 mm, pick.left_gap - flinger_neg_len - 2 mm))
     let flinger_pos_len = min(6.9 mm, max(3 mm, pick.right_gap - 6 mm))
     let flinger_pos_at = min(2.2 mm, max(0 mm, pick.right_gap - flinger_pos_len - 2 mm))
-    require line.end >= 2 * brg_w, "shaft II must fit both bearings"
+    require line.far_end - line.first >= 2 * brg_w, "shaft II must fit both bearings"
     datum_y = line.centre
     shaft = MidShaftSolid(line: line, choices: choices)
     pinion = HelicalPinion(pair: tooth_pair, key: line.pinion_key, choices: choices)
     wheel = BuiltWheel(pair: worm_pair, key: line.wheel_key, choices: choices)
     key_p = BomKey(item_name: "Key, helical pinion", item_code: line.pinion_key.code, width: line.pinion_key.width, height: line.pinion_key.height, length: line.pinion_key.length, mat: choices.materials.keys)
     key_w = BomKey(item_name: "Key, worm wheel", item_code: line.wheel_key.code, width: line.wheel_key.width, height: line.wheel_key.height, length: line.wheel_key.length, mat: choices.materials.keys)
-    brg_neg = TaperBearingPart(item_name: "Tapered roller bearing, middle shaft", code_name: pick.bearing)
-    brg_pos = TaperBearingPart(item_name: "Tapered roller bearing, middle shaft", code_name: pick.bearing)
+    brg_neg = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
+    brg_pos = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
     flinger_neg = OilFlinger(item_name: "Oil flinger, middle shaft, pinion side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.left_gap, flange_at: flinger_neg_at, flange_len: flinger_neg_len)
     flinger_pos = OilFlinger(item_name: "Oil flinger, middle shaft, wheel side", bore: pick.seat_d, outer_d: flinger_outer_d, flange_d: flinger_flange_d, total_len: pick.right_gap, flange_at: flinger_pos_at, flange_len: flinger_pos_len)
-    cover_neg = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn)
-    cover_pos = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn)
+    cover_neg = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
+    cover_pos = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
     shim_neg = BomShim(item_name: "Shim, middle shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
     shim_pos = BomShim(item_name: "Shim, middle shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
     bolts_neg = BomBolt(item_name: "Screw, middle shaft", size: hw.mid_cover.size, length: hw.mid_cover.length, mat: "C45")
     bolts_pos = BomBolt(item_name: "Screw, middle shaft", size: hw.mid_cover.size, length: hw.mid_cover.length, mat: "C45")
     join brg_neg on shaft.s_brg_neg {
-        at = 0
+        at = line.first
         flip = true
     }
     join flinger_neg on shaft.s_brg_neg {
@@ -250,10 +250,10 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
         at = line.far
     }
     join cover_neg on shaft.s_brg_neg {
-        at = 0 mm - cover_depth
+        at = line.first - cover_depth
     }
     join shim_neg on shaft.s_brg_neg {
-        at = 0 mm - cover_depth + cover_flange_len
+        at = line.first - spigot
     }
     join bolts_neg on cover_neg.body {
         at = 0 mm - bolts_neg.head
@@ -262,11 +262,11 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
         count = cover_bolts
     }
     join cover_pos on shaft.s_brg_neg {
-        at = line.end
+        at = line.far_end
         flip = true
     }
     join shim_pos on shaft.s_brg_neg {
-        at = line.end + (cover_depth - cover_flange_len - shim_thick)
+        at = line.far_end + spigot - shim_thick
     }
     join bolts_pos on cover_pos.body {
         at = 0 mm - bolts_pos.head

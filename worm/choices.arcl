@@ -29,21 +29,21 @@ pub part LossChoices(belt: Ratio, worm: Ratio, helical: Ratio, bearings: Ratio, 
     require coupling > 0 && coupling <= 1, "coupling efficiency must be in (0, 1]"
 }
 
-pub part WormShaftChoices(end_d: Length, end_length: Length, sleeve_length: Length, seat_d: Length, far_seat_d: Length, step_d: Length, shoulder_d: Length, inset: Length, ring_length: Length, left_step: Length, left_shoulder: Length, right_shoulder: Length, right_step: Length, far_play: Length, tail: Length, fixed_bearing: Text, far_bearing: Text, belt_pull: Force, key_length: Length = 0 mm, key_at: Length = -1 mm) {
-    about = "Shaft I dimensions and bearing choices; fixed_bearing holds thrust and far_bearing floats"
+pub part WormShaftChoices(end_d: Length, end_length: Length, sleeve_length: Length, seat_d: Length, far_seat_d: Length, step_d: Length, shoulder_d: Length, inset: Length, ring_length: Length, left_step: Length, left_shoulder: Length, right_shoulder: Length, right_step: Length, far_play: Length, tail: Length, fixed_bearing: Text, far_bearing: Text, belt_pull: Force, locked: Bool = true, key_width: Length = 0 mm, key_length: Length = 0 mm, key_at: Length = -1 mm) {
+    about = "Shaft I dimensions and bearing choices; fixed_bearing holds thrust, far_bearing floats, and locked puts a nut, a washer and a circlip on the shaft"
     require end_d > 0 mm && seat_d > 0 mm && far_seat_d > 0 mm && step_d > 0 mm && shoulder_d > 0 mm, "positive worm shaft diameters"
     require end_d < seat_d && seat_d <= shoulder_d, "worm shaft must step up from driven end to seat and shoulder"
     require belt_pull >= 0 N, "belt pull must be non-negative"
 }
 
-pub part MiddleShaftChoices(seat_d: Length, gear_seat_d: Length, collar_d: Length, collar_length: Length, left_gap: Length, right_gap: Length, bearing: Text, key_width: Length = 0 mm, pinion_key: Length = 0 mm, pinion_key_at: Length = -1 mm, pinion_keys: Count = 1, wheel_key: Length = 0 mm, wheel_key_at: Length = -1 mm, wheel_keys: Count = 1) {
+pub part MiddleShaftChoices(seat_d: Length, gear_seat_d: Length, collar_d: Length, collar_length: Length, left_gap: Length, right_gap: Length, left_tail: Length = 0 mm, right_tail: Length = 0 mm, bearing: Text, key_width: Length = 0 mm, pinion_key: Length = 0 mm, pinion_key_at: Length = -1 mm, pinion_keys: Count = 1, wheel_key: Length = 0 mm, wheel_key_at: Length = -1 mm, wheel_keys: Count = 1) {
     about = "Shaft II dimensions, bearing choice and single or dual key configuration"
     require seat_d > 0 mm && gear_seat_d > 0 mm && collar_d > 0 mm, "positive middle shaft diameters"
     require seat_d < gear_seat_d && gear_seat_d < collar_d, "middle shaft must step up from seat to gear to collar"
 }
 
-pub part OutputShaftChoices(end_d: Length, end_length: Length, sleeve_length: Length, seat_d: Length, gear_seat_d: Length, collar_d: Length, hub_length: Length, left_gap: Length, right_gap: Length, tail: Length, bearing: Text, coupling_pull: Force, end_key: Length = 0 mm, end_key_at: Length = -1 mm, end_keys: Count = 1, gear_key: Length = 0 mm, gear_key_at: Length = -1 mm, gear_keys: Count = 1) {
-    about = "Shaft III dimensions, bearing choice, coupling pull and single or dual key configuration"
+pub part OutputShaftChoices(end_d: Length, end_length: Length, sleeve_length: Length, inset: Length = 2 mm, seat_d: Length, gear_seat_d: Length, collar_d: Length, hub_length: Length, left_gap: Length, right_gap: Length, tail: Length, bearing: Text, coupling_pull: Force, end_key: Length = 0 mm, end_key_at: Length = -1 mm, end_keys: Count = 1, gear_key: Length = 0 mm, gear_key_at: Length = -1 mm, gear_keys: Count = 1) {
+    about = "Shaft III dimensions, bearing choice, coupling pull and keys; a collar no wider than the gear seat is left out"
     require end_d > 0 mm && seat_d > 0 mm && gear_seat_d > 0 mm && collar_d > 0 mm, "positive output shaft diameters"
     require end_d < seat_d && seat_d < gear_seat_d, "output shaft must step up from coupling end to seat to gear"
     require coupling_pull >= 0 N, "coupling pull must be non-negative"
