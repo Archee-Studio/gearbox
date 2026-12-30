@@ -66,12 +66,14 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         front = 0 mm
         bottom = 0 mm
     }
-    let room_line = if p.round_roof { [[p.first.x - zt + w, -1 mm], [p.last.x + zt - w, -1 mm], Arc { at: [p.last.x, 0 mm], r: zt - w, round: 0 mm }, [p.last.x, zt - w], [p.first.x, zt - w], Arc { at: [p.first.x, 0 mm], r: zt - w, round: 0 mm }] } else { [[xl + w, -1 mm], [xr - w, -1 mm], [xr - w, p.in_right_knee, 8 mm], [p.in_right_top, zt - w, 30 mm], [p.in_left_top, zt - w, 30 mm], [xl + w, p.in_left_knee, 35 mm]] }
-    room = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true, views: p.dashed }, outline: room_line))
+    let room_round = 0.4 * w
+    let room_open = room_round + 1 mm
+    let room_line = if p.round_roof { [[p.first.x - zt + w, 0 mm], [p.first.x - zt + w, -room_open], [p.last.x + zt - w, -room_open], [p.last.x + zt - w, 0 mm], Arc { at: [p.last.x, 0 mm], r: zt - w, round: 0 mm }, [p.last.x, zt - w], [p.first.x, zt - w], Arc { at: [p.first.x, 0 mm], r: zt - w, round: 0 mm }] } else { [[xl + w, -room_open], [xr - w, -room_open], [xr - w, p.in_right_knee, 8 mm], [p.in_right_top, zt - w, 30 mm], [p.in_left_top, zt - w, 30 mm], [xl + w, p.in_left_knee, 35 mm]] }
+    room = cut(extrude(view: "front", length: p.inner_width, start_round: room_round, end_round: room_round, cad: Cad { hidden: true, views: p.dashed }, outline: room_line))
     join room on walls {
         left = w + dx
         centred = true
-        bottom = -1 mm
+        bottom = -room_open
     }
     let edge = RimLine(p: p)
     rim = extrude(view: "top", length: p.rim_up, end_round: rim_round, outline: edge.line)

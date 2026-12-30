@@ -53,7 +53,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     wall_thickness = w
     floor_thickness = min(w, foot_z - p.floor_drop)
     require wall_thickness >= 8 mm && floor_thickness >= 7.999 mm, "walls and floor are at least 8 mm"
-    walls = extrude(view: "front", length: p.body_width, outline: [[xl, 0 mm], [xl, p.ground, 5 mm], [xr, p.ground, 5 mm], [xr, 0 mm]])
+    walls = extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, 5 mm], [xr, p.ground, 5 mm], [xr, 0 mm]])
     let m = p.middle
     let in_l = xl + w
     let in_r = xr - w
