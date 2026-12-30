@@ -135,7 +135,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         centred = true
         bottom = 0
     }
-    gully_room = cut(extrude(view: "front", length: 2 * (gully_half - w), cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[gully_x0, core_sump_z + 1 mm], [gully_x0, core_sump_z], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_sump_z + 1 mm]]))
+    gully_room = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[gully_x0, core_sump_z + 1 mm], [gully_x0, core_sump_z], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_sump_z + 1 mm]]))
     join gully_room on walls {
         left = gully_x0 - x_left
         centred = true
