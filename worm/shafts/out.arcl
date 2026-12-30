@@ -120,7 +120,7 @@ pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, se
     material = "GG20"
     let r_bore = bearing_od / 2
     let r_flange = flange_d / 2
-    let r_shaft = seal_bore / 2 + 2 mm
+    let r_shaft = seal_bore / 2 + 2.5 mm
     let r_seal = seal_od / 2
     let r_in = r_bore - 10 mm
     let shy = r_bore - 2 mm

@@ -62,8 +62,8 @@ pub part ShaftIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_hal
     let high = middle + boss_face - 271.9 mm
     cap_b = SeatCap(item_name: "Closed cap I", seat: seat, metal: "GX15-32", spigot: low + shim_t, seat_fit: .E8)
     cap_a = SeatCap(item_name: "Open cap I", seat: seat, metal: "GX15-32", spigot: high + shim_t, shaft_d: 24 mm, seal_d: 36 mm, seal_w: 6.2 mm, seat_fit: .E8)
-    slg_r = oil_ring(title: "Oil ring I", d: 27 mm, hub: 38 mm, seat: seat.bore, length: 32.5 mm, wall: middle - inner_half - 21.9 mm)
-    slg_l = oil_ring(title: "Oil ring I", d: 27 mm, hub: 38 mm, seat: seat.bore, length: 32.5 mm, wall: 254.9 mm - middle - inner_half)
+    slg_r = oil_ring(title: "Oil ring I", d: 27 mm, hub: 38 mm, seat: seat.bore - 1.2 mm, length: 32.5 mm, wall: middle - inner_half - 21.9 mm)
+    slg_l = oil_ring(title: "Oil ring I", d: 27 mm, hub: 38 mm, seat: seat.bore - 1.2 mm, length: 32.5 mm, wall: 254.9 mm - middle - inner_half)
     shim_b = BomShim(item_name: "Shim I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_b = BomBolt(item_name: "Cap screw I", size: .M10, length: 30 mm, mat: "CT3")
     shim_a = BomShim(item_name: "Shim I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
@@ -236,8 +236,8 @@ pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_ha
     let high = middle + boss_face - 273 mm
     cap_r = SeatCap(item_name: "Closed cap II", seat: seat, metal: "GX15-32", spigot: low + shim_t, seat_fit: .E8)
     cap_l = SeatCap(item_name: "Closed cap II", seat: seat, metal: "GX15-32", spigot: high + shim_t, seat_fit: .E8)
-    slg_r = oil_ring(title: "Oil ring II", d: 42 mm, hub: 54 mm, seat: seat.bore, length: 33.5 mm, wall: middle - inner_half - 23 mm)
-    slg_l = oil_ring(title: "Oil ring II", d: 42 mm, hub: 54 mm, seat: seat.bore, length: 33.5 mm, wall: 255 mm - middle - inner_half)
+    slg_r = oil_ring(title: "Oil ring II", d: 42 mm, hub: 54 mm, seat: seat.bore - 1.2 mm, length: 33.5 mm, wall: middle - inner_half - 23 mm)
+    slg_l = oil_ring(title: "Oil ring II", d: 42 mm, hub: 54 mm, seat: seat.bore - 1.2 mm, length: 33.5 mm, wall: 255 mm - middle - inner_half)
     shim_r = BomShim(item_name: "Shim II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_r = BomBolt(item_name: "Cap screw II", size: .M10, length: 30 mm, mat: "CT3")
     shim_l = BomShim(item_name: "Shim II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
@@ -401,8 +401,8 @@ pub part ShaftIIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_h
     let high = middle + boss_face - 385 mm
     cap_a = SeatCap(item_name: "Open cap III", seat: seat, metal: "GX15-32", spigot: low + shim_t, shaft_d: 49 mm, seal_d: 66 mm, seal_w: 7.2 mm, seat_fit: .E8)
     cap_b = SeatCap(item_name: "Closed cap III", seat: seat, metal: "GX15-32", spigot: high + shim_t, seat_fit: .E8)
-    slg_a = oil_ring(title: "Oil ring III", d: 52 mm, hub: 64 mm, seat: seat.bore, length: 32.5 mm, wall: middle - inner_half - 135 mm)
-    slg_b = oil_ring(title: "Oil ring III", d: 52 mm, hub: 64 mm, seat: seat.bore, length: 32.5 mm, wall: 365 mm - middle - inner_half)
+    slg_a = oil_ring(title: "Oil ring III", d: 52 mm, hub: 64 mm, seat: seat.bore - 1.2 mm, length: 32.5 mm, wall: middle - inner_half - 135 mm)
+    slg_b = oil_ring(title: "Oil ring III", d: 52 mm, hub: 64 mm, seat: seat.bore - 1.2 mm, length: 32.5 mm, wall: 365 mm - middle - inner_half)
     shim_a = BomShim(item_name: "Shim III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_a = BomBolt(item_name: "Cap screw III", size: .M10, length: 30 mm, mat: "CT3")
     shim_b = BomShim(item_name: "Shim III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)

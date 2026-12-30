@@ -87,7 +87,7 @@ pub part WormOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, s
     material = "GG20"
     let r_bore = bearing_od / 2
     let r_flange = flange_d / 2
-    let r_shaft = seal_bore / 2 + 1 mm
+    let r_shaft = seal_bore / 2 + 2.5 mm
     let r_seal = seal_od / 2
     let shy = r_bore - 2 mm
     let room = (r_bore + seal_bore / 2) / 2
