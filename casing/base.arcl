@@ -103,22 +103,26 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let sink = 0.25 * w
     let drain_at = p.drain_z - p.ground - sink
     let sump = drain_at - plug_d / 2
-    let land = 3 * w
-    land_width = 4.2 * w
+    let land = if p.drain_foot > 0 mm { 3.8 * w } else { 3 * w }
+    land_width = if p.drain_foot > 0 mm { p.drain_foot } else { 4.2 * w }
+    let well_width = 2.6 * w
     let axis_y = half + p.axis_y
     let near_long = axis_y - land_width / 2 - w
     let far_long = p.body_width - w - axis_y - land_width / 2
     let roof_low = min(roof_left, roof_right)
-    let lift = sump - w
+    let lift = if p.drain_foot > 0 mm { 0 mm } else { sump - w }
     let slant = roof_low + abs(fall) * land - lift
     let step = roof_low + abs(fall) * (land + slant)
-    let under_line = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step], [p.length - land, lift], [p.length, lift], [p.length, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, lift], [land, lift], [land + slant, step], [p.length, roof_right], [p.length, 0 mm]] }
+    let grounded = p.drain_foot > 0 mm
+    let hung = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step], [p.length - land, lift], [p.length, lift], [p.length, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, lift], [land, lift], [land + slant, step], [p.length, roof_right], [p.length, 0 mm]] }
+    let stood = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step, 0.3 * w], [p.length - land, 0 mm]] } else { [[land, 0 mm], [land + slant, step, 0.3 * w], [p.length, roof_right], [p.length, 0 mm]] }
+    let under_line = if grounded { stood } else { hung }
     let soft = min(0.5 * w, 0.8 * roof_low)
     under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: under_line))
     under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, soft], [near_long, 0 mm]]))
     under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [far_long, roof_low, soft], [far_long, 0 mm]]))
     join under on walls {
-        left = 0 mm
+        left = if grounded && !p.drain_right { land } else { 0 mm }
         centred = true
         bottom = 0 mm
     }
@@ -136,10 +140,10 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let well_long = land - w
     let well_left = [[0 mm, 0 mm], [0 mm, tall], [well_long + tall, tall], [well_long, 0 mm]]
     let well_right = [[0 mm, tall], [tall, 0 mm], [well_long + tall, 0 mm], [well_long + tall, tall]]
-    well = cut(extrude(view: "front", length: land_width - 1.6 * w, cad: Cad { hidden: true }, outline: if p.drain_right { well_right } else { well_left }))
+    well = cut(extrude(view: "front", length: well_width, cad: Cad { hidden: true }, outline: if p.drain_right { well_right } else { well_left }))
     join well on walls {
         left = if p.drain_right { p.length - w - well_long - tall } else { w }
-        front = axis_y - land_width / 2 + 0.8 * w
+        front = axis_y - well_width / 2
         bottom = sump
     }
     let dip_to = seat_l - in_l - 1 mm
