@@ -42,7 +42,7 @@ pub part BevelHelicalReducer() {
     }
     insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
     insp_cover = WindowCover(lid: lid, metal: "GX15-32", bolt: p.lid_bolt, boss: 8 mm, edge: 5 mm, soft: true)
-    breather = BreatherPlug()
+    breather = BreatherPlug(sealed: false)
     insp_bolt = bolt(size: p.lid_bolt, length: 25 mm, metal: "CT3")
     join insp_gasket on lid.pad.top {
         centred = true

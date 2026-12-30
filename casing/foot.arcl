@@ -32,7 +32,7 @@ pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: 
     let low = [[0 mm, 0 mm], [0 mm, spot_d / 2 + q], [1 mm, spot_d / 2 + q], [1 mm, spot_d / 2, q], [1.2 mm + up, spot_d / 2], [1.2 mm + up, 0 mm]]
     let flush = [[0 mm, 0 mm], [0 mm, spot_d / 2], [0.5 mm, spot_d / 2], [0.5 mm, 0 mm]]
     pads = revolve(view: "top", outline: if up > 0.4 * wall { steep } else if up > 0 mm { low } else { flush })
-    spots = cut(cylinder(view: "top", d: if up > 0.4 * wall { spot_d - 2 * up } else { spot_d }, length: 8 mm))
+    spots = cut(if abs(pad_rise) > 0.1 mm { cylinder(view: "top", d: if up > 0.4 * wall { spot_d - 2 * up } else { spot_d }, length: 8 mm) })
     holes = cut(cylinder(view: "top", d: hole_d, length: high + 20 mm))
     join pads on slab {
         left = bolt_at
@@ -58,7 +58,7 @@ pub part FootMouth(r: Length, corner: Length, high: Length, wide: Length, lean: 
     let lap = 1 mm
     long = 1.2 * r
     let deep = long * lean
-    roof = cut(extrude(view: "front", length: wide - 2 * corner, cad: Cad { hidden: true, views: dashed }, outline: [[-lap * sx, long], [0 mm, long], [0 mm, 0 mm, r], [long * sx, -deep], [long * sx, -lap], [-lap * sx, -lap]]))
+    roof = cut(extrude(view: "front", length: wide - 2 * corner, cad: Cad { hidden: dashed != [], views: dashed }, outline: [[-lap * sx, long], [0 mm, long], [0 mm, 0 mm, r], [long * sx, -deep], [long * sx, -lap], [-lap * sx, -lap]]))
     front_side = cut(extrude(view: "top", length: high - corner + lap, outline: [[-lap * sx, lap], [-lap * sx, -long], [0 mm, -long], [0 mm, 0 mm, r], [long * sx, deep], [long * sx, lap]]))
     back_side = cut(extrude(view: "top", length: high - corner + lap, outline: [[-lap * sx, -lap], [-lap * sx, long], [0 mm, long], [0 mm, 0 mm, r], [long * sx, -deep], [long * sx, -lap]]))
     turns = cut(revolve(view: "left", outline: [[lap * sx, 0 mm], [lap * sx, corner + long], [0 mm, corner + long], [0 mm, corner, r], [-long * sx, corner - deep], [-long * sx, 0 mm]]))

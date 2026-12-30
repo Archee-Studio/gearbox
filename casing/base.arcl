@@ -12,7 +12,7 @@ use casing.room.{CastRoom, DrainTrough, SeatCorner}
 
 use casing.stick.{StickBoss}
 
-use std.mcad.fasteners.bolt.{BoltSize}
+use std.mcad.fasteners.bolt.{BoltSize, bolt_nominal_dia, bolt_pitch}
 
 use std.mcad.fasteners.hole.{hole, tapped_hole}
 
@@ -36,7 +36,6 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let a_back = p.a_back
     let b_back = p.b_back
     let c = p.c
-    let tap_back = deep_y + p.boss_reach - 24 mm
     let bore_len = p.boss_reach + 4 * w
     let bolt_rows = [half - p.bolt_y, half + p.bolt_y]
     let lug = p.lug_half
@@ -47,7 +46,6 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let l3 = p.lug_x[3] - xl
     let mid = p.length / 2
     let pinned = p.pin_d > 0 mm
-    let tap = Cad { thread: Thread { size: "M10", pitch: 1.5 mm } }
     let e = p.end
     let face = -p.boss_reach
     wall_thickness = w
@@ -68,7 +66,8 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let band = m.used
     let front_wide = if band { seat_f + p.inner_half } else { p.inner_width }
     let back_wide = if band { p.inner_half - seat_b } else { p.inner_width / 2 }
-    let sink = min(p.drain_dip, p.drain_z - p.ground - p.drain_boss / 2 * plug_d)
+    let boss_low = p.drain_boss / 2 * plug_d + 2.6 mm
+    let sink = max(0 mm, min(p.drain_dip, p.drain_z - p.ground - boss_low))
     let drain_at = p.drain_z - p.ground - sink
     let sump = drain_at - plug_d / 2
     let land = if p.drain_foot > 0 mm { 3.8 * w } else { 3 * w }
@@ -109,7 +108,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     land_width = if p.drain_foot > 0 mm { p.drain_foot } else { 1.85 * plug_d }
     let axis_y = half + p.axis_y
     let soft = 0.6 * w
-    let lift = if p.drain_foot > 0 mm || sump - w < 1 mm { 0 mm } else { sump - w }
+    let lift = if p.drain_foot > 0 mm || sump - w < 1 mm { 0 mm } else { max(0 mm, min(sump - w, drain_at - boss_low)) }
     let drain_roof = if p.drain_right { roof_right } else { roof_left }
     let slant = drain_roof + abs(fall) * land - lift
     let step = drain_roof + abs(fall) * (land + slant)
@@ -127,7 +126,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let below = high_roof + 2 * open
     let high_start = high_roof + part_open + below
     let round_start = corner + grow + part_open
-    under = cut(extrude(view: if p.drain_right { "left" } else { "right" }, length: p.length + open, draft: atan(abs(fall)), cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [wide_start, 0 mm], [wide_start, high_start, round_start], [0 mm, high_start, round_start]]))
+    under = cut(extrude(view: if p.drain_right { "left" } else { "right" }, length: p.length + open, draft: atan(abs(fall)), cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[0 mm, 0 mm], [wide_start, 0 mm], [wide_start, high_start, round_start], [0 mm, high_start, round_start]]))
     join under on walls {
         left = if p.drain_right { -open } else { 0 mm }
         centred = true
@@ -518,22 +517,22 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         front = deep_y - w + c.groove_at
         top = 0 mm
     }
-    taps_c = cut(if c.used { cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap) })
+    taps_c = cut(if c.used { cylinder(view: "front", d: bolt_nominal_dia(c.bolt), length: 2.4 * bolt_nominal_dia(c.bolt), cad: Cad { thread: Thread { size: "${c.bolt}", pitch: bolt_pitch(c.bolt) } }) })
     join taps_c on walls {
         left = [c.x - c.tap_x - xl, c.x + c.tap_x - xl]
-        front = [face, tap_back]
+        front = [face, deep_y + p.boss_reach - 2.4 * bolt_nominal_dia(c.bolt)]
         top = c.tap_z
     }
-    taps_c_mid = cut(if c.used { cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap) })
+    taps_c_mid = cut(if c.used { cylinder(view: "front", d: bolt_nominal_dia(c.bolt), length: 2.4 * bolt_nominal_dia(c.bolt), cad: Cad { thread: Thread { size: "${c.bolt}", pitch: bolt_pitch(c.bolt) } }) })
     join taps_c_mid on walls {
         left = c.x + c.tap_mid_x - xl
-        front = [face, tap_back]
+        front = [face, deep_y + p.boss_reach - 2.4 * bolt_nominal_dia(c.bolt)]
         top = c.tap_mid_z
     }
-    taps_a = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
-    taps_a_back = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
-    taps_a_mid = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
-    taps_a_mid_back = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
+    taps_a = cut(cylinder(view: "front", d: bolt_nominal_dia(a.bolt), length: 2.4 * bolt_nominal_dia(a.bolt), cad: Cad { thread: Thread { size: "${a.bolt}", pitch: bolt_pitch(a.bolt) } }))
+    taps_a_back = cut(cylinder(view: "front", d: bolt_nominal_dia(a_back.bolt), length: 2.4 * bolt_nominal_dia(a_back.bolt), cad: Cad { thread: Thread { size: "${a_back.bolt}", pitch: bolt_pitch(a_back.bolt) } }))
+    taps_a_mid = cut(cylinder(view: "front", d: bolt_nominal_dia(a.bolt), length: 2.4 * bolt_nominal_dia(a.bolt), cad: Cad { thread: Thread { size: "${a.bolt}", pitch: bolt_pitch(a.bolt) } }))
+    taps_a_mid_back = cut(cylinder(view: "front", d: bolt_nominal_dia(a_back.bolt), length: 2.4 * bolt_nominal_dia(a_back.bolt), cad: Cad { thread: Thread { size: "${a_back.bolt}", pitch: bolt_pitch(a_back.bolt) } }))
     join taps_a on walls {
         left = [a.x - a.tap_x - xl, a.x + a.tap_x - xl]
         front = face
@@ -541,7 +540,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     }
     join taps_a_back on walls {
         left = [a.x - a_back.tap_x - xl, a.x + a_back.tap_x - xl]
-        front = tap_back
+        front = deep_y + p.boss_reach - 2.4 * bolt_nominal_dia(a_back.bolt)
         top = a_back.tap_z
     }
     join taps_a_mid on walls {
@@ -551,13 +550,13 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     }
     join taps_a_mid_back on walls {
         left = a.x + a_back.tap_mid_x - xl
-        front = tap_back
+        front = deep_y + p.boss_reach - 2.4 * bolt_nominal_dia(a_back.bolt)
         top = a_back.tap_mid_z
     }
-    taps_b = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
-    taps_b_back = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
-    taps_b_mid = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
-    taps_b_mid_back = cut(cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap))
+    taps_b = cut(cylinder(view: "front", d: bolt_nominal_dia(b.bolt), length: 2.4 * bolt_nominal_dia(b.bolt), cad: Cad { thread: Thread { size: "${b.bolt}", pitch: bolt_pitch(b.bolt) } }))
+    taps_b_back = cut(cylinder(view: "front", d: bolt_nominal_dia(b_back.bolt), length: 2.4 * bolt_nominal_dia(b_back.bolt), cad: Cad { thread: Thread { size: "${b_back.bolt}", pitch: bolt_pitch(b_back.bolt) } }))
+    taps_b_mid = cut(cylinder(view: "front", d: bolt_nominal_dia(b.bolt), length: 2.4 * bolt_nominal_dia(b.bolt), cad: Cad { thread: Thread { size: "${b.bolt}", pitch: bolt_pitch(b.bolt) } }))
+    taps_b_mid_back = cut(cylinder(view: "front", d: bolt_nominal_dia(b_back.bolt), length: 2.4 * bolt_nominal_dia(b_back.bolt), cad: Cad { thread: Thread { size: "${b_back.bolt}", pitch: bolt_pitch(b_back.bolt) } }))
     join taps_b on walls {
         left = [b.x - b.tap_x - xl, b.x + b.tap_x - xl]
         front = face
@@ -565,7 +564,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     }
     join taps_b_back on walls {
         left = [b.x - b_back.tap_x - xl, b.x + b_back.tap_x - xl]
-        front = tap_back
+        front = deep_y + p.boss_reach - 2.4 * bolt_nominal_dia(b_back.bolt)
         top = b_back.tap_z
     }
     join taps_b_mid on walls {
@@ -575,10 +574,10 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     }
     join taps_b_mid_back on walls {
         left = b.x + b_back.tap_mid_x - xl
-        front = tap_back
+        front = deep_y + p.boss_reach - 2.4 * bolt_nominal_dia(b_back.bolt)
         top = b_back.tap_mid_z
     }
-    end_taps = cut(if e.used { cylinder(view: "right", d: 10 mm, length: 24 mm, cad: tap) })
+    end_taps = cut(if e.used { cylinder(view: "right", d: 10 mm, length: 24 mm, cad: Cad { thread: Thread { size: "M10", pitch: 1.5 mm } }) })
     join end_taps on walls {
         left = e.face - 24 mm - xl
         back = [half - e.y - e.cap_bolt, half - e.y + e.cap_bolt]
@@ -610,9 +609,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     }
     let drain_view = if p.drain_right { "left" } else { "right" }
     let out = p.drain_out
-    let room_below = drain_at - p.drain_boss / 2 * plug_d - lift
-    let ringed = room_below > 2.5 mm
-    let cove = min(min(0.6 * w, out - 2.5 mm), if ringed { room_below } else { w })
+    let cove = min(0.6 * w, min(out - 2.5 mm, drain_at - p.drain_boss / 2 * plug_d - lift))
     drain_boss = cylinder(view: drain_view, d: p.drain_boss * plug_d, length: out + 1 mm, start_round: 2 mm)
     drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: w + out + 2 mm + 0.4 * p.drain_block))
     let reach = max(w, p.drain_block)
@@ -632,13 +629,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = if p.drain_right { p.length - 1 mm } else { -out }
         front = axis_y
         bottom = drain_at
-        round = if ringed { cove } else { 0 mm }
-    }
-    drain_foot = if !ringed { revolve(view: drain_view, sweep: 180 deg, outline: [[0 mm, 0 mm], [0 mm, p.drain_boss / 2 * plug_d], [cove, p.drain_boss / 2 * plug_d, cove - 0.01 mm], [cove, p.drain_boss / 2 * plug_d + cove], [cove + 1 mm, p.drain_boss / 2 * plug_d + cove], [cove + 1 mm, 0 mm]]) }
-    join drain_foot on walls {
-        left = if p.drain_right { p.length - 1 mm } else { -cove }
-        back = p.body_width - axis_y
-        bottom = drain_at
+        round = cove
     }
     join drain_hole on walls {
         left = if p.drain_right { p.length - w - 0.4 * p.drain_block } else { -out - 2 mm }

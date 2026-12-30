@@ -5,7 +5,9 @@ pub part RimLine(p: CasingPlan) {
     let half = p.rim_half
     let turn = p.rim_turn
     let face = p.end.side / 2 + 0.6 * p.w
-    let plain = [[p.rim_left, -half, 30 mm], [p.rim_right, -half, 30 mm], [p.rim_right, half, 30 mm], [p.rim_left, half, 30 mm]]
+    let near = max(p.w, min(30 mm, p.lug_x[0] - p.lug_half - p.rim_left))
+    let far = max(p.w, min(30 mm, p.rim_right - p.lug_x[3] - p.lug_half))
+    let plain = [[p.rim_left, -half, near], [p.rim_right, -half, far], [p.rim_right, half, far], [p.rim_left, half, near]]
     let pointed = [[p.rim_left, -half, 40 mm], [turn, -half, 30 mm], [p.rim_right, p.end.y - face], [p.rim_right, p.end.y + face], [turn, half, 30 mm], [p.rim_left, half, 40 mm]]
     line = if p.end.used { pointed } else { plain }
 }

@@ -65,7 +65,13 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
 
 pub fn no_middle_seat() -> MiddleSeat { MiddleSeat(x: 0 mm, y: 0 mm, bore: 1 mm, width: 1 mm, used: false) }
 
-pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, dashed: List<Text> = ["front"], wall_dashed: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, window_rise: Ratio = 1.35, eye_hole: Length = 30 mm, eye_thick: Ratio = 3, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, stick_tilt: Angle = 30 deg, stick_wall: Ratio = 1.25, stick_bend: Ratio = 0.6, stick_across: Length = 0 mm, rib_t: Ratio = 1, rib_below: Ratio = 1.5, rib_square: Bool = false, rib_level: Bool = false, eye_top: Length = 0 mm, eye_ring: Ratio = 0.2, drain_boss: Ratio = 1.8, drain_foot: Length = 0 mm, tub_round: Length = 0 mm, drain_block: Length = 0 mm, floor_slope: Angle = 1.5 deg, floor_thick: Length = 0 mm, drain_out: Length = 7 mm, drain_dip: Length = 5 mm, foot_round: Length = 0 mm, foot_corner: Ratio = 0.9, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = true, jack: BoltSize = .M8, jack_side: Ratio = 1, pin_d: Length = 6 mm, pin_length: Length = 40 mm, plug_d: Length = 20 mm, plug_seal: Length = 1.25 mm, stick_d: Length = 12 mm, lid_bolt: BoltSize = .M10, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length, foot_bolt: BoltSize = .M20, foot_hole: Length = 22 mm, pad_rise: Length = 0 mm, rib_tip: Ratio = 0.5, boss_draft: Angle = 0 deg, rim_thick: Length = 0 mm, rim_wall: Length = 0 mm, lug_wall: Length = 0 mm, lug_side: Ratio = 1.8, lug_high: Ratio = 2.9, eye_edge: Length = 0 mm, eye_corner: Length = 0 mm, pin_out: Length = 1 mm, pin_in: Length = 0 mm, lug_at_cap: Bool = false) {
+pub fn flange_down(given: Length, wall: Length, bolt_d: Length) -> Length require bolt_d > 0 mm, "a flange is held by bolts" { if given > 0 mm { given } else { max(1.5 * max(wall, 8 mm), 1.4 * bolt_d) } }
+
+pub fn flange_up(given: Length, wall: Length, bolt_d: Length) -> Length require bolt_d > 0 mm, "a flange is held by bolts" { if given > 0 mm { given } else { max(1.4 * max(wall, 8 mm), 1.4 * bolt_d) } }
+
+pub fn flange_pin(through: Length) -> Length require through > 0 mm && through <= 60 mm, "a taper pin of this row is at most 60 mm long" require result >= through { if through <= 24 mm { 24 mm } else if through <= 26 mm { 26 mm } else if through <= 28 mm { 28 mm } else if through <= 30 mm { 30 mm } else if through <= 32 mm { 32 mm } else if through <= 35 mm { 35 mm } else if through <= 40 mm { 40 mm } else if through <= 45 mm { 45 mm } else if through <= 50 mm { 50 mm } else if through <= 55 mm { 55 mm } else { 60 mm } }
+
+pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, dashed: List<Text> = [], wall_dashed: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, window_rise: Ratio = 1.35, eye_hole: Length = 30 mm, eye_thick: Ratio = 3, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, stick_tilt: Angle = 30 deg, stick_wall: Ratio = 1.25, stick_bend: Ratio = 0.6, stick_across: Length = 0 mm, rib_t: Ratio = 1, rib_below: Ratio = 1.5, rib_square: Bool = false, rib_level: Bool = false, eye_top: Length = 0 mm, eye_ring: Ratio = 0.2, drain_boss: Ratio = 1.8, drain_foot: Length = 0 mm, tub_round: Length = 0 mm, drain_block: Length = 0 mm, floor_slope: Angle = 1.5 deg, floor_thick: Length = 0 mm, drain_out: Length = 7 mm, drain_dip: Length = 5 mm, foot_round: Length = 0 mm, foot_corner: Ratio = 0.9, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = true, jack: BoltSize = .M8, jack_side: Ratio = 1, pin_d: Length = 6 mm, plug_d: Length = 20 mm, plug_seal: Length = 1.25 mm, stick_d: Length = 12 mm, lid_bolt: BoltSize = .M10, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length, foot_bolt: BoltSize = .M20, foot_hole: Length = 22 mm, pad_rise: Length = 0 mm, rib_tip: Ratio = 0.5, boss_draft: Angle = 0 deg, rim_thick: Length = 0 mm, rim_wall: Length = 0 mm, lug_wall: Length = 0 mm, lug_side: Ratio = 1.8, lug_high: Ratio = 2.9, eye_edge: Length = 0 mm, eye_corner: Length = 0 mm, pin_out: Length = 1 mm, pin_in: Length = 0 mm, lug_at_cap: Bool = false, pin_length: Length = flange_pin(flange_down(rim_thick, rule_wall, bolt_nominal_dia(rim_bolt)) + flange_up(rim_thick, rule_wall, bolt_nominal_dia(rim_bolt)) + pin_out)) {
     about = "Every size of the housing, worked out from the wheels, the seats and the oil; c is a third seat between a and b"
     let tilt = 42 deg
     w = if rule_wall > 0 mm { rule_wall } else { max(8 mm, floor(0.025 * abs(b.x - a.x) / (1 mm) + 3) * 1 mm) }
@@ -118,13 +124,14 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     eye_left = if round_roof { x_left + eye_in } else { first.x - (left_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
     eye_right = if round_roof { x_right - eye_in } else { last.x + (right_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
     eye_left_foot = (left_r - 0.5 * w + (eye_left - eye_r - first.x) * cos(tilt)) / sin(tilt)
+    eye_right_foot = (right_r - 0.5 * w - (eye_right + eye_r - last.x) * cos(tilt)) / sin(tilt)
     eye_width = eye_thick * w
     rim_over = if rim_reach > 0 mm { rim_reach } else { max(2.6 * w, 2.8 * rim_d) }
     rim_left = x_left - rim_over
     rim_right = if end.used { end.face } else { x_right + rim_over }
     rim_turn = x_right + 3.2 * w
-    rim_down = if rim_thick > 0 mm { rim_thick } else { max(1.5 * w, 1.4 * rim_d) }
-    rim_up = if rim_thick > 0 mm { rim_thick } else { max(1.4 * w, 1.4 * rim_d) }
+    rim_down = flange_down(rim_thick, w, rim_d)
+    rim_up = flange_up(rim_thick, w, rim_d)
     let reach = bolt_across_flats(lug_bolt) / 2 + 0.15 * lug_d + boss_reach * tan(boss_draft) / 2
     lug_height = lug_high * lug_d
     lug_half = lug_side * lug_d
@@ -161,7 +168,7 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     roof_soft = 40 mm
     roof_run = roof_soft * tan((90 deg - tilt) / 2) + 1 mm
     window_x = (left_top + right_top) / 2
-    drain_z = max(foot_top - floor_drop + 10 mm, ground + 19 mm)
+    drain_z = max(foot_top - floor_drop + 10 mm, ground + max(19 mm, drain_boss / 2 * plug_d + 3 mm))
     stick_z = oil_high + stick_rise
     axis_y = if middle.used { (middle.y - middle.web / 2 - inner_half) / 2 } else { 0 mm }
     let neck_r = 0.25 * w
@@ -180,6 +187,7 @@ pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = 
     require !c.used || c.x - a.x > boss_a + c.boss_r && b.x - c.x > c.boss_r + boss_b, "neighbouring bosses stay apart"
     require rim_over >= 2.4 * rim_d, "the rim is wide enough for its bolts"
     require rim_wall == 0 mm || rim_wall >= 1.5 * rim_d - 0.001 mm && rim_over - rim_wall >= rim_d - 0.001 mm, "a spanner turns between the wall and the rim bolt, and the bolt keeps its own width to the edge"
+    require end.used || lug_x[0] - lug_half - rim_bolt_left >= rim_d && x_right + rim_off - lug_x[3] - lug_half >= rim_d, "the lugs beside the seats stand clear of the bolts at the ends of the rim; give more room at the ends or a smaller lug bolt"
     require eye_edge == 0 mm || eye_edge - eye_hole / 2 >= 1.5 * w - 0.001 mm, "the metal round the eye is 1.5 walls thick"
     require left_room >= 0.8 * w && right_room >= 0.8 * w && (round_roof || left_slope >= 0.7 * w && right_slope >= 0.7 * w) && over >= w && under >= w, "every wheel keeps clear of the wall"
     require round_roof || left_knee > lug_height && right_knee > lug_height, "the sloped walls start above the bolt lugs"

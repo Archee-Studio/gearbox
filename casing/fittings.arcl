@@ -52,7 +52,14 @@ pub part WindowCover(lid: CasingLid, metal: Text, bolt: BoltSize = .M10, thick: 
     }
 }
 
-pub part BreatherBody(turn: Angle) {
+pub part BreatherSeal() {
+    about = "Rubber ring sunk in the foot of the breather, flush with its face, that keeps oil and dust apart at the cover"
+    name = "Breather seal"
+    material = "NBR"
+    body = tube(d: 31 mm, bore: 27 mm, length: 1.2 mm)
+}
+
+pub part BreatherBody(turn: Angle, sealed: Bool = false) {
     about = "Breather stem: M27 below its hexagon foot with a free groove between, a neck above it for the cap, and an open bore; turn is the turn of the foot about its axis"
     name = "Breather body"
     material = "CT3"
@@ -62,6 +69,10 @@ pub part BreatherBody(turn: Angle) {
     groove = cylinder(d: 21 mm, length: 2.5 mm)
     neck = cylinder(d: 24 mm, length: 8.5 mm, end_chamfer: 0.5 mm, cad: Cad { thread: Thread { size: "M24", pitch: 1.5 mm } })
     bore = cut(cylinder(d: 15 mm, length: 31.5 mm))
+    seal_seat = cut(if sealed { tube(d: 31 mm, bore: 23.5 mm, length: 1.2 mm) })
+    join seal_seat in foot.start {
+        centred = true
+    }
     join relief on stem.end {
         centred = true
     }
@@ -108,11 +119,16 @@ pub part BreatherCap(plain: Bool = false, holes: Count = 6, vent_at: Length = 2.
     }
 }
 
-pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg, holes: Count = 6, vent_at: Length = 2.2 mm) {
-    about = "Breather: stem, filter and vented cap"
+pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg, holes: Count = 6, vent_at: Length = 2.2 mm, sealed: Bool = true) {
+    about = "Breather: stem, filter and vented cap, with a rubber ring under its foot when sealed"
     name = "Breather"
     material = "CT3"
-    lower = BreatherBody(turn: turn)
+    lower = BreatherBody(turn: turn, sealed: sealed)
+    seal = if sealed { BreatherSeal() }
+    join seal.body in lower.foot.start {
+        centred = true
+        lift = -1.2 mm
+    }
     filter = BreatherFilter()
     cap = BreatherCap(plain: plain, holes: holes, vent_at: vent_at)
     join filter on lower.neck.end {

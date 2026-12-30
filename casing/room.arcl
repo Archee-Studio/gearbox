@@ -15,7 +15,7 @@ pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Len
     let last = [[from, open], [from, at_from], [long, -right_deep, right_r], [long, open]]
     let middle = [[from, open], [from, at_from], [to, at_to], [to, open]]
     line = if from > 0 mm && to > 0 mm { middle } else if to > 0 mm { first } else if from > 0 mm { last } else { whole }
-    hollow = cut(extrude(view: "front", length: wide, start_round: near_r, end_round: far_r, cad: Cad { hidden: !plain, views: dashed }, outline: line))
+    hollow = cut(extrude(view: "front", length: wide, start_round: near_r, end_round: far_r, cad: Cad { hidden: !plain && dashed != [], views: dashed }, outline: line))
 }
 
 pub part DrainTrough(long: Length, wide: Length, left_deep: Length, right_deep: Length, low: Length, reach: Length, r: Length, right: Bool = false, dashed: List<Text> = ["front"]) require reach > 0 mm && low > min(left_deep, right_deep), "the trough lies below the floor of the room" {
@@ -29,7 +29,7 @@ pub part DrainTrough(long: Length, wide: Length, left_deep: Length, right_deep: 
     let over = r + 1 mm
     top_at = deep - over
     let sx = if right { -1 } else { 1 }
-    hollow = cut(extrude(view: "front", length: wide, cad: Cad { hidden: true, views: dashed }, outline: [[0 mm, over - deep], [0 mm, -low], [sx * reach, -low, bend], [sx * far, -deep - slope * far, bend], [sx * reach_out, -deep - slope * reach_out], [sx * reach_out, over - deep]]))
+    hollow = cut(extrude(view: "front", length: wide, cad: Cad { hidden: dashed != [], views: dashed }, outline: [[0 mm, over - deep], [0 mm, -low], [sx * reach, -low, bend], [sx * far, -deep - slope * far, bend], [sx * reach_out, -deep - slope * reach_out], [sx * reach_out, over - deep]]))
 }
 
 pub part SeatCorner(seat: MiddleSeat, deep: Length, fall: Ratio, shoulder: Bool, right: Bool = false, back: Bool = false) require deep > 1 mm, "the room is deeper than its open top" {
