@@ -75,29 +75,13 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let core_left_x = foot_x_left + 0.65 * w
     let foot_top_drop = z_foot_top - z_recess
     walls = extrude(view: "front", length: bw, outline: [[x_left, 0 mm], [x_left, wall_drop, r_wall], [foot_x_left, z_recess], [foot_x_left, z_foot_top], [x_right, z_foot_top], [x_right, 0 mm]])
-    room_top = cut(block(length: core_right_x - x_left - w, width: iw, height: rim_h + 1 mm, cad: Cad { hidden: true, views: ["front"], dims: false }, round: w, corners: ["upright"]))
-    room_core = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, -rim_h], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z + 0.6 * w], [core_right_x - w, core_sump_z + 0.6 * w], [core_right_x - w, -rim_h]]))
-    room_end = cut(block(length: 2 * w, width: iw, height: -rim_h - core_sump_z - 0.6 * w, cad: Cad { hidden: true, views: ["front"], dims: false }, round: w, corners: ["front right", "back right"]))
-    join room_top on walls {
+    let room_r = 0.6 * w
+    let room_open = room_r + 1 mm
+    room = cut(extrude(view: "front", length: iw, start_round: room_r, end_round: room_r, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, room_open], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z, room_r], [gully_x0, core_sump_z, r_c25], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z, room_r], [core_right_x, room_open]]))
+    join room on walls {
         left = w
         front = w
-        top = -1 mm
-    }
-    room_floor = cut(extrude(view: "left", length: core_right_x - core_left_x, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[-ih, 0.7 * w], [-ih, 0 mm, 0.5 * w], [ih, 0 mm, 0.5 * w], [ih, 0.7 * w]]))
-    join room_core on walls {
-        left = w
-        front = w
-        top = rim_h
-    }
-    join room_end on walls {
-        left = core_right_x - 2 * w - x_left
-        front = w
-        top = rim_h
-    }
-    join room_floor on walls {
-        left = core_left_x - x_left
-        centred = true
-        bottom = w
+        top = -room_open
     }
     let foot_left = foot_x_left - x_left
     let foot_round = min(8 mm, 0.8 * w)
@@ -134,12 +118,6 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = gully_x0 - foot_x_left
         centred = true
         bottom = 0
-    }
-    gully_room = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[gully_x0, core_sump_z + 1 mm], [gully_x0, core_sump_z], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, core_sump_z + 1 mm]]))
-    join gully_room on walls {
-        left = gully_x0 - x_left
-        centred = true
-        bottom = core_drain_z - z_recess
     }
     foot_spotface = cut(cylinder(d: hw.foot_spotface_d, length: hw.foot_spotface_depth + 0.2 mm, cad: Cad { hidden: true, views: ["front"] }))
     foot_holes = cut(cylinder(d: hw.foundation.hole_d, length: hw.foot_hole_depth, cad: Cad { hidden: true, views: ["front"] }))
