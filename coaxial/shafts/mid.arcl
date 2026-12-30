@@ -23,7 +23,7 @@ pub part MidShaftSolid() {
     s2 = cylinder(d: 70 mm, length: 105 mm)
     s3 = cylinder(d: 65 mm @ k6, length: 94 mm)
     under_r = cylinder(d: 60 mm, length: 36 mm)
-    s4 = cylinder(d: 55 mm @ k6, length: 21 mm, end_chamfer: 1.5 mm)
+    s4 = cylinder(d: 55 mm @ k6, length: 22.5 mm, end_chamfer: 1.5 mm)
     join under_l on s0.end
     join s1 on under_l.end
     join s2 on s1.end
