@@ -139,6 +139,7 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         left = bl - xl
         centred = true
         bottom = bz
+        round = 0 mm
     }
     join bonnet_room on walls {
         left = brl - xl
@@ -149,11 +150,13 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         left = gleft
         back = -gp
         bottom = gbz
+        round = 0 mm
     }
     join gusset_front on walls {
         left = gleft
         front = -gp
         bottom = gbz
+        round = 0 mm
     }
     rim = block(length: layout.flange_x_right - layout.flange_x_left, width: layout.flange_width, height: lh, round: min(40 mm, 4 * w), corners: ["upright"])
     join rim on walls {
@@ -170,21 +173,25 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         left = b2x - b2o / 2
         back = -bp
         bottom = 0
+        round = 0 mm
     }
     join boss2_front on walls {
         left = b2x - b2o / 2
         front = -bp
         bottom = 0
+        round = 0 mm
     }
     join boss3_back on walls {
         left = b3x - b3o / 2
         back = -bp
         bottom = 0
+        round = 0 mm
     }
     join boss3_front on walls {
         left = b3x - b3o / 2
         front = -bp
         bottom = 0
+        round = 0 mm
     }
     lug2_back = extrude(view: "front", length: lp, outline: l2_out)
     lug2r_back = extrude(view: "front", length: lp, outline: l2r_out)
@@ -198,41 +205,49 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         left = layout.lug2_l_x + xs
         back = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug2r_back on walls {
         left = layout.lug2_r_x + xs
         back = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug2_front on walls {
         left = layout.lug2_l_x + xs
         front = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug2r_front on walls {
         left = layout.lug2_r_x + xs
         front = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug3_back on walls {
         left = layout.lug3_l_x + xs
         back = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug3r_back on walls {
         left = layout.lug3_r_x + xs
         back = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug3_front on walls {
         left = layout.lug3_l_x + xs
         front = -lp
         bottom = 0
+        round = 0 mm
     }
     join lug3r_front on walls {
         left = layout.lug3_r_x + xs
         front = -lp
         bottom = 0
+        round = 0 mm
     }
     let bore_len = bw + 2 * bp + 3.5 * w
     bore2 = cut(cylinder(d: b2b @ H7, length: bore_len))
@@ -292,11 +307,13 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         left = br - xl
         bottom = zs
         front = -1.2 * w
+        round = 0 mm
     }
     join rib_top3 on walls {
         left = a - 1.5 * w - xl
         bottom = rt3b
         front = -2 * w
+        round = 0 mm
     }
     worm_bore = cut(cylinder(d: layout.worm_bore_d @ H7, length: 7 * w))
     let bore_r = layout.worm_bore_d / 2
@@ -353,14 +370,17 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     join win_pad on bonnet.back {
         left = wpx
         bottom = wpb
+        round = 0 mm
     }
     join win_pad_fil_b on bonnet.back {
         left = wpx + 3 mm
         bottom = wpb - 3 mm
+        round = 0 mm
     }
     join win_pad_fil_t on bonnet.back {
         left = wpx + 3 mm
         bottom = wpb + wph
+        round = 0 mm
     }
     join win_pad_cut in win_pad.back {
         centred = true

@@ -166,21 +166,25 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = b2_x - b2_od / 2
         back = -boss_p
         top = 0
+        round = 0 mm
     }
     join boss2_front on walls {
         left = b2_x - b2_od / 2
         front = -boss_p
         top = 0
+        round = 0 mm
     }
     join boss3_back on walls {
         left = b3_x - b3_od / 2
         back = -boss_p
         top = 0
+        round = 0 mm
     }
     join boss3_front on walls {
         left = b3_x - b3_od / 2
         front = -boss_p
         top = 0
+        round = 0 mm
     }
     lug2_back = extrude(view: "front", length: lug_p, outline: l2_out)
     lug2r_back = extrude(view: "front", length: lug_p, outline: l2r_out)
@@ -194,41 +198,49 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = layout.lug2_l_x
         back = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug2r_back on walls {
         left = layout.lug2_r_x
         back = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug2_front on walls {
         left = layout.lug2_l_x
         front = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug2r_front on walls {
         left = layout.lug2_r_x
         front = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug3_back on walls {
         left = layout.lug3_l_x
         back = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug3r_back on walls {
         left = layout.lug3_r_x
         back = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug3_front on walls {
         left = layout.lug3_l_x
         front = -lug_p
         top = 0
+        round = 0 mm
     }
     join lug3r_front on walls {
         left = layout.lug3_r_x
         front = -lug_p
         top = 0
+        round = 0 mm
     }
     let bore_len = bw + 2 * boss_p + 3.5 * w
     bore2 = cut(cylinder(d: b2_bore @ H7, length: bore_len))
@@ -299,11 +311,13 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = [b2_x - rib_base, b3_x - rib_base]
         front = -rib_len
         bottom = 0
+        round = 0 mm
     }
     join rib_back_flare on walls {
         left = [b2_x - rib_base, b3_x - rib_base]
         back = -rib_len
         bottom = 0
+        round = 0 mm
     }
     let rib_cut_len = 2 * (rib_base + 1 mm)
     let rib_cut_bot = 0.01 mm

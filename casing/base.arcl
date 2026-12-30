@@ -165,6 +165,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = p.rim_left - xl
         centred = true
         top = 0 mm
+        round = 0 mm
     }
     let boss_a = SeatBoss(r: a.boss_r, reach: p.boss_reach, draft: p.boss_draft)
     let boss_a_back = SeatBoss(r: a_back.boss_r, reach: p.boss_reach, draft: p.boss_draft, back: true)
@@ -182,31 +183,37 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = a.x - xl
         front = face
         top = 0 mm
+        round = 0 mm
     }
     join boss_a_back.body on walls {
         left = a.x - xl
         back = face
         top = 0 mm
+        round = 0 mm
     }
     join boss_b.body on walls {
         left = b.x - xl
         front = face
         top = 0 mm
+        round = 0 mm
     }
     join boss_b_back.body on walls {
         left = b.x - xl
         back = face
         top = 0 mm
+        round = 0 mm
     }
     join boss_c.body on walls {
         left = third_x - xl
         front = face
         top = 0 mm
+        round = 0 mm
     }
     join boss_c_back.body on walls {
         left = third_x - xl
         back = face
         top = 0 mm
+        round = 0 mm
     }
     let web_h = 0.8 * min(a.boss_r, if c.used { c.boss_r } else { 10 mm })
     web_l = if c.used { block(length: c.x - a.x, width: p.boss_reach, height: web_h) }
@@ -281,31 +288,37 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = a.x - rib_half - xl
         front = -deep_a
         bottom = foot_z - 2 mm
+        round = 0 mm
     }
     join rib_a_back.flares on walls {
         left = a.x - rib_half - xl
         back = -deep_a_back
         bottom = foot_z - 2 mm
+        round = 0 mm
     }
     join rib_b.flares on walls {
         left = b.x - rib_half - xl
         front = -deep_b
         bottom = foot_z - 2 mm
+        round = 0 mm
     }
     join rib_b_back.flares on walls {
         left = b.x - rib_half - xl
         back = -deep_b_back
         bottom = foot_z - 2 mm
+        round = 0 mm
     }
     join rib_c.flares on walls {
         left = third_x - rib_half - xl
         front = -deep_c
         bottom = foot_z - 2 mm
+        round = 0 mm
     }
     join rib_c_back.flares on walls {
         left = third_x - rib_half - xl
         back = -deep_c_back
         bottom = foot_z - 2 mm
+        round = 0 mm
     }
     bore_a = cut(cylinder(view: "front", d: a.bore @ H7, length: bore_len))
     bore_a_back = cut(cylinder(view: "front", d: a_back.bore @ H7, length: bore_len))
@@ -340,16 +353,19 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = p.length - 1 mm
         back = half - e.y - end_half
         top = 0 mm
+        round = 0 mm
     }
     join end_lugs on walls {
         left = e.bolt_x - lug - xl
         back = half - e.y - e.bolt_y - 0.9 * p.lug_d
         top = 0 mm
+        round = 0 mm
     }
     join end_rib on walls {
         left = p.length - 1 mm
         back = half - e.y - p.eye_width / 2
         top = end_half - 2 mm
+        round = 0 mm
     }
     join end_bore on walls {
         left = p.length - 2 * w
@@ -514,6 +530,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = if p.drain_right { p.length - 1 mm } else { -out }
         front = axis_y
         bottom = drain_at
+        round = 0 mm
     }
     join drain_foot on walls {
         left = if p.drain_right { p.length - 1 mm } else { -cove }
@@ -530,6 +547,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = stick.root_x - stick.root_half
         front = axis_y - 2 mm
         top = -p.stick_z - stick.root_z - stick.root_rise
+        round = 0 mm
     }
     let stick_past = stick.root_x + stick.boss_d / 2 * cos(p.stick_tilt) - w
     let stick_low = p.stick_z - stick.long * cos(p.stick_tilt) - stick.boss_d / 2 * sin(p.stick_tilt)
