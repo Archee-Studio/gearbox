@@ -324,8 +324,8 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         front = half - eye_side
         bottom = p.rim_up - 1 mm
     }
-    let lip_left = if !soft_top { EyeLip(thick: p.eye_width, r: lip, long: crown_l - eye_out_l) }
-    let lip_right = if !soft_top { EyeLip(thick: p.eye_width, r: lip, long: eye_out_r - crown_r) }
+    let lip_left = if round && !soft_top { EyeLip(thick: p.eye_width, r: lip, long: crown_l - eye_out_l) }
+    let lip_right = if round && !soft_top { EyeLip(thick: p.eye_width, r: lip, long: eye_out_r - crown_r) }
     join lip_left.body on walls {
         left = eye_out_l - x0
         centred = true

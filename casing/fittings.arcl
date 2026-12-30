@@ -114,7 +114,7 @@ pub part BreatherCap(plain: Bool = false, holes: Count = 6, vent_at: Length = 2.
         centred = true
     }
     join vents in skirt.side {
-        at = vent_at - 1.5 mm
+        at = vent_at
         around = if holes == 8 { [0, 45, 90, 135] deg } else { [30, 90, 150] deg }
     }
 }

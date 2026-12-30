@@ -49,10 +49,37 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let e = p.end
     let face = -p.boss_reach
     wall_thickness = w
-    floor_thickness = min(w, foot_z - p.floor_drop)
+    floor_thickness = min(w, foot_z - p.floor_sink - p.floor_drop)
     require wall_thickness >= 8 mm && floor_thickness >= 7.999 mm, "walls and floor are at least 8 mm"
     let wall_r = 0.8 * w + w
-    walls = if p.wall_dashed { extrude(view: "top", length: -p.ground, start_round: p.foot_round, cad: Cad { hidden: true, views: ["top"] }, outline: [[xl, -half, wall_r], [xr, -half, wall_r], [xr, half, wall_r], [xl, half, wall_r]]) } else { extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]]) }
+    let wall_r_in = 0.999 * wall_r
+    let wall_cut_h = -p.ground - foot_z - 0.5 mm
+    let wall_cad = Cad { hidden: true, views: ["top"] }
+    walls = extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]])
+    wall_c1 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[-1 mm, -1 mm], [wall_r, -1 mm], [wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, wall_r], [-1 mm, wall_r]]) })
+    wall_c2 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[1 mm, -1 mm], [-wall_r, -1 mm], [-wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, wall_r], [1 mm, wall_r]]) })
+    wall_c3 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[1 mm, 1 mm], [-wall_r, 1 mm], [-wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, -wall_r], [1 mm, -wall_r]]) })
+    wall_c4 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[-1 mm, 1 mm], [wall_r, 1 mm], [wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, -wall_r], [-1 mm, -wall_r]]) })
+    join wall_c1 on walls {
+        left = -1 mm
+        front = -1 mm
+        bottom = foot_z
+    }
+    join wall_c2 on walls {
+        right = -1 mm
+        front = -1 mm
+        bottom = foot_z
+    }
+    join wall_c3 on walls {
+        right = -1 mm
+        back = -1 mm
+        bottom = foot_z
+    }
+    join wall_c4 on walls {
+        left = -1 mm
+        back = -1 mm
+        bottom = foot_z
+    }
     let m = p.middle
     let in_l = xl + w
     let in_r = xr - w
@@ -109,7 +136,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     land_width = if p.drain_foot > 0 mm { p.drain_foot } else { 1.85 * plug_d }
     let axis_y = half + p.axis_y
     let soft = 0.6 * w
-    let lift = if p.drain_foot > 0 mm || sump - w < 1 mm { 0 mm } else { max(0 mm, min(sump - w, drain_at - p.drain_boss / 2 * plug_d)) }
+    let lift = if p.drain_foot > 0 mm || sump - w < 1 mm { 0 mm } else { max(0 mm, min(sump - w, drain_at - boss_low)) }
     let drain_roof = if p.drain_right { roof_right } else { roof_left }
     let slant = drain_roof + abs(fall) * land - lift
     let step = drain_roof + abs(fall) * (land + slant)
