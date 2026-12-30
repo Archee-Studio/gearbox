@@ -38,7 +38,7 @@ pub part SplitReducer() {
     }
     insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
     insp_cover = WindowCover(lid: lid, metal: "GX15-32", bolt: p.lid_bolt, thick: 8 mm)
-    breather = BreatherPlug()
+    breather = BreatherPlug(holes: 8)
     insp_bolt = bolt(size: p.lid_bolt, length: 25 mm, metal: "CT3")
     join insp_gasket on lid.pad.top {
         centred = true
@@ -56,7 +56,7 @@ pub part SplitReducer() {
     }
     d_gasket = DrainGasket(p: p)
     d_plug = DrainPlug(p: p)
-    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d, tip: 30 mm)
     join d_gasket on base.drain_boss.start {
         centred = true
     }

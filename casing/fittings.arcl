@@ -87,8 +87,8 @@ pub part BreatherFilter() {
     body = cylinder(d: 23.8 mm, length: 1 mm)
 }
 
-pub part BreatherCap(plain: Bool = false) {
-    about = "Breather cap, knurled unless plain: six vent holes under its rim lead into the room above the filter"
+pub part BreatherCap(plain: Bool = false, holes: Count = 6) require holes == 6 || holes == 8, "six or eight holes" {
+    about = "Breather cap, knurled unless plain: six or eight vent holes under its rim lead into the room above the filter"
     name = "Breather cap"
     material = "CT3"
     head = cylinder(d: 36 mm, length: 6 mm, cad: if plain { Cad {} } else { Cad { knurl: "diamond" } })
@@ -104,17 +104,17 @@ pub part BreatherCap(plain: Bool = false) {
     }
     join vents in skirt.side {
         at = 2.5 mm
-        around = [30, 90, 150] deg
+        around = if holes == 8 { [0, 45, 90, 135] deg } else { [30, 90, 150] deg }
     }
 }
 
-pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg) {
+pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg, holes: Count = 6) {
     about = "Breather: stem, filter and vented cap"
     name = "Breather"
     material = "CT3"
     lower = BreatherBody(turn: turn)
     filter = BreatherFilter()
-    cap = BreatherCap(plain: plain)
+    cap = BreatherCap(plain: plain, holes: holes)
     join filter on lower.neck.end {
         centred = true
     }
@@ -158,7 +158,7 @@ pub part DrainGasket(p: CasingPlan) {
     body = tube(d: p.plug_d + 10 mm, bore: p.plug_d, length: p.plug_seal, view: side)
 }
 
-pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg, thread_d: Length = 12 mm) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
+pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg, thread_d: Length = 12 mm, tip: Length = 20 mm) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
     about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane; a thick thread carries a flat knob with a raised top, a thin one a waisted neck and a knob with a low point"
     name = "Dipstick"
     material = "CT3"
@@ -175,7 +175,7 @@ pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg,
     stand = seal + neck_high
     seat_d = 2 * knob_r
     require rod > 10 mm, "the seat of the dipstick is above the oil"
-    stem_tip = cylinder(d: rod_d, length: 20 mm, view: "top", start_chamfer: 1.5 mm)
+    stem_tip = cylinder(d: rod_d, length: tip, view: "top", start_chamfer: 1.5 mm)
     stem_gauge = cylinder(d: rod_d, length: band, view: "top", cad: Cad { knurl: "diamond" })
     stem_top = cylinder(d: rod_d, length: rod, view: "top")
     neck = cylinder(d: thread_d, length: screw, view: "top", start_chamfer: 1 mm, cad: Cad { thread: Thread { size: "M${thread_d / (1 mm)}", pitch: 1.5 mm } })
