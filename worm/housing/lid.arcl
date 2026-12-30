@@ -48,7 +48,7 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "lid walls and roof must be at least 8 mm"
     require zt > wz + layout.worm_bore_d / 2 + w, "lid height must clear worm bore"
     let rl = min(6 mm, 0.6 * w)
-    let tp = 0.35 * w
+    let tp = lz * tan(6 deg)
     let l2i = b2o / 2 - 1.8 * w
     let l2o = layout.boss2_x - layout.lug2_l_x
     let l2ri = layout.lug2_r_x - layout.boss2_x

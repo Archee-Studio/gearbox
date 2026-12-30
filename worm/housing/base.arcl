@@ -45,7 +45,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     require (b2_od - b2_bore) / 2 >= 30 mm, "boss_wall2"
     require (b3_od - b3_bore) / 2 >= 24.999 mm, "boss_wall3"
     let r_lug = min(6 mm, 0.6 * w)
-    let taper = 0.35 * w
+    let taper = abs(lug_z_bot) * tan(6 deg)
     let l2_x_in = b2_od / 2 - 1.8 * w
     let l2_x_out = b2_x - layout.lug2_l_x
     let l2r_x_in = layout.lug2_r_x - b2_x
