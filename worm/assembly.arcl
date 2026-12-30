@@ -14,7 +14,7 @@ use golden.{BoughtConveyor}
 
 use housing.base.{HousingBase}
 
-use housing.fittings.{BreatherGasket, BreatherPlug, Dipstick, DrainGasket, DrainPlug, InspectionCover, InspectionGasket, OilScraper}
+use housing.fittings.{BreatherGasket, BreatherPlug, Dipstick, DrainGasket, DrainPlug, InspectionCover, InspectionGasket}
 
 use housing.hardware.{HousingHardware, JamNut}
 
@@ -281,7 +281,6 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
     d_gasket = DrainGasket()
     d_plug = DrainPlug()
     stick = Dipstick()
-    scraper = OilScraper()
     join b_gasket on lid.breather_boss.end {
         centred = true
     }
@@ -299,13 +298,6 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         across = 24.98 mm
         lift = 13.2 mm
         flip = true
-    }
-    let scraper_x_wall = layout.base_x_right - layout.base_x_left - 5.03 * layout.wall
-    let gear_tip_x = layout.boss3_x + tooth_pair.gear_tip_d / 2
-    join scraper on base.walls {
-        left = min(layout.base_x_right - layout.base_x_left - layout.wall - scraper.length, max(gear_tip_x + 0.1 mm, min(gear_tip_x + 0.5 mm, scraper_x_wall)))
-        front = layout.mid_y - 2.9 mm
-        top = -5 mm
     }
     worm = WormAssembly(pair: worm_pair, line: worm_line, choices: choices, hw: hw, face: layout.lid_face, barrel_d: layout.worm_bore_d, post: layout.post_bore_x + layout.lid_x_left)
     mid = MidAssembly(tooth_pair: tooth_pair, worm_pair: worm_pair, line: middle_line, choices: choices, hw: hw, face: layout.boss_face, inner_half: layout.inner_half)

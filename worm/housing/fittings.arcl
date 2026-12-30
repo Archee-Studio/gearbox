@@ -92,13 +92,6 @@ pub part BreatherPlug() {
     }
 }
 
-pub part OilScraper(length: Length = 12.6 mm, width: Length = 6.5 mm, height: Length = 10 mm) {
-    about = "NBR oil scraper wiper"
-    name = "Oil scraper"
-    material = "NBR"
-    body = block(length: length, width: width, height: height)
-}
-
 pub part DrainPlug(thread_d: Length = 20 mm, pitch: Length = 1.5 mm, thread_len: Length = 14.1 mm, flange_d: Length = 30 mm, flange_len: Length = 4.4 mm, hex_af: Length = 21 mm, head_len: Length = 9 mm) {
     about = "M20 flanged hexagon oil drain plug"
     name = "Drain plug"
