@@ -1,20 +1,16 @@
-use std.mcad.shape.{cylinder, extrude, fillet, revolve}
+use std.mcad.shape.{cylinder, extrude, revolve}
 
-pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: Length, bolt_d: Length, hole_d: Length, pad_rise: Length = 0 mm, sole_round: Length = 0 mm, bolt_at: List<Length>, bolt_y: Length) require wide > body + 2 * wall, "the foot reaches past the walls" {
-    about = "Foot of a cast housing under its two side walls: rounded edges, a round into the wall, and a machined face for each foundation bolt, raised or sunk by pad_rise"
+pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: Length, bolt_d: Length, hole_d: Length, pad_rise: Length = 0 mm, sole_round: Length = 5 mm, corner: Length, bolt_at: List<Length>, bolt_y: Length) require wide > body + 2 * wall, "the foot reaches past the walls" {
+    about = "Foot of a cast housing under its two side walls: rounded corners and edges, and a machined face for each foundation bolt, raised or sunk by pad_rise"
     let out = wide / 2
-    let side = body / 2
-    let line = 0.15 mm
     edge_round = 0.8 * wall
     wall_round = 0.45 * wall
     spot_d = 2.25 * bolt_d
     let up = max(pad_rise, 0 mm)
     let rows = [out - bolt_y, out + bolt_y]
-    let neck = side + wall_round + 1 mm
     require high >= bolt_d, "the foot is at least one bolt diameter thick"
     require out - bolt_y >= 1.2 * bolt_d, "the bolt stands clear of the edge of the foot"
-    slab = extrude(view: "left", length: long, outline: [[-out, 0 mm], [-out, high, edge_round], [-neck, high], [-neck, high + line], [-side, high + line, wall_round], [-side, high + 2 * wall], [side, high + 2 * wall], [side, high + line, wall_round], [neck, high + line], [neck, high], [out, high, edge_round], [out, 0 mm]])
-    sole = fillet(r: max(sole_round, 0.05 mm), edges: ["slab.side12 slab.start", "slab.side12 slab.end"])
+    slab = extrude(view: "top", length: high, start_round: sole_round, end_round: edge_round, outline: [[0 mm, 0 mm, corner], [long, 0 mm, corner], [long, wide, corner], [0 mm, wide, corner]])
     let q = min(0.6 * up, 0.3 * wall)
     let steep = [[0 mm, 0 mm], [0 mm, spot_d / 2 + 1 mm], [1 mm, spot_d / 2], [1.2 mm + up, spot_d / 2 - up - 0.2 mm], [1.2 mm + up, 0 mm]]
     let low = [[0 mm, 0 mm], [0 mm, spot_d / 2 + q], [1 mm, spot_d / 2 + q], [1 mm, spot_d / 2, q], [1.2 mm + up, spot_d / 2], [1.2 mm + up, 0 mm]]

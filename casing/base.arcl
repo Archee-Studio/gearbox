@@ -20,7 +20,7 @@ use std.mcad.shape.{block, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg, lug_draft: Angle = 0 deg) {
+pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_draft: Angle = 0 deg) {
     about = "Lower housing: walls, bosses, ribs, bolt lugs, a foot and an oil sump"
     name = "Lower housing"
     material = metal
@@ -97,16 +97,17 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
         back = if band { w } else { half - back_wide / 2 }
         top = -room_back.open
     }
-    let foot = CastFoot(long: p.length, wide: p.foot_width, high: foot_z, body: p.body_width, wall: w, bolt_d: p.foot_d, hole_d: p.foot_hole, pad_rise: p.pad_rise, sole_round: p.foot_round, bolt_at: p.foot_at, bolt_y: p.foot_bolt_y)
+    let foot = CastFoot(long: p.length, wide: p.foot_width, high: foot_z, body: p.body_width, wall: w, bolt_d: p.foot_d, hole_d: p.foot_hole, pad_rise: p.pad_rise, sole_round: p.foot_round, corner: p.foot_corner * w, bolt_at: p.foot_at, bolt_y: p.foot_bolt_y)
     join foot.slab on walls {
         left = 0 mm
         centred = true
         bottom = 0 mm
+        round = foot.wall_round
     }
     let fall = (p.floor_right - p.floor_left) / (p.length - 2 * w)
     let roof_left = p.floor_left - w - fall * w - p.ground
     let roof_right = p.floor_right - w + fall * w - p.ground
-    land_width = if p.drain_foot > 0 mm { p.drain_foot } else { 4.2 * w }
+    land_width = if p.drain_foot > 0 mm { p.drain_foot } else { 1.85 * plug_d }
     let axis_y = half + p.axis_y
     let near_long = axis_y - land_width / 2 - w
     let far_long = p.body_width - w - axis_y - land_width / 2
@@ -115,17 +116,23 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let slant = roof_low + abs(fall) * land - lift
     let step = roof_low + abs(fall) * (land + slant)
     let grounded = p.drain_foot > 0 mm
-    let hung = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step], [p.length - land, lift], [p.length, lift], [p.length, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, lift], [land, lift], [land + slant, step], [p.length, roof_right], [p.length, 0 mm]] }
-    let stood = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step, 0.3 * w], [p.length - land, 0 mm]] } else { [[land, 0 mm], [land + slant, step, 0.3 * w], [p.length, roof_right], [p.length, 0 mm]] }
-    let under_line = if grounded { stood } else { hung }
     let soft = min(0.5 * w, 0.8 * roof_low)
-    under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true, views: p.dashed }, outline: under_line))
-    under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, soft], [near_long, 0 mm]]))
-    under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [far_long, roof_low, soft], [far_long, 0 mm]]))
+    let open = soft + 1 mm
+    let tub = if grounded { soft } else { 0 mm }
+    let bend = soft + 0.1 mm
+    let past = p.length + open
+    let lip = roof_low
+    let lip_far = w + 2 * (roof_left - lip)
+    let hung = if p.drain_right { [[-open, -open], [-open, lip], [w, lip, bend], [lip_far, roof_left - fall * lip_far, bend], [p.length - land - slant, step, bend], [p.length - land, lift, bend], [past, lift], [past, -open]] } else { [[-open, -open], [-open, lift], [land, lift, bend], [land + slant, step, bend], [past, roof_right], [past, -open]] }
+    let stood = if p.drain_right { [[-open, -open], [-open, roof_left], [p.length - land - slant, step, bend], [p.length - land, -open]] } else { [[land, -open], [land + slant, step, bend], [past, roof_right], [past, -open]] }
+    let under_line = if grounded { stood } else { hung }
+    under = cut(extrude(view: "front", length: p.inner_width, start_round: soft, end_round: soft, cad: Cad { hidden: true, views: p.dashed }, outline: under_line))
+    under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, tub], [near_long, 0 mm]]))
+    under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, tub], [far_long, roof_low, soft], [far_long, 0 mm]]))
     join under on walls {
-        left = if grounded && !p.drain_right { land } else { 0 mm }
+        left = if grounded && !p.drain_right { land } else { -open }
         centred = true
-        bottom = 0 mm
+        bottom = -open
     }
     join under_near on walls {
         left = if p.drain_right { p.length - land - slant } else { 0 mm }
@@ -222,33 +229,33 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
     let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
     let lug_deep = p.rim_half - half
-    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
-    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
-    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
-    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_down, wall: w, lean: lug_lean, draft: lug_draft)
-    join lug_a.body on walls {
-        left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - xl
+    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true)
+    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true, back: true)
+    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true)
+    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true, back: true)
+    join lug_a.body on rim.bottom {
+        from = walls
+        left = p.lug_x[0] - p.lug_half - xl
         front = -lug_deep
-        top = 0 mm
-        angle = 180 deg
+        round = lug_a.r
     }
-    join lug_a_back.body on walls {
-        left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - xl
+    join lug_a_back.body on rim.bottom {
+        from = walls
+        left = p.lug_x[0] - p.lug_half - xl
         back = -lug_deep
-        top = 0 mm
-        angle = 180 deg
+        round = lug_a_back.r
     }
-    join lug_b.body on walls {
-        left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - xl
+    join lug_b.body on rim.bottom {
+        from = walls
+        left = p.lug_x[2] - p.lug_half - xl
         front = -lug_deep
-        top = 0 mm
-        angle = 180 deg
+        round = lug_b.r
     }
-    join lug_b_back.body on walls {
-        left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - xl
+    join lug_b_back.body on rim.bottom {
+        from = walls
+        left = p.lug_x[2] - p.lug_half - xl
         back = -lug_deep
-        top = 0 mm
-        angle = 180 deg
+        round = lug_b_back.r
     }
     let reach = p.boss_reach - 1 mm
     let rib_half = w / 2 + 4.05 mm

@@ -16,7 +16,7 @@ use std.mcad.shape.{Arc, block, cone, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lean: Angle = 0 deg, lug_draft: Angle = 0 deg) {
+pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_draft: Angle = 0 deg) {
     about = "Upper housing: a roof sloped round the wheels, a boss and a rib for each seat, lifting lugs and an inspection window"
     name = "Upper housing"
     material = metal
@@ -137,29 +137,33 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
     let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
     let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
     let lug_deep = p.rim_half - half
-    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
-    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
-    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
-    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height, rim: p.rim_up, wall: w, lean: lug_lean, draft: lug_draft)
-    join lug_a.body on walls {
-        left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - x0
+    let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height - p.rim_up, wall: w, draft: lug_draft)
+    let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height - p.rim_up, wall: w, draft: lug_draft, back: true)
+    let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height - p.rim_up, wall: w, draft: lug_draft)
+    let lug_b_back = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height - p.rim_up, wall: w, draft: lug_draft, back: true)
+    join lug_a.body on rim.top {
+        from = walls
+        left = p.lug_x[0] - p.lug_half - x0
         front = -lug_deep
-        bottom = 0 mm
+        round = lug_a.r
     }
-    join lug_a_back.body on walls {
-        left = (p.lug_x[0] + p.lug_x[1]) / 2 - lug_a.half - x0
+    join lug_a_back.body on rim.top {
+        from = walls
+        left = p.lug_x[0] - p.lug_half - x0
         back = -lug_deep
-        bottom = 0 mm
+        round = lug_a_back.r
     }
-    join lug_b.body on walls {
-        left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - x0
+    join lug_b.body on rim.top {
+        from = walls
+        left = p.lug_x[2] - p.lug_half - x0
         front = -lug_deep
-        bottom = 0 mm
+        round = lug_b.r
     }
-    join lug_b_back.body on walls {
-        left = (p.lug_x[2] + p.lug_x[3]) / 2 - lug_b.half - x0
+    join lug_b_back.body on rim.top {
+        from = walls
+        left = p.lug_x[2] - p.lug_half - x0
         back = -lug_deep
-        bottom = 0 mm
+        round = lug_b_back.r
     }
     let reach = p.boss_reach - 1 mm
     let rib_half = w / 2 + 4.05 mm
