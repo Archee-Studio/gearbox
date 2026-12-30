@@ -598,8 +598,20 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let cove = min(0.6 * w, out - 2.5 mm)
     drain_boss = cylinder(view: drain_view, d: 1.8 * plug_d, length: out + 1 mm, start_round: 2 mm)
     drain_foot = revolve(view: drain_view, sweep: 180 deg, outline: [[0 mm, 0 mm], [0 mm, 0.9 * plug_d], [cove, 0.9 * plug_d, cove - 0.01 mm], [cove, 0.9 * plug_d + cove], [cove + 1 mm, 0.9 * plug_d + cove], [cove + 1 mm, 0 mm]])
-    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: w + out + 2 mm, cad: Cad { thread: Thread { size: "M${plug_d / (1 mm)}", pitch: 1.5 mm } }))
-    drain_mouth = cut(cylinder(view: drain_view, d: plug_d - 1.1 mm, length: w))
+    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: w + out + 2 mm + 0.4 * p.drain_block, cad: Cad { thread: Thread { size: "M${plug_d / (1 mm)}", pitch: 1.5 mm } }))
+    let mouth = max(w, p.drain_block)
+    drain_mouth = cut(cylinder(view: drain_view, d: plug_d - 1.1 mm, length: mouth))
+    let block_half = 0.83 * plug_d
+    let block_soft = 2 mm
+    let block_high = 1.25 * plug_d + 2 mm
+    let block_foot = 7 mm
+    drain_block = if p.drain_block > 0 mm { extrude(view: "front", length: 2 * block_half, start_round: block_soft, end_round: block_soft, outline: [[-3 mm, 0 mm], [p.drain_block, 0 mm], [p.drain_block, block_high, block_soft + 0.01 mm], [0 mm, block_high, block_foot], [0 mm, block_high + block_foot + 0.05 mm], [-3 mm, block_high + block_foot + 0.05 mm]]) }
+    join drain_block in room.hollow.side1 {
+        from = walls
+        lift = 3 mm
+        front = axis_y - block_half
+        bottom = drain_at - plug_d / 2 - 2 mm
+    }
     join drain_boss on walls {
         left = if p.drain_right { p.length - 1 mm } else { -out }
         front = axis_y
@@ -612,12 +624,12 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         bottom = drain_at
     }
     join drain_hole on walls {
-        left = if p.drain_right { p.length - w } else { -out - 2 mm }
+        left = if p.drain_right { p.length - w - 0.4 * p.drain_block } else { -out - 2 mm }
         front = axis_y
         bottom = drain_at
     }
     join drain_mouth on walls {
-        left = if p.drain_right { p.length - 2 * w } else { w }
+        left = if p.drain_right { p.length - w - mouth } else { w }
         front = axis_y
         bottom = drain_at
     }
