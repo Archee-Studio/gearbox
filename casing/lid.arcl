@@ -39,7 +39,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
     window_width = p.window_width
     window_edge = 27 mm
     window_side = 20 mm
-    window_height = 1.35 * w
+    window_height = p.window_rise * w
     let lid_d = bolt_nominal_dia(p.lid_bolt)
     let cover_l = p.window_length + 54 mm
     let cover_w = p.window_width + 40 mm
@@ -327,7 +327,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
         left = p.window_x - pad_l / 2 - x0
         centred = true
         top = -window_height
-        round = min(0.4 * w, (p.body_width - pad_w) / 2 - soft - 0.2 mm)
+        round = min(min(0.4 * w, window_height - 0.01 mm), (p.body_width - pad_w) / 2 - soft - 0.2 mm)
     }
     join window on walls {
         left = p.window_x - window_length / 2 - x0
