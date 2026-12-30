@@ -160,26 +160,11 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         top = -p.foot_top - 1 mm
     }
     let edge = RimLine(p: p)
-    rim = extrude(view: "top", length: p.rim_down, outline: edge.line)
+    rim = extrude(view: "top", length: p.rim_down, start_round: rim_round, outline: edge.line)
     join rim on walls {
         left = p.rim_left - xl
         centred = true
         top = 0 mm
-    }
-    let rr = if rim_round > 0 mm { rim_round } else { 3 mm }
-    let turned = rim_round > 0 mm
-    let across_rim = 2 * p.rim_half + 2 mm
-    end_round_left = cut(if turned { extrude(view: "front", length: across_rim, outline: [[-1 mm, -1 mm], [-1 mm, rr], [0 mm, rr], [0 mm, 0 mm, rr - 0.01 mm], [rr, 0 mm], [rr, -1 mm]]) })
-    end_round_right = cut(if turned { extrude(view: "front", length: across_rim, outline: [[1 mm, -1 mm], [-rr, -1 mm], [-rr, 0 mm], [0 mm, 0 mm, rr - 0.01 mm], [0 mm, rr], [1 mm, rr]]) })
-    join end_round_left on walls {
-        left = p.rim_left - 1 mm - xl
-        front = half - across_rim / 2
-        top = p.rim_down - rr
-    }
-    join end_round_right on walls {
-        left = p.rim_right - rr - xl
-        front = half - across_rim / 2
-        top = p.rim_down - rr
     }
     let boss_a = SeatBoss(r: a.boss_r, reach: p.boss_reach, draft: p.boss_draft)
     let boss_a_back = SeatBoss(r: a_back.boss_r, reach: p.boss_reach, draft: p.boss_draft, back: true)
@@ -239,7 +224,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let lug_x = 2 * lug
     let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
     let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
-    let lug_deep = p.rim_half - half
+    let lug_deep = p.rim_half - half - rim_round
     let lug_a = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true)
     let lug_a_back = BoltLug(wide: lug_a_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true, back: true)
     let lug_b = BoltLug(wide: lug_b_wide, deep: lug_deep, high: p.lug_height - p.rim_down, wall: w, draft: lug_draft, down: true)
