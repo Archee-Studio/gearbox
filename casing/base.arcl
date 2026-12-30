@@ -8,7 +8,7 @@ use casing.rib.{CastRib}
 
 use casing.rim.{RimLine}
 
-use casing.room.{CastRoom}
+use casing.room.{CastRoom, SeatCorner}
 
 use casing.stick.{StickBoss}
 
@@ -57,34 +57,26 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let m = p.middle
     let in_l = xl + w
     let in_r = xr - w
-    let web_f = m.y - m.web / 2
-    let web_b = m.y + m.web / 2
+    let web_f = m.web_y - m.web / 2
+    let web_b = m.web_y + m.web / 2
     let slot_l = a.x - m.notch / 2
     let slot_r = a.x + m.notch / 2
     let seat_l = m.x - m.half
     let seat_r = m.x + m.half
     let seat_f = m.y - m.width / 2
     let seat_b = m.y + m.width / 2
-    let shoulder = 0.1 * m.width
-    let band_f = seat_f - 3 mm
-    let band_b = seat_b + 3 mm
-    let rooms_line = [[in_l, band_f], [in_r, band_f], [in_r, web_f, 8 mm], [seat_r, web_f, 3 mm], [seat_r, seat_f, 6 mm], [seat_l + step, seat_f, 5 mm], [seat_l + step, seat_f + 0.15 * m.width], [seat_l, seat_f + 0.25 * m.width], [seat_l, web_f, 3 mm], [slot_r, web_f, 3 mm], [slot_r, web_b, 3 mm], [seat_l, web_b, 3 mm], [seat_l, seat_b, 6 mm], [seat_r - step, seat_b, 5 mm], [seat_r - step, seat_b - 0.15 * m.width], [seat_r, seat_b - 0.25 * m.width], [seat_r, web_b, 3 mm], [in_r, web_b, 8 mm], [in_r, band_b], [in_l, band_b], [in_l, web_b, 8 mm], [slot_l, web_b, 3 mm], [slot_l, web_f, 3 mm], [in_l, web_f, 8 mm]]
     let band = m.used
-    rooms = cut(if band { extrude(view: "top", length: 1 mm - p.foot_top, cad: Cad { hidden: true, views: p.dashed }, outline: rooms_line) })
-    join rooms on walls {
-        left = w
-        back = half - band_b
-        top = -1 mm
-    }
-    let front_wide = if band { seat_f + p.inner_half - 1 mm } else { p.inner_width }
-    let back_wide = if band { p.inner_half - seat_b - 1 mm } else { p.inner_width / 2 }
+    let front_wide = if band { seat_f + p.inner_half } else { p.inner_width }
+    let back_wide = if band { p.inner_half - seat_b } else { p.inner_width / 2 }
     let sink = min(p.drain_dip, p.drain_z - p.ground - 0.9 * plug_d)
     let drain_at = p.drain_z - p.ground - sink
     let sump = drain_at - plug_d / 2
     let land = if p.drain_foot > 0 mm { 3.8 * w } else { 3 * w }
     let low = -p.ground - sump
-    let room = CastRoom(long: p.length - 2 * w, wide: front_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: 0.8 * w, low: low, low_long: land - w, low_right: p.drain_right, dashed: p.dashed)
-    let room_back = CastRoom(long: if band { p.length - 2 * w } else { p.length / 2 }, wide: back_wide, left_deep: if band { -p.floor_left } else { 4 * w }, right_deep: if band { -p.floor_right } else { 4 * w }, r: 0.8 * w, low: if band { low } else { 0 mm }, low_long: land - w, low_right: p.drain_right, dashed: p.dashed)
+    let long = p.length - 2 * w
+    let soft_r = 0.8 * w
+    let room = CastRoom(long: long, wide: front_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low: low, low_long: land - w, low_right: p.drain_right, near_r: if band { 0 mm } else { soft_r }, dashed: p.dashed)
+    let room_back = CastRoom(long: if band { long } else { p.length / 2 }, wide: back_wide, left_deep: if band { -p.floor_left } else { 4 * w }, right_deep: if band { -p.floor_right } else { 4 * w }, r: soft_r, low: if band { low } else { 0 mm }, low_long: land - w, low_right: p.drain_right, far_r: if band { 0 mm } else { soft_r }, dashed: p.dashed)
     join room.hollow on walls {
         left = w
         back = if band { p.body_width - w - front_wide } else { w }
@@ -142,22 +134,98 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         front = axis_y + land_width / 2
         bottom = 0 mm
     }
-    let dip_to = seat_l - in_l - 1 mm
-    let dip_front = web_f - band_f + 0.8 * w
-    let dip_back = band_b - web_b + 0.8 * w
-    let dip = [[0 mm, 1 mm], [0 mm, p.floor_left - p.foot_top], [dip_to, min(fall * dip_to + p.floor_left - p.foot_top, 0 mm)], [dip_to, 1 mm]]
-    let sunk = band && !p.drain_right
-    dip_near = cut(if sunk { extrude(view: "front", length: dip_front, cad: Cad { hidden: true, views: p.dashed }, outline: dip) })
-    dip_far = cut(if sunk { extrude(view: "front", length: dip_back, cad: Cad { hidden: true, views: p.dashed }, outline: dip) })
-    join dip_near on walls {
+    let to_seat = seat_l - in_l
+    let past_seat = seat_r - in_l
+    let to_slot = slot_l - in_l
+    let to_shaft = a.x - in_l
+    let sharp = 2 mm
+    let past_slot = slot_r - in_l
+    let near_wide = web_f - seat_f + 2 mm
+    let far_wide = seat_b - web_b + 2 mm
+    let near_left = if band { CastRoom(long: long, wide: near_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low: low, low_long: land - w, low_right: p.drain_right, to: to_shaft, near_r: m.corner, far_r: 0 mm, plain: true) }
+    let near_inner = if band { CastRoom(long: long, wide: near_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low_right: p.drain_right, from: to_shaft - 8 mm, to: to_seat, near_r: sharp, far_r: 0 mm, plain: true) }
+    let near_right = if band { CastRoom(long: long, wide: near_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low: low, low_long: land - w, low_right: p.drain_right, from: past_seat, near_r: m.corner, far_r: 0 mm, plain: true) }
+    let far_left = if band { CastRoom(long: long, wide: far_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low: low, low_long: land - w, low_right: p.drain_right, to: to_shaft, near_r: 0 mm, far_r: m.corner, plain: true) }
+    let far_inner = if band { CastRoom(long: long, wide: far_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low_right: p.drain_right, from: to_shaft - 8 mm, to: to_seat, near_r: 0 mm, far_r: sharp, plain: true) }
+    let far_right = if band { CastRoom(long: long, wide: far_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, low: low, low_long: land - w, low_right: p.drain_right, from: past_seat, near_r: 0 mm, far_r: sharp, plain: true) }
+    let slot = if band { CastRoom(long: long, wide: m.web, left_deep: -p.floor_left, right_deep: -p.floor_right, r: soft_r, from: to_slot, to: past_slot, near_r: 0 mm, far_r: 0 mm, plain: true) }
+    join near_left.hollow on walls {
         left = w
-        front = half + web_f - dip_front
-        top = -p.foot_top - 1 mm
+        front = half + seat_f - 2 mm
+        top = -room.open
     }
-    join dip_far on walls {
+    join near_inner.hollow on walls {
+        left = w + to_shaft - 8 mm
+        front = half + seat_f - 2 mm
+        top = -room.open
+    }
+    join near_right.hollow on walls {
+        left = w + past_seat
+        front = half + seat_f - 2 mm
+        top = -room.open
+    }
+    join far_left.hollow on walls {
         left = w
         front = half + web_b
-        top = -p.foot_top - 1 mm
+        top = -room.open
+    }
+    join far_inner.hollow on walls {
+        left = w + to_shaft - 8 mm
+        front = half + web_b
+        top = -room.open
+    }
+    join far_right.hollow on walls {
+        left = w + past_seat
+        front = half + web_b
+        top = -room.open
+    }
+    join slot.hollow on walls {
+        left = w + to_slot
+        front = half + web_f
+        top = -room.open
+    }
+    let at_right = -p.floor_left - fall * past_seat
+    let to_left = -p.floor_left - fall * to_seat
+    let corner_a = if band { SeatCorner(seat: m, deep: to_left, fall: fall, shoulder: true) }
+    let corner_b = if band { SeatCorner(seat: m, deep: at_right, fall: fall, shoulder: false, right: true) }
+    let corner_c = if band { SeatCorner(seat: m, deep: to_left, fall: fall, shoulder: false, back: true) }
+    let corner_d = if band { SeatCorner(seat: m, deep: at_right, fall: fall, shoulder: true, right: true, back: true) }
+    join corner_a.room on walls {
+        left = w + to_seat - (if band { corner_a.lap } else { 0 mm })
+        front = half + seat_f - 2 mm
+        top = -1 mm
+    }
+    join corner_b.room on walls {
+        left = w + past_seat - (if band { corner_b.toe } else { 0 mm })
+        front = half + seat_f - 2 mm
+        top = -1 mm
+    }
+    join corner_c.room on walls {
+        left = w + to_seat - (if band { corner_c.lap } else { 0 mm })
+        front = half + seat_b + 2 mm - (if band { corner_c.long } else { 0 mm })
+        top = -1 mm
+    }
+    join corner_d.room on walls {
+        left = w + past_seat - (if band { corner_d.toe } else { 0 mm })
+        front = half + seat_b + 2 mm - (if band { corner_d.long } else { 0 mm })
+        top = -1 mm
+    }
+    let low_web = 3 mm
+    let beside_f = web_f - m.corner
+    let beside_b = web_b + m.corner
+    let tab_f = m.web_y - m.tab_half
+    let tab_b = m.web_y + m.tab_half
+    web_left = cut(if band { extrude(view: "top", length: low_web + 1 mm, outline: [[slot_r - 1 mm, web_f], [seat_l - m.tab, web_f], [seat_l - m.tab, beside_f], [seat_l, beside_f], [seat_l, tab_f], [seat_l - m.tab, tab_f], [seat_l - m.tab, tab_b], [seat_l, tab_b], [seat_l, beside_b], [seat_l - m.tab, beside_b], [seat_l - m.tab, web_b], [slot_r - 1 mm, web_b]]) })
+    web_right = cut(if band { extrude(view: "top", length: low_web + 1 mm, outline: [[seat_r + m.tab, web_f], [in_r - m.corner, web_f], [in_r - m.corner, beside_f], [in_r, beside_f], [in_r, beside_b], [in_r - m.corner, beside_b], [in_r - m.corner, web_b], [seat_r + m.tab, web_b], [seat_r + m.tab, beside_b], [seat_r, beside_b], [seat_r, tab_b], [seat_r + m.tab, tab_b], [seat_r + m.tab, tab_f], [seat_r, tab_f], [seat_r, beside_f], [seat_r + m.tab, beside_f]]) })
+    join web_left on walls {
+        left = slot_r - 1 mm - xl
+        front = half + beside_f
+        top = -1 mm
+    }
+    join web_right on walls {
+        left = seat_r - xl
+        front = half + beside_f
+        top = -1 mm
     }
     let edge = RimLine(p: p)
     rim = extrude(view: "top", length: p.rim_down, start_round: rim_round, outline: edge.line)
@@ -525,7 +593,8 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let cove = min(0.6 * w, out - 2.5 mm)
     drain_boss = cylinder(view: drain_view, d: 1.8 * plug_d, length: out + 1 mm, start_round: 2 mm)
     drain_foot = revolve(view: drain_view, sweep: 180 deg, outline: [[0 mm, 0 mm], [0 mm, 0.9 * plug_d], [cove, 0.9 * plug_d, cove - 0.01 mm], [cove, 0.9 * plug_d + cove], [cove + 1 mm, 0.9 * plug_d + cove], [cove + 1 mm, 0 mm]])
-    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: 2 * w + out + 2 mm, cad: Cad { thread: Thread { size: "M${plug_d / (1 mm)}", pitch: 1.5 mm } }))
+    drain_hole = cut(cylinder(view: drain_view, d: plug_d, length: w + out + 2 mm, cad: Cad { thread: Thread { size: "M${plug_d / (1 mm)}", pitch: 1.5 mm } }))
+    drain_mouth = cut(cylinder(view: drain_view, d: plug_d - 1.1 mm, length: w))
     join drain_boss on walls {
         left = if p.drain_right { p.length - 1 mm } else { -out }
         front = axis_y
@@ -538,7 +607,12 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         bottom = drain_at
     }
     join drain_hole on walls {
-        left = if p.drain_right { p.length - 2 * w } else { -out - 2 mm }
+        left = if p.drain_right { p.length - w } else { -out - 2 mm }
+        front = axis_y
+        bottom = drain_at
+    }
+    join drain_mouth on walls {
+        left = if p.drain_right { p.length - 2 * w } else { w }
         front = axis_y
         bottom = drain_at
     }

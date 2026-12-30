@@ -169,7 +169,12 @@ pub part SupportStud() {
     code = "M16x65"
     material = "CT3"
     cad = Cad { whole: true }
-    body = cylinder(d: 16 mm, length: 65 mm, start_chamfer: 1.5 mm, end_chamfer: 1.5 mm, cad: Cad { thread: Thread { size: "M16", pitch: 2 mm } })
+    let threaded = Cad { thread: Thread { size: "M16", pitch: 2 mm } }
+    body = cylinder(d: 16 mm, length: 23 mm, start_chamfer: 1.5 mm, cad: threaded)
+    shank = cylinder(d: 16 mm, length: 23 mm)
+    root = cylinder(d: 16 mm, length: 19 mm, end_chamfer: 1.5 mm, cad: threaded)
+    join shank on body.end
+    join root on shank.end
 }
 
 pub part MiddleSupportAssembly(seat: MiddleSeat) {

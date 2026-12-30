@@ -32,10 +32,17 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
     shell = max(9 mm, 0.06 * bore)
     crown_r = bore / 2 + shell
     bolt_x = bore / 2 + 0.4 * d + d
-    half = bolt_x + 1.4 * d
+    half = bolt_x + 1.53 * d
     ear = 1.4 * d
     hole = d + 1.5 mm
     web = 0.35 * width
+    web_y = y + 0.035 * width
+    corner = 5 mm
+    shoulder = 0.105 * width
+    shoulder_left = 0.23 * width
+    shoulder_right = 0.175 * width
+    tab = 0.06 * width
+    tab_half = 0.05 * width
     notch = if shaft_d > 0 mm { shaft_d + 20 mm } else { 4 mm }
 }
 
