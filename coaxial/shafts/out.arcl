@@ -8,6 +8,8 @@ use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim}
 
 use std.mcad.bearings.rolling.{ball_bearing}
 
+use std.mcad.fasteners.bolt.{stud}
+
 use std.mcad.fasteners.nut.{nut}
 
 use std.mcad.fasteners.pin.{taper_pin}
@@ -20,7 +22,7 @@ use std.mcad.seals.seal.{lip_seal}
 
 use std.mcad.shape.{Teeth, cylinder, involute, revolve, tube}
 
-use std.paper.sheet.{Cad, Thread}
+use std.paper.sheet.{Cad}
 
 pub part OutShaftSolid() {
     about = "Turned C45 output shaft III coaxial with shaft I carrying slow wheel z4 and 217 bearings"
@@ -163,27 +165,13 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     }
 }
 
-pub part SupportStud() {
-    about = "Stud for the middle bearing cap, screwed into the pedestal"
-    name = "Stud"
-    code = "M16x65"
-    material = "CT3"
-    cad = Cad { whole: true }
-    let threaded = Cad { thread: Thread { size: "M16", pitch: 2 mm } }
-    body = cylinder(d: 16 mm, length: 23 mm, start_chamfer: 1.5 mm, cad: threaded)
-    shank = cylinder(d: 16 mm, length: 23 mm)
-    root = cylinder(d: 16 mm, length: 19 mm, end_chamfer: 1.5 mm, cad: threaded)
-    join shank on body.end
-    join root on shank.end
-}
-
 pub part MiddleSupportAssembly(seat: MiddleSeat) {
     about = "Bearing support between the two shafts on one line: sleeve, thrust ring, split cap, M16x65 studs and 8x60 pins"
     sleeve = MiddleSleeve()
     thrust = ThrustRing()
     cap = MiddleCap(item_name: "Middle bearing cap", seat: seat, metal: "GX 15-32")
-    studs = SupportStud()
-    studs_far = SupportStud()
+    studs = stud(size: .M16, length: 65 mm, into: seat.stud_deep, metal: "CT3")
+    studs_far = stud(size: .M16, length: 65 mm, into: seat.stud_deep, metal: "CT3")
     nuts = nut(size: .M16, metal: "CT3")
     nuts_far = nut(size: .M16, metal: "CT3")
     washers = spring_washer(size: .M16, metal: "65Mn")
@@ -205,13 +193,13 @@ pub part MiddleSupportAssembly(seat: MiddleSeat) {
         left = bolt_a
         front = near
         centred = true
-        lift = 21 mm
+        lift = 65 mm - seat.ear - 0.2 mm
     }
     join studs_far in cap.ears.top {
         left = bolt_b
         front = far
         centred = true
-        lift = 21 mm
+        lift = 65 mm - seat.ear - 0.2 mm
     }
     join washers on cap.ears.top {
         left = bolt_a

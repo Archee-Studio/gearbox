@@ -4,7 +4,7 @@ use std.mcad.fasteners.bolt.{bolt_nominal_dia}
 
 use std.mcad.fasteners.hole.{hole}
 
-use std.mcad.shape.{block, cylinder, extrude, revolve, tube}
+use std.mcad.shape.{Arc, block, cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad}
 
@@ -73,7 +73,12 @@ pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
     let r = seat.corner
     let left_at = seat.shoulder_left
     let right_at = wide - seat.shoulder_right
-    ears = extrude(view: "top", length: seat.ear, outline: [[0 mm, wide, r], [0 mm, left_at + cut_in], [cut_in, left_at], [cut_in, 0 mm, r], [end, 0 mm, r], [end, right_at - cut_in], [end - cut_in, right_at], [end - cut_in, wide, r]])
+    ears = extrude(view: "top", length: seat.ear, end_round: r, outline: [[0 mm, wide, r], [0 mm, left_at + cut_in], [cut_in, left_at, 2 mm], [cut_in, 0 mm, r], [end, 0 mm, r], [end, right_at - cut_in], [end - cut_in, right_at, 2 mm], [end - cut_in, wide, r]])
+    let low = seat.ear + 0.2 mm
+    let out = sqrt((seat.crown_r + r) ^ 2 - (low + r) ^ 2)
+    let near = seat.crown_r / (seat.crown_r + r)
+    neck_left = extrude(view: "front", length: wide, outline: [[1 mm - near * out, low - 1 mm], [1 mm - near * out, near * (low + r)], [-near * out, near * (low + r)], Arc { at: [-out, low + r], r: r, hollow: true }, [-out, low], [-out, low - 1 mm]])
+    neck_right = extrude(view: "front", length: wide, outline: [[near * out - 1 mm, low - 1 mm], [out, low - 1 mm], [out, low], Arc { at: [out, low + r], r: r, hollow: true }, [near * out, near * (low + r)], [near * out - 1 mm, near * (low + r)]])
     tab_left = block(length: seat.tab, width: 2 * seat.tab_half, height: seat.ear)
     tab_right = block(length: seat.tab, width: 2 * seat.tab_half, height: seat.ear)
     bore = cut(cylinder(view: "front", d: seat.bore, length: seat.width))
@@ -88,6 +93,16 @@ pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
     join ears on crown {
         centred = true
         bottom = seat.crown_r + 0.2 mm
+    }
+    join neck_left on crown {
+        left = seat.crown_r - out
+        front = 0 mm
+        bottom = seat.crown_r + low - 1 mm
+    }
+    join neck_right on crown {
+        left = seat.crown_r + near * out - 1 mm
+        front = 0 mm
+        bottom = seat.crown_r + low - 1 mm
     }
     join tab_left on crown {
         left = seat.crown_r - seat.half - seat.tab

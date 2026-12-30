@@ -42,7 +42,9 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
     crown_r = bore / 2 + shell
     bolt_x = bore / 2 + 0.4 * d + d
     half = bolt_x + 1.53 * d
-    ear = 1.4 * d
+    ear = 2.47 * d
+    stud_deep = 1.375 * d
+    stud_tap = 1.61 * d
     hole = d + 1.5 mm
     web = 0.35 * width
     web_y = y + 0.035 * width

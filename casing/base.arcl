@@ -428,7 +428,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         top = 0 mm
     }
     bore_middle = cut(if m.used { cylinder(view: "front", d: m.bore @ H7, length: m.width) })
-    let stud_thread = 32.7 mm
+    let stud_thread = m.stud_tap
     let stud_core = 6.75 mm
     let stud_tip = [[0 mm, 0 mm], [stud_core / tan(60 deg), stud_core], [stud_core / tan(60 deg) + 6 mm, stud_core], [stud_core / tan(60 deg) + 6 mm, 0 mm]]
     middle_taps = cut(cylinder(view: "top", d: 16 mm, length: if m.used { stud_thread } else { 4 mm }, cad: Cad { thread: Thread { size: "M16", pitch: 2 mm } }))

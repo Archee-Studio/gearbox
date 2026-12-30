@@ -70,7 +70,7 @@ pub part BreatherFilter(d: Length = 26.8 mm) {
 }
 
 pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_d: Length = 32.3 mm, mouth_d: Length = 27 mm, room_d: Length = 18.4 mm, skirt_len: Length = 16 mm, vent_d: Length = 3 mm) {
-    about = "Knurled breather cap; six vent holes under its rim lead into the room above the filter"
+    about = "Knurled breather cap; four vent holes under its rim lead into the room above the filter"
     name = "Breather cap"
     material = "S235"
     require (skirt_d - mouth_d) / 2 >= 2 mm && mouth_d > room_d, "breather skirt ring thickness"
@@ -87,7 +87,7 @@ pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_
     }
     join vent_holes in skirt.side {
         at = 2 mm
-        around = [30, 90, 150] deg
+        around = [45, 135] deg
     }
 }
 
