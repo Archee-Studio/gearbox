@@ -1,0 +1,73 @@
+use specs.{SplitSpec}
+use std.mcad.drives.coupling.{
+    ic411_vfd_torque_factor,
+    modal_clearance_ok,
+    motor_startup_time_s,
+    reflected_inertia,
+    torsional_natural_freq_hz,
+}
+use std.norms.iso.welds_joints.{
+    eurocode3_fillet_weld_util,
+    iiw_carbon_equivalent,
+    iiw_fat_life_cycles,
+    iso_2553_effective_length_ok,
+    iso_2553_fillet_throat,
+    iso_2553_weld_area,
+    weld_preheat_required,
+}
+
+test "1. Split drivetrain dynamics: torsional resonance, startup time, and IC411 VFD derating" {
+    let s = SplitSpec()
+    let i_tot: Ratio = s.ratio_1 * s.ratio_2 * s.ratio_chain
+    let j_motor: Inertia = 0.089 kg * m2
+    let j_conveyor: Inertia = 192.0 kg * m2
+    let j_load_ref: Inertia = reflected_inertia(j_conveyor, i_tot)
+    let j_total: Inertia = j_motor + j_load_ref
+    let k_coupling: Torque = 3800 Nm
+    let f_mode: Frequency = torsional_natural_freq_hz(k_coupling, j_motor, j_load_ref)
+    let f_shaft_i: Frequency = s.speed_i / (2.0 * pi * (1 rad))
+    let t_startup: Time = motor_startup_time_s(j_total, s.speed_i, 70 Nm)
+
+    require abs(i_tot - 24.625) < 0.01, "total ratio matches SplitSpec 24.62"
+    require abs(f_mode - 37.22 Hz) < 0.08 Hz, "two-mass torsional mode near 37.22 Hz"
+    require modal_clearance_ok(f_mode, f_shaft_i, 0.20), "clears 24.33 Hz Shaft I 1X excitation"
+    require modal_clearance_ok(f_mode, 50 Hz, 0.20), "clears 50 Hz electrical line harmonic"
+    require modal_clearance_ok(f_mode, 100 Hz, 0.20), "clears 100 Hz 2X electrical harmonic"
+    require t_startup < 4.0 s && abs(t_startup - 0.886 s) < 0.02 s, "startup completes well under 4.0 s"
+
+    let derate_50: Ratio = ic411_vfd_torque_factor(50 Hz, 50 Hz)
+    let derate_25: Ratio = ic411_vfd_torque_factor(25 Hz, 50 Hz)
+    let derate_18: Ratio = ic411_vfd_torque_factor(18 Hz, 50 Hz)
+    let derate_10: Ratio = ic411_vfd_torque_factor(10 Hz, 50 Hz)
+    let torque_demand_ratio: Ratio = 1.0
+    require derate_50 >= torque_demand_ratio && derate_25 >= torque_demand_ratio, "IC411 holds 100% torque at 25-50 Hz"
+    require derate_18 < torque_demand_ratio, "NEGATIVE: IC411 TEFC overheats at 18 Hz / 100% torque without forced cooling"
+    require derate_10 >= 0.50 && derate_10 <= 0.70, "IC411 derates to 50-70% torque band at 10 Hz"
+}
+
+test "2. C45 vs S235 welded housing trade study under Shaft III 7473 N bearing load" {
+    let s = SplitSpec()
+    let cev_c45: Ratio = iiw_carbon_equivalent(0.45, 0.70, 0.0, 0.0, 0.0, 0.0, 0.0)
+    let cev_s235: Ratio = iiw_carbon_equivalent(0.17, 1.08, 0.0, 0.0, 0.0, 0.0, 0.0)
+    let preheat_c45: Bool = weld_preheat_required(cev_c45)
+    let preheat_s235: Bool = weld_preheat_required(cev_s235)
+    let weld_cold_ok_c45: Bool = !preheat_c45
+    let weld_cold_ok_s235: Bool = !preheat_s235
+
+    require abs(cev_c45 - 0.5667) < 0.002 && preheat_c45 && !weld_cold_ok_c45, "NEGATIVE: plain C45 (CEV 0.57) refuses cold weld without 250 C preheat"
+    require abs(cev_s235 - 0.35) < 0.002 && !preheat_s235 && weld_cold_ok_s235, "S235 plate (CEV 0.35) welds without preheat"
+
+    let leg_z: Length = 8 mm
+    let throat_a: Length = iso_2553_fillet_throat(leg_z)
+    let eff_len: Length = 200 mm
+    let weld_area: Area = iso_2553_weld_area(throat_a, eff_len)
+    let comp: Stress = s.fr3_a / (sqrt(2.0) * weld_area)
+    let util_s235: Ratio = eurocode3_fillet_weld_util(comp, comp, 0 MPa, 360 MPa, 0.80, 1.25)
+    let fat_cycles: Ratio = iiw_fat_life_cycles(71.0, 35.0)
+    let util_overloaded: Ratio = eurocode3_fillet_weld_util(180 MPa, 180 MPa, 80 MPa, 360 MPa, 0.80, 1.25)
+
+    require iso_2553_effective_length_ok(eff_len, leg_z), "10 mm housing boss weld satisfies ISO 2553 min effective length"
+    require util_s235 > 0.0 && util_s235 < 0.05 && util_s235 <= 1.0, "S235 fillet weld passes EN 1993-1-8 under 7473 N Shaft III load"
+    require fat_cycles > 2000000.0, "FAT 71 fillet toe exceeds 2e6 cycles at 35 MPa stress range"
+    require util_overloaded > 1.0, "NEGATIVE: overloaded fillet fails EN 1993-1-8 utilization"
+}
