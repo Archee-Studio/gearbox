@@ -253,7 +253,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
     let eye_left_line = if p.round_roof { [[p.first.x, zt], [xl, zt], [xl, 0 mm], [p.first.x - zt + w / 2, 0 mm], Arc { at: [p.first.x, 0 mm], r: zt - w / 2, hollow: true, round: 0 mm }, [p.first.x, zt - w / 2]] } else { [[p.left_top + p.roof_run, zt - w / 2], [p.left_top + p.roof_run, zt], [eye_out_l, zt], [eye_out_l, p.eye_left_foot], [p.left_top, zt - w / 2]] }
     let eye_h = p.eye_width / 2
     let soft_top = p.eye_top > 0 mm
-    let eye_plate = [[-eye_h, 0 mm], [-eye_h, zt, p.eye_top], [eye_h, zt, p.eye_top], [eye_h, 0 mm]]
+    let eye_plate = [[-eye_h, 0 mm], [-eye_h, zt - p.eye_drop, p.eye_top], [eye_h, zt - p.eye_drop, p.eye_top], [eye_h, 0 mm]]
     eye_left = if soft_top { extrude(view: "left", length: p.first.x - xl, outline: eye_plate) } else { extrude(view: "front", length: p.eye_width, outline: eye_left_line) }
     let eye_right_line = if p.round_roof { [[p.last.x, zt - w / 2], Arc { at: [p.last.x, 0 mm], r: zt - w / 2, hollow: true, round: 0 mm }, [p.last.x + zt - w / 2, 0 mm], [xr, 0 mm], [xr, zt], [p.last.x, zt]] } else if e.used { [[p.right_top - p.roof_run, zt], [p.right_top - p.roof_run, zt - w / 2], [p.right_top, zt - w / 2], [mid_wall, mid_knee], [mid_wall, end_half - 2 mm], [e.face, end_half - 2 mm], [e.face, end_half], [eye_out_r, knee, 40 mm], [eye_out_r, zt]] } else { [[p.right_top - p.roof_run, zt], [p.right_top - p.roof_run, zt - w / 2], [p.right_top, zt - w / 2], [eye_out_r, p.eye_right_foot], [eye_out_r, zt]] }
     eye_right = if soft_top { extrude(view: "left", length: xr - p.last.x, outline: eye_plate) } else { extrude(view: "front", length: p.eye_width, outline: eye_right_line) }
@@ -279,12 +279,12 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
     join eye_left on walls {
         left = eye_out_l - x0
         centred = true
-        top = 0 mm
+        top = p.eye_drop
     }
     join eye_right on walls {
         left = if p.round_roof { p.last.x - x0 } else { p.right_top - p.roof_run - x0 }
         centred = true
-        top = 0 mm
+        top = p.eye_drop
     }
     join eye_left_hole in eye_left.front {
         from = walls
