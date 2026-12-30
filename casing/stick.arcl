@@ -20,15 +20,23 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     root_half = half * cs
     root_rise = half * sn
     root = extrude(view: "front", length: 4 mm, outline: [[-half * cs, -half * sn], [half * cs, half * sn], [half * cs, -half * sn]])
-    tube = if across > 0 mm { extrude(length: long, end_round: 0.45 * wall, outline: [[-boss_w / 2, -r, boss_w / 2], [boss_w / 2, -r, boss_w / 2], [boss_w / 2, r, boss_w / 2], [-boss_w / 2, r, boss_w / 2]]) } else { cylinder(d: boss_d, length: long, end_round: 0.45 * wall) }
+    let sw = boss_w / 2
+    let tip = 0.55 * sw
+    let side_v = -0.25 * r
+    let lean = atan((sw - tip) / (r + side_v))
+    let tip_r = 0.9999 * tip / tan((90 deg - lean) / 2)
+    let side_r = 5 * sw
+    tube = if across > 0 mm { extrude(length: long, end_round: 0.45 * wall, outline: [[-tip, -r, tip_r], [tip, -r, tip_r], [sw, side_v, side_r], [sw, r, sw], [-sw, r, sw], [-sw, side_v, side_r]]) } else { cylinder(d: boss_d, length: long, end_round: 0.45 * wall) }
     join tube on root.side1 {
         centred = true
     }
     blend = bend * wall
     let turn_x = -blend * cos(0.5 * tilt)
     let turn_z = -(r + blend + (turn_x + out) * cs) / sn
-    let sw = boss_w / 2
-    skirt = revolve(view: "front", sweep: tilt, outline: [[-sw, blend, sw], [-sw, blend + r + 0.01 mm], [sw, blend + r + 0.01 mm], [sw, blend, sw]])
+    let past = blend + r + 0.01 mm
+    let drop = [[-tip, blend, tip_r], [-sw, blend + r + side_v, side_r], [-sw, past + r / 2], [sw, past + r / 2], [sw, blend + r + side_v, side_r], [tip, blend, tip_r]]
+    let round_skirt = [[-sw, blend, sw], [-sw, past], [sw, past], [sw, blend, sw]]
+    skirt = revolve(view: "front", sweep: tilt, outline: if across > 0 mm { drop } else { round_skirt })
     join skirt on root {
         left = root_half - root_x + turn_x
         centred = true
