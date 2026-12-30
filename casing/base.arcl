@@ -497,7 +497,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
         front = axis_y
         bottom = drain_at
     }
-    let stick = StickBoss(wall: w, thread_d: p.stick_d, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall, bend: p.stick_bend)
+    let stick = StickBoss(wall: w, thread_d: p.stick_d, out: p.stick_out * w, tilt: p.stick_tilt, thick: p.stick_wall, bend: p.stick_bend, across: p.stick_across)
     join stick.root on walls {
         left = stick.root_x - stick.root_half
         front = axis_y - 2 mm
@@ -506,11 +506,11 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let stick_past = stick.root_x + stick.boss_d / 2 * cos(p.stick_tilt) - w
     let stick_low = p.stick_z - stick.long * cos(p.stick_tilt) - stick.boss_d / 2 * sin(p.stick_tilt)
     let stick_rise = stick.boss_d * sin(p.stick_tilt) + stick_past / tan(p.stick_tilt)
-    let trimmed = stick_past > 0.1 mm
-    stick_trim = cut(if trimmed { block(length: stick_past + 0.1 mm, width: stick.boss_d + 1 mm, height: stick_rise + 0.1 mm) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    let trimmed = stick_past > 0.1 mm && p.stick_across == 0 mm
+    stick_trim = cut(if trimmed { block(length: stick_past + 0.1 mm, width: stick.boss_w + 1 mm, height: stick_rise + 0.1 mm) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join stick_trim on walls {
         left = if trimmed { w } else { mid }
-        front = if trimmed { axis_y - stick.boss_d / 2 - 0.5 mm } else { hide_y }
+        front = if trimmed { axis_y - stick.boss_w / 2 - 0.5 mm } else { hide_y }
         top = if trimmed { -stick_low - stick_rise } else { 2 * w }
     }
     pin_left = cut(if pinned { revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, p.pin_end], [p.rim_down, p.pin_split], [p.rim_down, 0 mm]]) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })

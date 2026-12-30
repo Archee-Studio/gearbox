@@ -1,14 +1,15 @@
-use std.mcad.shape.{cylinder, extrude, revolve}
+use std.mcad.shape.{block, cylinder, extrude, revolve}
 
 use std.paper.sheet.{Cad, Thread}
 
-pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: Angle = 30 deg, thick: Ratio = 1.25, bend: Ratio = 0.6) require out > 0 mm, "the seat of the dipstick stands outside the wall" {
+pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: Angle = 30 deg, thick: Ratio = 1.25, bend: Ratio = 0.6, across: Length = 0 mm) require out > 0 mm, "the seat of the dipstick stands outside the wall" {
     about = "The wall folded out to a slanted seat for the dipstick: a round boss outside and one chamber of even wall inside, open to the room, so that the stick hangs free; the seat centre is out from the wall face"
     let sn = sin(tilt)
     let cs = cos(tilt)
     boss_d = thread_d + 2 * thick * wall
     core_d = boss_d - 1.8 * wall
     thread_length = 1.2 * wall
+    boss_w = if across > 0 mm { across } else { boss_d }
     let r = boss_d / 2
     let c = core_d / 2
     long = (out + c * cs + 1.1 * wall) / sn
@@ -19,14 +20,15 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     root_half = half * cs
     root_rise = half * sn
     root = extrude(view: "front", length: 4 mm, outline: [[-half * cs, -half * sn], [half * cs, half * sn], [half * cs, -half * sn]])
-    tube = cylinder(d: boss_d, length: long, end_round: 0.45 * wall)
+    tube = if across > 0 mm { extrude(length: long, end_round: 0.45 * wall, outline: [[-boss_w / 2, -r, boss_w / 2], [boss_w / 2, -r, boss_w / 2], [boss_w / 2, r, boss_w / 2], [-boss_w / 2, r, boss_w / 2]]) } else { cylinder(d: boss_d, length: long, end_round: 0.45 * wall) }
     join tube on root.side1 {
         centred = true
     }
     blend = bend * wall
     let turn_x = -blend * cos(0.5 * tilt)
     let turn_z = -(r + blend + (turn_x + out) * cs) / sn
-    skirt = revolve(view: "front", sweep: tilt, outline: [[-r, blend, r], [-r, blend + r + 0.01 mm], [r, blend + r + 0.01 mm], [r, blend, r]])
+    let sw = boss_w / 2
+    skirt = revolve(view: "front", sweep: tilt, outline: [[-sw, blend, sw], [-sw, blend + r + 0.01 mm], [sw, blend + r + 0.01 mm], [sw, blend, sw]])
     join skirt on root {
         left = root_half - root_x + turn_x
         centred = true
@@ -41,7 +43,7 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     let low_r = blend + wall
     let top_in = top_r * tan((90 deg - tilt) / 2) + 0.05 mm
     let low_in = low_r * tan(tilt / 2) + 0.05 mm
-    chamber = cut(extrude(view: "front", length: 1.6 * c, outline: [[xa, za, soft], [wall, zb, top_r], [wall, zb + top_in], [wall + 1 mm, zb + top_in], [wall + 1 mm, zc - low_in], [wall, zc - low_in], [wall, zc, low_r]]))
+    chamber = cut(extrude(view: "front", length: if across > 0 mm { boss_w - 0.7 * wall } else { 1.6 * c }, outline: [[xa, za, soft], [wall, zb, top_r], [wall, zb + top_in], [wall + 1 mm, zb + top_in], [wall + 1 mm, zc - low_in], [wall, zc - low_in], [wall, zc, low_r]]))
     join chamber on root {
         left = root_half - root_x + xa + soft * (cs + sn - 1)
         centred = true
