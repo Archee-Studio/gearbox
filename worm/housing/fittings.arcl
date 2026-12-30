@@ -67,7 +67,7 @@ pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_
     name = "Breather cap"
     material = "S235"
     require (skirt_d - skirt_bore) / 2 >= 2 mm, "breather skirt ring thickness"
-    head = cylinder(d: collar_d, length: head_len, end_chamfer: 0.8 mm, cad: Cad { knurl: "diamond" })
+    head = cylinder(d: collar_d, length: head_len, cad: Cad { knurl: "diamond" })
     skirt = tube(d: skirt_d, bore: skirt_bore, length: skirt_len)
     baffle = cylinder(d: 10 mm, length: 1.5 mm, end_chamfer: 0.5 mm)
     vent_holes = cut(cylinder(d: vent_d, length: skirt_d + 1.7 mm))
