@@ -180,9 +180,13 @@ pub part MiddleSupportAssembly(seat: MiddleSeat) {
     thrust = ThrustRing()
     cap = MiddleCap(item_name: "Middle bearing cap", seat: seat, metal: "GX 15-32")
     studs = SupportStud()
+    studs_far = SupportStud()
     nuts = nut(size: .M16)
+    nuts_far = nut(size: .M16)
     washers = spring_washer(size: .M16)
+    washers_far = spring_washer(size: .M16)
     pins = taper_pin(d: 8 mm, length: 60 mm)
+    pins_far = taper_pin(d: 8 mm, length: 60 mm)
     let bolts = [seat.half - seat.bolt_x, seat.half + seat.bolt_x]
     join thrust on sleeve.body {
         at = 43 mm
@@ -190,23 +194,52 @@ pub part MiddleSupportAssembly(seat: MiddleSeat) {
     join cap.crown on sleeve.body {
         at = 5.6 mm
     }
+    let near = seat.width / 2 - seat.skew
+    let far = seat.width / 2 + seat.skew
+    let bolt_a = seat.half - seat.bolt_x
+    let bolt_b = seat.half + seat.bolt_x
     join studs in cap.ears.top {
-        left = bolts
+        left = bolt_a
+        front = near
+        centred = true
+        lift = 21 mm
+    }
+    join studs_far in cap.ears.top {
+        left = bolt_b
+        front = far
         centred = true
         lift = 21 mm
     }
     join washers on cap.ears.top {
-        left = bolts
+        left = bolt_a
+        front = near
+        centred = true
+    }
+    join washers_far on cap.ears.top {
+        left = bolt_b
+        front = far
         centred = true
     }
     join nuts on cap.ears.top {
-        left = bolts
+        left = bolt_a
+        front = near
+        centred = true
+        lift = 3.5 mm
+    }
+    join nuts_far on cap.ears.top {
+        left = bolt_b
+        front = far
         centred = true
         lift = 3.5 mm
     }
     join pins in cap.ears.top {
-        left = bolts
-        front = 14 mm
+        left = bolt_a
+        front = far
+        lift = 2 mm
+    }
+    join pins_far in cap.ears.top {
+        left = bolt_b
+        front = near
         lift = 2 mm
     }
 }

@@ -364,14 +364,20 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     }
     bore_middle = cut(if m.used { cylinder(view: "front", d: m.bore @ H7, length: m.width) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     middle_taps = cut(cylinder(view: "top", d: 16 mm, length: if m.used { 36 mm } else { 4 mm }, cad: Cad { thread: Thread { size: "M16", pitch: 2 mm } }))
+    middle_taps_far = cut(cylinder(view: "top", d: 16 mm, length: if m.used { 36 mm } else { 4 mm }, cad: Cad { thread: Thread { size: "M16", pitch: 2 mm } }))
     join bore_middle on walls {
         left = if m.used { m.x - xl } else { mid }
         back = half - m.y - m.width / 2
         top = if m.used { 0 mm } else { 2 * w }
     }
     join middle_taps on walls {
-        left = if m.used { [m.x - m.bolt_x - xl, m.x + m.bolt_x - xl] } else { [mid] }
-        back = half - m.y
+        left = if m.used { m.x - m.bolt_x - xl } else { mid }
+        back = half - m.y + m.skew
+        top = if m.used { 0 mm } else { 2 * w }
+    }
+    join middle_taps_far on walls {
+        left = if m.used { m.x + m.bolt_x - xl } else { mid }
+        back = half - m.y - m.skew
         top = if m.used { 0 mm } else { 2 * w }
     }
     bore_c = cut(if c.used { cylinder(view: "front", d: c.bore @ H7, length: bore_len) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })

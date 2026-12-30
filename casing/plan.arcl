@@ -26,7 +26,7 @@ pub part EndSeat(face: Length, y: Length, bore: Length, side: Length, bolt_x: Le
 
 pub fn no_end_seat() -> EndSeat { EndSeat(face: 0 mm, y: 0 mm, bore: 1 mm, side: 2 mm, bolt_x: 0 mm, bolt_y: 0 mm, cap_bolt: 0 mm, used: false) }
 
-pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: Length = 0 mm, bolt: BoltSize = .M16, used: Bool = true) require bore > 0 mm && width > 0 mm, "a middle seat needs a bore and a width" {
+pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: Length = 0 mm, bolt: BoltSize = .M16, skew: Length = 0 mm, used: Bool = true) require bore > 0 mm && width > 0 mm, "a middle seat needs a bore and a width" {
     about = "A split bearing seat inside the housing, on a pedestal and a cross wall; shaft_d is the other shaft that passes the cross wall"
     let d = bolt_nominal_dia(bolt)
     shell = max(9 mm, 0.06 * bore)
