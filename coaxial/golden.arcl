@@ -44,7 +44,7 @@ pub part CoaxialReducer() {
         centred = true
     }
     insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
-    insp_cover = WindowCover(lid: lid, metal: "GX 15-32", bolt: p.lid_bolt, thick: 6 mm, edge: 1.5 mm)
+    insp_cover = WindowCover(lid: lid, metal: "GX 15-32", bolt: p.lid_bolt, thick: 6 mm, boss: 6 mm, reach: 21.5 mm, edge: 1.5 mm)
     breather = BreatherPlug(plain: true)
     insp_bolt = bolt(size: p.lid_bolt, length: 20 mm, metal: "CT3")
     join insp_gasket on lid.pad.top {

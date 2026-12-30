@@ -28,14 +28,14 @@ pub part WindowGasket(lid: CasingLid, bolt: BoltSize = .M10) {
     }
 }
 
-pub part WindowCover(lid: CasingLid, metal: Text, bolt: BoltSize = .M10, thick: Length = 7 mm, boss: Length = 0 mm, edge: Length = 2 mm, soft: Bool = false) require thick >= 5 mm && edge < thick, "the cover is a plate" {
+pub part WindowCover(lid: CasingLid, metal: Text, bolt: BoltSize = .M10, thick: Length = 7 mm, boss: Length = 0 mm, reach: Length = 26 mm, edge: Length = 2 mm, soft: Bool = false) require thick >= 5 mm && edge < thick, "the cover is a plate" {
     about = "Inspection cover: a flat plate with a hole for the breather thread; boss is the height of a local boss under a thin plate, edge the chamfer of its upper edge or, when soft, the cast round"
     name = "Inspection cover"
     material = metal
     length = lid.window_length + 2 * lid.window_edge
     width = lid.window_width + 2 * lid.window_side
     body = extrude(view: "top", length: thick, outline: [[0 mm, 0 mm, 6 mm], [length, 0 mm, 6 mm], [length, width, 6 mm], [0 mm, width, 6 mm]], end_chamfer: if soft { 0 mm } else { edge }, end_round: if soft { edge } else { 0 mm })
-    under = revolve(view: "top", outline: if boss > 0 mm { [[0 mm, 0 mm], [0 mm, 20 mm, 1.5 mm], [boss, 26 mm], [boss + 1 mm, 26 mm], [boss + 1 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 26 mm], [thick - 2 mm, 26 mm], [thick - 2 mm, 0 mm]] })
+    under = revolve(view: "top", outline: if boss > 0 mm { [[0 mm, 0 mm], [0 mm, reach - 0.75 * boss, 1.5 mm], [boss, reach], [boss + 1 mm, reach], [boss + 1 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 26 mm], [thick - 2 mm, 26 mm], [thick - 2 mm, 0 mm]] })
     stem_hole = cut(cylinder(view: "top", d: 27 mm, length: thick + boss + 2 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } }))
     holes = hole(d: bolt_clearance_hole(bolt), depth: thick + 2 mm)
     join under on body {
