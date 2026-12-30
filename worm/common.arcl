@@ -1,6 +1,6 @@
 use stage.bearings.{Bearing}
 
-use std.mcad.bearings.rolling.{taper_inner, taper_outer, taper_roller}
+use std.mcad.bearings.rolling.{ball_circle, ball_inner, ball_outer, taper_inner, taper_outer, taper_roller}
 
 use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
 
@@ -87,18 +87,12 @@ pub part RollingBearing(item_name: Text, code_name: Text, corner: Length = 1.5 m
     let contact = data.lean
     let wall = high - low
     let roller = taper_roller(data.d, data.od, t, data.cone, data.cup, contact)
-    let mid = (low + high) / 2
-    let half = t / 2
-    let ball = if kind == "angular" { 0.3175 * wall } else { 0.26 * wall }
-    let race = if kind == "angular" { wall / 2 - 0.5625 * ball } else { 0.3 * wall }
-    let turn = acos(0.5625)
-    let tip = ball * tan(turn / 2)
-    let side = ball * sin(turn)
+    let race = 0.3 * wall
+    let rolls = kind == "roller"
     let r_ring = min(min(corner, race * 0.4), t * 0.2)
-    let r_land = min(corner * 0.5, race * 0.25)
-    let inner_shape = if kind == "taper" { taper_inner(data.d, data.od, t, data.cone, data.cup, contact, corner) } else if kind == "angular" { [[0 mm, low, r_ring], [t, low, r_ring], [t, mid - ball, r_land], [half - tip, mid - ball, ball], [half - side, low + race], [0 mm, low + race, r_land]] } else { [[0 mm, low, r_ring], [t, low, r_ring], [t, low + race], [0 mm, low + race]] }
-    let outer_shape = if kind == "taper" { taper_outer(data.d, data.od, t, data.cone, data.cup, contact, corner) } else if kind == "angular" { [[0 mm, mid + ball, r_land], [half + tip, mid + ball, ball], [half + side, high - race], [t, high - race, r_land], [t, high, r_ring], [0 mm, high, r_ring]] } else { [[0 mm, high - race], [t, high - race], [t, high, r_ring], [0 mm, high, r_ring]] }
-    let body_shape = if kind == "taper" { roller } else if kind == "roller" { [[0.2 * t, low + race], [0.8 * t, low + race], [0.8 * t, high - race], [0.2 * t, high - race]] } else { [[half - ball, mid - ball, ball], [half + ball, mid - ball, ball], [half + ball, mid + ball, ball], [half - ball, mid + ball, ball]] }
+    let inner_shape = if kind == "taper" { taper_inner(data.d, data.od, t, data.cone, data.cup, contact, corner) } else if rolls { [[0 mm, low, r_ring], [t, low, r_ring], [t, low + race], [0 mm, low + race]] } else { ball_inner(data.d, data.od, t, corner) }
+    let outer_shape = if kind == "taper" { taper_outer(data.d, data.od, t, data.cone, data.cup, contact, corner) } else if rolls { [[0 mm, high - race], [t, high - race], [t, high, r_ring], [0 mm, high, r_ring]] } else { ball_outer(data.d, data.od, t, corner) }
+    let body_shape = if kind == "taper" { roller } else if rolls { [[0 mm, low + race], [0.6 * t, low + race], [0.6 * t, high - race], [0 mm, high - race]] } else { ball_circle(data.d, data.od) }
     inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: inner_shape)
     outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: outer_shape)
     rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: if kind == "taper" { "taper" } else if kind == "roller" { "cylinder" } else { "ball" }, slope: if kind == "roller" { 0 deg } else { contact } }, outline: body_shape)
@@ -106,7 +100,7 @@ pub part RollingBearing(item_name: Text, code_name: Text, corner: Length = 1.5 m
         at = if kind == "taper" { c } else { 0 mm }
     }
     join rollers on inner {
-        at = if kind == "taper" { roller[0][0] } else if kind == "roller" { 0.2 * t } else { half - ball }
+        at = if kind == "taper" { roller[0][0] } else if kind == "roller" { 0.2 * t } else { t / 2 - 0.1625 * (data.od - data.d) }
     }
 }
 
