@@ -1,0 +1,167 @@
+use specs.{SplitSpec, bearing_bore_d, bearing_outer_d}
+use std.core.safety.{check_life_margin, check_margin, check_stress_margin, check_temp_margin}
+use std.norms.iso.bearings.{bearing_modified_life_hours, iso_walther_viscosity_cst}
+use std.norms.iso.fasteners.{flange_joint_vdi2230, iso_898_yield_stress}
+use std.norms.iso.fits.{
+    interference_fit_din7190,
+    iso_hole_lower_dev,
+    iso_hole_upper_dev,
+    iso_shaft_lower_dev,
+    iso_shaft_upper_dev,
+}
+use std.norms.iso.gears.{gear_bending_stress, gear_pitting_stress, rate_cylindrical_stage}
+use std.norms.iso.shafts_splines.{
+    din_743_keyway_kf_b,
+    din_743_keyway_kf_t,
+    din_743_neuber_kf,
+    shaft_fatigue_din743,
+}
+use std.norms.iso.thermal.{dowson_higginson_ehl, iso_14179_housing_area, iso_14179_thermal_balance}
+
+test "1. ISO 6336-2/-3 pitting and bending ratings on SplitSpec" {
+    let s = SplitSpec()
+    let hs_c = gear_pitting_stress(
+        s.m_n1, s.z1, s.z2, s.b2, s.beta_abs, s.alpha_n,
+        s.torque_i / 2.0, s.speed_i, 1.25, 1.15, 1.10, .Grade8,
+        550 MPa, 530 MPa, 1.0, 0.96,
+    )
+    let hs_b = gear_bending_stress(
+        s.m_n1, s.z1, s.z2, s.b2, s.beta_abs,
+        s.torque_i / 2.0, s.speed_i, 1.25, 1.15, 1.10, .Grade8,
+        215 MPa, 205 MPa, 2.0, 0.98,
+    )
+    let ls = rate_cylindrical_stage(
+        s.m2, s.z3, s.z4, s.b4, 0 deg, s.alpha_n,
+        s.torque_ii, s.speed_ii, 1.25, 1.0, 1.22, .Grade8,
+        550 MPa, 530 MPa, 215 MPa, 205 MPa,
+    )
+    let m_hs_pit = check_stress_margin(.Pitting, .Low, hs_c.sigma_hg2, hs_c.sigma_h, 1.0, "HS wheel pitting", "ISO 6336-2:2019")
+    let m_hs_bend = check_stress_margin(.Bending, .Low, hs_b.sigma_fg2, hs_b.sigma_f2, 1.2, "HS wheel bending", "ISO 6336-3:2019")
+    let m_ls_pit = check_margin(.Pitting, .Low, ls.s_h_min, 1.0, "LS wheel pitting", "ISO 6336-2:2019")
+    let m_ls_bend = check_margin(.Bending, .Low, ls.s_f_min, 1.2, "LS wheel bending", "ISO 6336-3:2019")
+    require m_hs_pit.passes && abs(m_hs_pit.sf - 1.03) < 0.01, "HS wheel S_H = 1.03 passes"
+    require m_hs_bend.passes && abs(m_hs_bend.sf - 2.90) < 0.02, "HS wheel S_F = 2.90 passes"
+    require m_ls_pit.passes && abs(m_ls_pit.sf - 1.02) < 0.01, "LS wheel S_H = 1.02 passes"
+    require m_ls_bend.passes && abs(m_ls_bend.sf - 1.88) < 0.02, "LS wheel S_F = 1.88 passes"
+}
+
+test "2. DIN 743 Shaft III fatigue at shoulder and keyway" {
+    let s = SplitSpec()
+    let kf_b_sh: Ratio = din_743_neuber_kf(1.72, 2.0 mm, 650 MPa)
+    let kf_t_sh: Ratio = din_743_neuber_kf(1.33, 2.0 mm, 650 MPa)
+    let sh_bend = shaft_fatigue_din743(
+        45 mm, 650 MPa, 300 MPa, 175 MPa,
+        kf_b_sh, kf_t_sh, 6.3 um, 150 Nm, s.torque_iii, 0.15 * s.torque_iii,
+    )
+    let kw = shaft_fatigue_din743(
+        55 mm, 650 MPa, 300 MPa, 175 MPa,
+        din_743_keyway_kf_b(650 MPa), din_743_keyway_kf_t(650 MPa),
+        12.5 um, 316.3 Nm, s.torque_iii, 0.15 * s.torque_iii,
+    )
+    let m_sh = check_margin(.Fatigue, .High, sh_bend.s_d, 1.8, "Shaft III shoulder D45->D49", "DIN 743:2012")
+    let m_kw = check_margin(.Fatigue, .High, kw.s_d, 1.8, "Shaft III keyway D55", "DIN 743:2012")
+    require abs(sh_bend.k_f_b - 1.652) < 0.002 && m_sh.passes && abs(m_sh.sf - 7.54) < 0.06, "shoulder S_D = 7.54"
+    require abs(kw.k_f_b - 2.075) < 0.003 && m_kw.passes && abs(kw.s_d - 5.79) < 0.06, "keyway S_D = 5.79"
+}
+
+test "3. ISO 281 a_ISO modified bearing life flags 6210 (A) below 7680 h" {
+    let s = SplitSpec()
+    let t_65: Temperature = (65 degC - 0 degC) + 273.15 K
+    let t_85: Temperature = (85 degC - 0 degC) + 273.15 K
+    let nu_65: Ratio = iso_walther_viscosity_cst(t_65, 220.0, 19.0)
+    let nu_85: Ratio = iso_walther_viscosity_cst(t_85, 220.0, 19.0)
+    let target: Time = s.life_hours * 1 h
+
+    let b6305 = bearing_modified_life_hours(
+        23.4 kN, 0.49 kN, s.fr1_a, s.speed_i,
+        bearing_bore_d(s.brg_i), bearing_outer_d(s.brg_i), .Ball, 0.6, nu_65, 90,
+    )
+    let n208 = bearing_modified_life_hours(
+        62.0 kN, 6.7 kN, s.fr2_a, s.speed_ii,
+        bearing_bore_d(s.brg_ii), bearing_outer_d(s.brg_ii), .Roller, 0.6, nu_65, 90,
+    )
+    let b6210_clean = bearing_modified_life_hours(
+        37.1 kN, 0.98 kN, s.fr3_a, s.speed_iii,
+        bearing_bore_d(s.brg_iii), bearing_outer_d(s.brg_iii), .Ball, 0.6, nu_65, 90,
+    )
+    let b6210_hot = bearing_modified_life_hours(
+        37.1 kN, 0.98 kN, s.fr3_a, s.speed_iii,
+        bearing_bore_d(s.brg_iii), bearing_outer_d(s.brg_iii), .Ball, 0.3, nu_85, 90,
+    )
+    let m_6305 = check_life_margin(.Low, b6305.l10mh, target, 1.0, "6305 (A) clean 65C", "ISO 281:2007")
+    let m_n208 = check_life_margin(.Low, n208.l10mh, target, 1.0, "N 208 ECP clean 65C", "ISO 281:2007")
+    let m_6210_c = check_life_margin(.Low, b6210_clean.l10mh, target, 1.0, "6210 (A) clean 65C", "ISO 281:2007")
+    let m_6210_h = check_life_margin(.Low, b6210_hot.l10mh, target, 1.0, "6210 (A) hot 85C", "ISO 281:2007")
+    require m_6305.passes && m_n208.passes, "6305 and N 208 ECP pass 7680 h"
+    require !m_6210_c.passes && abs(b6210_clean.l10mh - 2361 h) < 40 h, "6210 (A) fails clean 65C at 2361 h"
+    require !m_6210_h.passes && m_6210_h.utilization > m_6210_c.utilization, "6210 (A) worsens in hot dirty 85C oil"
+}
+
+test "4. ISO/TR 14179-2 thermal balance and Dowson-Higginson EHL film thickness" {
+    let s = SplitSpec()
+    let p_loss: Power = s.power_i - s.power_iii
+    let a_eff: Area = iso_14179_housing_area(0.56 m, 0.23 m, 0.31 m, 1.25)
+    let t_25: Temperature = (25 degC - 0 degC) + 273.15 K
+    let t_35: Temperature = (35 degC - 0 degC) + 273.15 K
+    let t_lim: Temperature = (85 degC - 0 degC) + 273.15 K
+    let th_25 = iso_14179_thermal_balance(p_loss, a_eff, 16 W/m^2/K, t_25, t_lim, 220.0, 19.0)
+    let th_35 = iso_14179_thermal_balance(p_loss, a_eff, 16 W/m^2/K, t_35, t_lim, 220.0, 19.0)
+    let m_th_25 = check_temp_margin(.Low, t_lim, th_25.t_oil, t_25, 1.0, "oil at 25C ambient", "ISO/TR 14179-2:2001")
+    let m_th_35 = check_temp_margin(.Low, t_lim, th_35.t_oil, t_35, 1.0, "oil at 35C ambient", "ISO/TR 14179-2:2001")
+    require m_th_25.passes && abs(th_25.t_oil - 352.75 K) < 0.3 K, "T_oil = 79.6 C passes at 25 C ambient"
+    require !m_th_35.passes && abs(th_35.t_oil - 362.75 K) < 0.3 K, "T_oil = 89.6 C exceeds 85 C at 35 C ambient"
+
+    let hs_ehl = dowson_higginson_ehl(
+        s.d1, s.d2, s.speed_i, s.b2, s.ft1_half, s.beta_abs, s.alpha_n,
+        th_25.t_oil, 220.0, 19.0, 890 kg/m^3, 2.0e-8, 228 GPa, 0.8 um,
+    )
+    let ft_ls: Force = (s.torque_ii / (s.d3 / 2.0)) * 1 rad
+    let ls_ehl = dowson_higginson_ehl(
+        s.d3, s.d4, s.speed_ii, s.b4, ft_ls, 0 deg, s.alpha_n,
+        th_35.t_oil, 220.0, 19.0, 890 kg/m^3, 2.0e-8, 228 GPa, 0.8 um,
+    )
+    let m_ehl_hs = check_margin(.FilmThickness, .Low, hs_ehl.lambda_ratio, 1.0, "HS EHL lambda at 25C", "Dowson-Higginson EHL:1966")
+    let m_ehl_ls = check_margin(.FilmThickness, .Low, ls_ehl.lambda_ratio, 1.0, "LS EHL lambda at 35C", "Dowson-Higginson EHL:1966")
+    require !m_ehl_hs.passes && abs(hs_ehl.h_min - 0.296 um) < 0.015 um, "HS mixed-boundary EHL at 79.6 C"
+    require !m_ehl_ls.passes && abs(ls_ehl.h_min - 0.141 um) < 0.015 um, "LS boundary EHL at 89.6 C"
+}
+
+test "5. DIN 7190 press and transition fits on Shaft III hubs and 6210 bearing" {
+    let s = SplitSpec()
+    let t_20: Temperature = (20 degC - 0 degC) + 273.15 K
+    let f45 = interference_fit_din7190(
+        45 mm, 90 mm, 40 mm,
+        iso_hole_lower_dev(45 mm, .HoleH7), iso_hole_upper_dev(45 mm, .HoleH7),
+        iso_shaft_lower_dev(45 mm, .ShaftP6), iso_shaft_upper_dev(45 mm, .ShaftP6),
+        0.12, 210 GPa, 11.5e-6, 20 um, t_20,
+    )
+    let f55 = interference_fit_din7190(
+        55 mm, 100 mm, s.b4,
+        iso_hole_lower_dev(55 mm, .HoleH7), iso_hole_upper_dev(55 mm, .HoleH7),
+        iso_shaft_lower_dev(55 mm, .ShaftK6), iso_shaft_upper_dev(55 mm, .ShaftK6),
+        0.12, 210 GPa, 11.5e-6, 20 um, t_20,
+    )
+    let f50 = interference_fit_din7190(
+        bearing_bore_d(s.brg_iii), 62 mm, 20 mm, -12 um, 0 um,
+        iso_shaft_lower_dev(50 mm, .ShaftK6), iso_shaft_upper_dev(50 mm, .ShaftK6),
+        0.12, 210 GPa, 11.5e-6, 20 um, t_20,
+    )
+    let m_hub45 = check_stress_margin(.Yield, .Medium, 370 MPa, f45.hub_hoop_max, 1.5, "D45 H7/p6 hub hoop", "DIN 7190:2017")
+    let m_hub55 = check_stress_margin(.Yield, .Medium, 370 MPa, f55.hub_hoop_max, 1.5, "D55 H7/k6 hub hoop", "DIN 7190:2017")
+    require m_hub45.passes && abs(f45.press_force_max - 49.88 kN) < 0.2 kN, "D45 H7/p6 hoop & press force"
+    require m_hub55.passes && abs(f55.hub_hoop_max - 52.2 MPa) < 0.3 MPa, "D55 H7/k6 hoop stress"
+    require abs(f50.t_heat - ((107.0 degC - 0 degC) + 273.15 K)) < 0.3 K, "6210 induction heat 107.0 C"
+}
+
+test "6. VDI 2230 split-flange bolted joint check (8xM14 + 4xM12 Class 8.8)" {
+    let j = flange_joint_vdi2230(
+        8, 14 mm, 2.0 mm, 115.0 mm^2,
+        4, 12 mm, 1.75 mm, 84.3 mm^2,
+        iso_898_yield_stress(.Class8_8), 0.70, 0.14, 0.14,
+        2.0 * 560 mm * 30 mm, 180 MPa,
+    )
+    let m_flange = check_stress_margin(.StaticLoad, .Medium, 180 MPa, j.mean_pressure, 1.25, "GX15-32 split flange", "VDI 2230-1:2015")
+    require abs(j.total_clamp - 563.23 kN) < 0.2 kN, "total clamp force 563.2 kN"
+    require abs(j.mean_pressure - 16.76 MPa) < 0.05 MPa, "mean flange pressure 16.76 MPa"
+    require m_flange.passes && abs(m_flange.sf - 10.7) < 0.15, "GX15-32 flange bearing SF = 10.7"
+}
