@@ -29,7 +29,7 @@ pub part CompactReducer() {
     losses = LossChoices(belt: 0.96, worm: 0.8, helical: 0.98, bearings: 0.99, coupling: 0.98)
     worm_shaft = WormShaftChoices(end_d: 25 mm, end_length: 60 mm, sleeve_length: 40 mm, seat_d: 30 mm, far_seat_d: 30 mm, step_d: 38 mm, shoulder_d: 48 mm, inset: 8 mm, ring_length: 18 mm, left_step: 35 mm, left_shoulder: 15 mm, right_shoulder: 12 mm, right_step: 50 mm, far_play: 0.5 mm, tail: 5 mm, fixed_bearing: "30306", far_bearing: "6206", belt_pull: 1500 N)
     middle_shaft = MiddleShaftChoices(seat_d: 55 mm, gear_seat_d: 65 mm, collar_d: 75 mm, collar_length: 8 mm, left_gap: 24 mm, right_gap: 24 mm, bearing: "7211 AC")
-    output_shaft = OutputShaftChoices(end_d: 75 mm, end_length: 115 mm, sleeve_length: 42 mm, seat_d: 80 mm, gear_seat_d: 90 mm, collar_d: 100 mm, hub_length: 120 mm, left_gap: 24 mm, right_gap: 24 mm, tail: 5 mm, bearing: "7216 AC", coupling_pull: 3000 N)
+    output_shaft = OutputShaftChoices(end_d: 75 mm, end_length: 115 mm, sleeve_length: 42 mm, seat_d: 80 mm, gear_seat_d: 90 mm, collar_d: 100 mm, hub_length: 134 mm, left_gap: 24 mm, right_gap: 24 mm, tail: 5 mm, bearing: "7216 AC", coupling_pull: 3000 N)
     fits = FitChoices(bearing: .K6, hub: .K6, end: .K6)
     materials = MaterialChoices(worm_shaft: "40Cr", shafts: "C45", gears: "42CrMo4", keys: "C45", wheel_rim: "CuSn10P", wheel_hub: "C45", gear_hardness: 300, worm_tensile: 800 MPa, middle_tensile: 630 MPa, output_tensile: 560 MPa)
     all = Choices(gears: gears, losses: losses, worm_shaft: worm_shaft, middle_shaft: middle_shaft, output_shaft: output_shaft, fits: fits, materials: materials, layout: LayoutChoices(), housing: HousingChoices(), hardware: HardwareChoices(), sheet: SheetChoices())
