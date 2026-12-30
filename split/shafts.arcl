@@ -184,7 +184,7 @@ pub part HelicalDrivenGear(cfg: SplitSpec, helix: Angle, item_name: Text, item_c
     body = revolve(outline: [[0 mm, 0 mm], [w, 0 mm], [w, r_hub - dr, 2 mm], [w1, r_hub, 3 mm], [w1, r_rim - dr, 3 mm], [w, r_rim], [w, r_root], [0 mm, r_root], [0 mm, r_rim], [w0, r_rim - dr, 3 mm], [w0, r_hub, 3 mm], [0 mm, r_hub - dr, 2 mm]])
     bore_cut = cut(cylinder(d: 45 mm @ H7, length: w, start_chamfer: 1 mm, end_chamfer: 1 mm))
     crown = tube(d: cfg.da2, bore: cfg.df2, length: w, start_chamfer: 2 mm, end_chamfer: 2 mm, cad: Cad { hatch: false, slant: helix }, mesh: Teeth { section: involute(cfg.m_n1, cfg.z2, 0, helix), count: cfg.z2, twist: 2 * w * tan(helix) / cfg.d2 * 1 rad })
-    light = cut(cylinder(d: 30 mm, length: w - 2 * w0, start_fillet: 1.5 mm, end_fillet: 1.5 mm))
+    light = cut(cylinder(d: 30 mm, length: w - 2 * w0))
     slot = BomHubKeyway(bore: 45 mm, width: 14 mm, hub_depth: 3.8 mm, length: w)
     join bore_cut in body.start
     join crown, slot on body
@@ -374,7 +374,7 @@ pub part SpurWheel(cfg: SplitSpec) {
     body = revolve(outline: [[0 mm, 0 mm], [w, 0 mm], [w, r_hub - dr, 2 mm], [w1, r_hub, 3 mm], [w1, r_rim - dr, 3 mm], [w, r_rim], [w, r_root], [0 mm, r_root], [0 mm, r_rim], [w0, r_rim - dr, 3 mm], [w0, r_hub, 3 mm], [0 mm, r_hub - dr, 2 mm]])
     bore_cut = cut(cylinder(d: 55 mm @ H7, length: w, start_chamfer: 2 mm, end_chamfer: 2 mm))
     crown = tube(d: cfg.da4, bore: cfg.df4, length: w, start_chamfer: 2 mm, end_chamfer: 2 mm, cad: Cad { hatch: false }, mesh: Teeth { section: involute(cfg.m2, cfg.z4, 0, 0 deg), count: cfg.z4, twist: 0 deg })
-    light = cut(cylinder(d: 40 mm, length: 30 mm, start_fillet: 2 mm, end_fillet: 2 mm))
+    light = cut(cylinder(d: 40 mm, length: 30 mm))
     slot = BomHubKeyway(bore: 55 mm, width: 16 mm, hub_depth: 4.3 mm, length: w)
     join bore_cut in body.start
     join crown, slot on body

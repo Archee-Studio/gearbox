@@ -1,6 +1,6 @@
 use casing.boss.{BoltLug, SeatBoss}
 
-use casing.eye.{EyeFoot}
+use casing.eye.{EyeFoot, EyeLip}
 
 use casing.plan.{CasingPlan, end_boss_line}
 
@@ -49,10 +49,10 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
     require wall_thickness >= 8 mm, "lid walls are at least 8 mm"
     require window_length + 2 * window_edge < p.right_top - p.left_top, "the inspection cover fits on the flat of the roof"
     let round = p.round_roof
-    let soft = if round { 0.6 * w } else { 0 mm }
+    let soft = if round { 0.6 * w } else { 0.3 * w }
     let x0 = if round { p.first.x } else { xl }
     let dx = xl - x0
-    walls = if round { extrude(view: "left", length: p.last.x - p.first.x, outline: [[-half, 0 mm], [-half, zt, soft], [half, zt, soft], [half, 0 mm]]) } else { extrude(view: "front", length: p.body_width, outline: [[xl, 0 mm], [xr, 0 mm], [xr, p.right_knee, 12 mm], [p.right_top, zt, p.roof_soft], [p.left_top, zt, p.roof_soft], [xl, p.left_knee, 45 mm]]) }
+    walls = if round { extrude(view: "left", length: p.last.x - p.first.x, outline: [[-half, 0 mm], [-half, zt, soft], [half, zt, soft], [half, 0 mm]]) } else { extrude(view: "front", length: p.body_width, start_round: soft, end_round: soft, outline: [[xl, 0 mm], [xr, 0 mm], [xr, p.right_knee, 12 mm], [p.right_top, zt, p.roof_soft], [p.left_top, zt, p.roof_soft], [xl, p.left_knee, 45 mm]]) }
     let quarter = [[0 mm, 0 mm], [0 mm, zt, soft], [p.body_width, zt, soft], [p.body_width, 0 mm]]
     end_right = if round { revolve(view: "front", sweep: 90 deg, outline: quarter) }
     end_left = if round { revolve(view: "back", sweep: 90 deg, outline: quarter) }
@@ -251,23 +251,27 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
     let knee = end_half + 0.7 * (e.face - eye_out_r)
     let mid_wall = xr - w / 2
     let mid_knee = p.right_knee - w / 2
-    let eye_left_line = if p.round_roof { [[p.first.x, zt], [xl, zt, p.eye_r], [xl, 0 mm], [p.first.x - zt + w / 2, 0 mm], Arc { at: [p.first.x, 0 mm], r: zt - w / 2, hollow: true, round: 0 mm }, [p.first.x, zt - w / 2]] } else { [[p.left_top + p.roof_run, zt - w / 2], [p.left_top + p.roof_run, zt], [eye_out_l, zt, p.eye_r], [eye_out_l, p.eye_left_foot], [p.left_top, zt - w / 2]] }
+    let eye_left_line = if p.round_roof { [[p.first.x, zt], [xl, zt], [xl, 0 mm], [p.first.x - zt + w / 2, 0 mm], Arc { at: [p.first.x, 0 mm], r: zt - w / 2, hollow: true, round: 0 mm }, [p.first.x, zt - w / 2]] } else { [[p.left_top + p.roof_run, zt - w / 2], [p.left_top + p.roof_run, zt], [eye_out_l, zt], [eye_out_l, p.eye_left_foot], [p.left_top, zt - w / 2]] }
     let eye_h = p.eye_width / 2
     let soft_top = p.eye_top > 0 mm
     let eye_plate = [[-eye_h, 0 mm], [-eye_h, zt, p.eye_top], [eye_h, zt, p.eye_top], [eye_h, 0 mm]]
     eye_left = if soft_top { extrude(view: "left", length: p.first.x - xl, outline: eye_plate) } else { extrude(view: "front", length: p.eye_width, outline: eye_left_line) }
-    let eye_right_line = if p.round_roof { [[p.last.x, zt - w / 2], Arc { at: [p.last.x, 0 mm], r: zt - w / 2, hollow: true, round: 0 mm }, [p.last.x + zt - w / 2, 0 mm], [xr, 0 mm], [xr, zt, p.eye_r], [p.last.x, zt]] } else { [[p.right_top - p.roof_run, zt], [p.right_top - p.roof_run, zt - w / 2], [p.right_top, zt - w / 2], [mid_wall, mid_knee], [mid_wall, end_half - 2 mm], [e.face, end_half - 2 mm], [e.face, end_half], [eye_out_r, knee, 40 mm], [eye_out_r, zt, p.eye_r]] }
+    let eye_right_line = if p.round_roof { [[p.last.x, zt - w / 2], Arc { at: [p.last.x, 0 mm], r: zt - w / 2, hollow: true, round: 0 mm }, [p.last.x + zt - w / 2, 0 mm], [xr, 0 mm], [xr, zt], [p.last.x, zt]] } else { [[p.right_top - p.roof_run, zt], [p.right_top - p.roof_run, zt - w / 2], [p.right_top, zt - w / 2], [mid_wall, mid_knee], [mid_wall, end_half - 2 mm], [e.face, end_half - 2 mm], [e.face, end_half], [eye_out_r, knee, 40 mm], [eye_out_r, zt]] }
     eye_right = if soft_top { extrude(view: "left", length: xr - p.last.x, outline: eye_plate) } else { extrude(view: "front", length: p.eye_width, outline: eye_right_line) }
     let bend = 0.9999 * p.eye_r
-    eye_bend_left = cut(if soft_top { extrude(view: "front", length: p.eye_width + 2 mm, outline: [[-1 mm, 1 mm], [-1 mm, -p.eye_r], [0 mm, -p.eye_r], [0 mm, 0 mm, bend], [p.eye_r, 0 mm], [p.eye_r, 1 mm]]) })
-    eye_bend_right = cut(if soft_top { extrude(view: "front", length: p.eye_width + 2 mm, outline: [[1 mm, 1 mm], [1 mm, -p.eye_r], [0 mm, -p.eye_r], [0 mm, 0 mm, bend], [-p.eye_r, 0 mm], [-p.eye_r, 1 mm]]) })
+    let lip = if round { 0.6 * w } else { 0.3 * w }
+    let crown_l = if round { p.first.x } else { p.left_top + p.roof_run }
+    let crown_r = if round { p.last.x } else { p.right_top - p.roof_run }
+    let bend_wide = p.eye_width + 2 * lip + 2 mm
+    eye_bend_left = cut(extrude(view: "front", length: bend_wide, outline: [[-1 mm, 1 mm], [-1 mm, -p.eye_r], [0 mm, -p.eye_r], [0 mm, 0 mm, bend], [p.eye_r, 0 mm], [p.eye_r, 1 mm]]))
+    eye_bend_right = cut(extrude(view: "front", length: bend_wide, outline: [[1 mm, 1 mm], [1 mm, -p.eye_r], [0 mm, -p.eye_r], [0 mm, 0 mm, bend], [-p.eye_r, 0 mm], [-p.eye_r, 1 mm]]))
     join eye_bend_left on walls {
-        left = xl - 1 mm - x0
+        left = eye_out_l - 1 mm - x0
         centred = true
         top = -1 mm
     }
     join eye_bend_right on walls {
-        left = xr - p.eye_r - x0
+        left = eye_out_r - p.eye_r - x0
         centred = true
         top = -1 mm
     }
@@ -293,9 +297,9 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         left = p.eye_right - x0
         top = p.eye_in
     }
-    let ring = 0.2 * w
-    eye_edge = cut(cone(view: "front", d: p.eye_hole, d_end: p.eye_hole + 2 * ring, length: ring))
-    eye_edge_back = cut(cone(view: "back", d: p.eye_hole, d_end: p.eye_hole + 2 * ring, length: ring))
+    let ring = p.eye_ring * w
+    eye_edge = cut(if ring > 0 mm { cone(view: "front", d: p.eye_hole, d_end: p.eye_hole + 2 * ring, length: ring) })
+    eye_edge_back = cut(if ring > 0 mm { cone(view: "back", d: p.eye_hole, d_end: p.eye_hole + 2 * ring, length: ring) })
     let eye_at = [p.eye_left - x0, p.eye_right - x0]
     join eye_edge on walls {
         left = eye_at
@@ -321,6 +325,18 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         front = half - eye_side
         bottom = p.rim_up - 1 mm
     }
+    let lip_left = if !soft_top { EyeLip(thick: p.eye_width, r: lip, long: crown_l - eye_out_l) }
+    let lip_right = if !soft_top { EyeLip(thick: p.eye_width, r: lip, long: eye_out_r - crown_r) }
+    join lip_left.body on walls {
+        left = eye_out_l - x0
+        centred = true
+        top = 0 mm
+    }
+    join lip_right.body on walls {
+        left = crown_r - x0
+        centred = true
+        top = 0 mm
+    }
     let pad_l = window_length + 2 * window_edge
     let pad_w = window_width + 2 * window_side
     pad = block(length: pad_l, width: pad_w, height: window_height + 1 mm, round: 6 mm, corners: ["upright"])
@@ -330,7 +346,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         left = p.window_x - pad_l / 2 - x0
         centred = true
         top = -window_height
-        round = min(min(0.4 * w, window_height - 0.01 mm), (p.body_width - pad_w) / 2 - soft - 0.2 mm)
+        round = min(min(0.6 * w, window_height - 0.01 mm), (p.body_width - pad_w) / 2 - soft - 0.2 mm)
     }
     join window on walls {
         left = p.window_x - window_length / 2 - x0

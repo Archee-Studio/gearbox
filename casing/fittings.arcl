@@ -87,7 +87,7 @@ pub part BreatherFilter() {
     body = cylinder(d: 23.8 mm, length: 1 mm)
 }
 
-pub part BreatherCap(plain: Bool = false, holes: Count = 6) require holes == 6 || holes == 8, "six or eight holes" {
+pub part BreatherCap(plain: Bool = false, holes: Count = 6, vent_at: Length = 2.2 mm) require holes == 6 || holes == 8, "six or eight holes" {
     about = "Breather cap, knurled unless plain: six or eight vent holes under its rim lead into the room above the filter"
     name = "Breather cap"
     material = "CT3"
@@ -103,18 +103,18 @@ pub part BreatherCap(plain: Bool = false, holes: Count = 6) require holes == 6 |
         centred = true
     }
     join vents in skirt.side {
-        at = 1.4 mm
+        at = vent_at - 1.5 mm
         around = if holes == 8 { [0, 45, 90, 135] deg } else { [30, 90, 150] deg }
     }
 }
 
-pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg, holes: Count = 6) {
+pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg, holes: Count = 6, vent_at: Length = 2.2 mm) {
     about = "Breather: stem, filter and vented cap"
     name = "Breather"
     material = "CT3"
     lower = BreatherBody(turn: turn)
     filter = BreatherFilter()
-    cap = BreatherCap(plain: plain, holes: holes)
+    cap = BreatherCap(plain: plain, holes: holes, vent_at: vent_at)
     join filter on lower.neck.end {
         centred = true
     }

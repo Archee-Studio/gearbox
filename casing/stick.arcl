@@ -21,13 +21,28 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     root_rise = half * sn
     root = extrude(view: "front", length: 4 mm, outline: [[-half * cs, -half * sn], [half * cs, half * sn], [half * cs, -half * sn]])
     let sw = boss_w / 2
-    let tip = 0.55 * sw
+    let tip = 0.65 * sw
     let side_v = -0.25 * r
     let lean = atan((sw - tip) / (r + side_v))
-    let tip_r = 0.9999 * tip / tan((90 deg - lean) / 2)
+    let tip_r = 0.97 * tip / tan((90 deg - lean) / 2)
     let side_r = 5 * sw
-    tube = if across > 0 mm { extrude(length: long, end_round: 0.45 * wall, outline: [[-tip, -r, tip_r], [tip, -r, tip_r], [sw, side_v, side_r], [sw, r, sw], [-sw, r, sw], [-sw, side_v, side_r]]) } else { cylinder(d: boss_d, length: long, end_round: 0.45 * wall) }
+    let edge = 0.45 * wall
+    let slim = 0.015 * wall
+    let head = edge + slim
+    let blunt = sw >= 0.7 * r
+    let sleeve_line = if blunt { [[-sw, -r, 0.9999 * sw], [sw, -r, 0.9999 * sw], [sw, r, 0.8 * sw], [-sw, r, 0.8 * sw]] } else { [[-tip, -r, tip_r], [tip, -r, tip_r], [sw, side_v, side_r], [sw, r, 0.8 * sw], [-sw, r, 0.8 * sw], [-sw, side_v, side_r]] }
+    let tw = sw - slim
+    let tr = r - slim
+    let head_tip = tip - slim * tan((90 deg - lean) / 2)
+    let head_side = side_v + slim * tan(lean / 2)
+    let head_tip_r = 0.97 * head_tip / tan((90 deg - lean) / 2)
+    let head_line = if blunt { [[-tw, -tr, 0.9999 * tw], [tw, -tr, 0.9999 * tw], [tw, tr, 0.8 * tw], [-tw, tr, 0.8 * tw]] } else { [[-head_tip, -tr, head_tip_r], [head_tip, -tr, head_tip_r], [tw, head_side, side_r], [tw, tr, 0.8 * tw], [-tw, tr, 0.8 * tw], [-tw, head_side, side_r]] }
+    tube = if across > 0 mm { extrude(length: long, end_round: edge, outline: head_line) } else { cylinder(d: 2 * tr, length: long, end_round: edge) }
     join tube on root.side1 {
+        centred = true
+    }
+    sleeve = if across > 0 mm { extrude(length: long - head, end_round: slim, outline: sleeve_line) } else { cylinder(d: boss_d, length: long - head, end_round: slim) }
+    join sleeve on root.side1 {
         centred = true
     }
     blend = bend * wall
@@ -36,7 +51,7 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     let past = blend + r + 0.01 mm
     let drop = [[-tip, blend, tip_r], [-sw, blend + r + side_v, side_r], [-sw, past + r / 2], [sw, past + r / 2], [sw, blend + r + side_v, side_r], [tip, blend, tip_r]]
     let round_skirt = [[-sw, blend, sw], [-sw, past], [sw, past], [sw, blend, sw]]
-    skirt = revolve(view: "front", sweep: tilt, outline: if across > 0 mm { drop } else { round_skirt })
+    skirt = revolve(view: "front", sweep: tilt, outline: if across > 0 mm && !blunt { drop } else { round_skirt })
     join skirt on root {
         left = root_half - root_x + turn_x
         centred = true
@@ -51,11 +66,32 @@ pub part StickBoss(wall: Length, out: Length, thread_d: Length = 12 mm, tilt: An
     let low_r = blend + wall
     let top_in = top_r * tan((90 deg - tilt) / 2) + 0.05 mm
     let low_in = low_r * tan(tilt / 2) + 0.05 mm
-    chamber = cut(extrude(view: "front", length: if across > 0 mm { boss_w - 0.7 * wall } else { 1.6 * c }, outline: [[xa, za, soft], [wall, zb, top_r], [wall, zb + top_in], [wall + 1 mm, zb + top_in], [wall + 1 mm, zc - low_in], [wall, zc - low_in], [wall, zc, low_r]]))
+    chamber = cut(extrude(view: "front", length: if across > 0 mm { boss_w - 0.7 * wall } else { 1.6 * c }, start_round: 0.05 * wall, end_round: 0.05 * wall, outline: [[xa, za, soft], [wall, zb, top_r], [wall, zb + top_in], [wall + 1 mm, zb + top_in], [wall + 1 mm, zc - low_in], [wall, zc - low_in], [wall, zc, low_r]]))
     join chamber on root {
         left = root_half - root_x + xa + soft * (cs + sn - 1)
         centred = true
         top = root_z + root_rise - zb - top_in
+    }
+    let clear = 0.02 mm
+    let turn = (90 deg - tilt) / 2
+    let land = max(0.3 mm, out / cs - 0.75 * thread_d - 0.3 mm)
+    let corner_r = min(edge, land / tan(turn))
+    let leg = corner_r * tan(turn)
+    let corner_z = out * sn / cs
+    let above = leg + 1 mm
+    let face_low = r + 1 mm
+    let face_left = -out - face_low * cs - above * sn
+    face = cut(extrude(view: "front", length: boss_w + 1 mm, outline: [[-out - face_low * cs, -face_low * sn], [-clear, corner_z, corner_r], [-clear, corner_z + above], [face_left, above * cs - face_low * sn]]))
+    join face on root {
+        left = root_half - root_x + face_left
+        centred = true
+        top = root_z + root_rise - corner_z - above - clear
+    }
+    corner = extrude(view: "front", length: 1.1 * thread_d, outline: [[1 mm, corner_z + leg], [0 mm, corner_z + leg], [-leg * cs, corner_z - leg * sn], [-leg * cs, corner_z - leg * sn - 2 mm], [1 mm, corner_z - leg * sn - 2 mm]])
+    join corner on root {
+        left = root_half - root_x - leg * cs
+        centred = true
+        top = root_z + root_rise - corner_z - leg
     }
     thread = cut(cylinder(d: thread_d, length: thread_length + 0.5 * wall, cad: Cad { thread: Thread { size: "M${thread_d / (1 mm)}", pitch: 1.5 mm } }))
     join thread in tube.end {

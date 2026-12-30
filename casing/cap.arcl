@@ -29,7 +29,7 @@ pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft
     let r = seat.bore / 2
     let edge = seat.boss_r
     let dish = seat.dish
-    let dish_r = min(r, seat.pcd / 2 - 0.9 * d)
+    let dish_r = if seat.dish_d > 0 mm { seat.dish_d / 2 } else { min(r, seat.pcd / 2 - 0.9 * d) }
     let lip = max(4 mm, 0.12 * r)
     let web = if seat.cap_web > 0 mm { seat.cap_web } else { thick - dish }
     let deep = dish + (if shaft_d > 0 mm { seal_w + max(4 mm, 0.4 * seal_w) } else { web })
