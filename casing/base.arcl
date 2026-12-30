@@ -52,34 +52,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     floor_thickness = min(w, foot_z - p.floor_sink - p.floor_drop)
     require wall_thickness >= 8 mm && floor_thickness >= 7.999 mm, "walls and floor are at least 8 mm"
     let wall_r = 0.8 * w + w
-    let wall_r_in = 0.999 * wall_r
-    let wall_cut_h = -p.ground - foot_z - 0.5 mm
-    let wall_cad = Cad { hidden: true, views: ["top"] }
-    walls = extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]])
-    wall_c1 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[-1 mm, -1 mm], [wall_r, -1 mm], [wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, wall_r], [-1 mm, wall_r]]) })
-    wall_c2 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[1 mm, -1 mm], [-wall_r, -1 mm], [-wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, wall_r], [1 mm, wall_r]]) })
-    wall_c3 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[1 mm, 1 mm], [-wall_r, 1 mm], [-wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, -wall_r], [1 mm, -wall_r]]) })
-    wall_c4 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[-1 mm, 1 mm], [wall_r, 1 mm], [wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, -wall_r], [-1 mm, -wall_r]]) })
-    join wall_c1 on walls {
-        left = -1 mm
-        front = -1 mm
-        bottom = foot_z
-    }
-    join wall_c2 on walls {
-        right = -1 mm
-        front = -1 mm
-        bottom = foot_z
-    }
-    join wall_c3 on walls {
-        right = -1 mm
-        back = -1 mm
-        bottom = foot_z
-    }
-    join wall_c4 on walls {
-        left = -1 mm
-        back = -1 mm
-        bottom = foot_z
-    }
+    walls = if p.wall_dashed { extrude(view: "bottom", length: -p.ground, cad: Cad { hidden: true, views: ["top"] }, outline: [[xl, 0 mm, wall_r], [xr, 0 mm, wall_r], [xr, p.body_width, wall_r], [xl, p.body_width, wall_r]]) } else { extrude(view: "front", length: p.body_width, cad: Cad { hidden: false, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]]) }
     let m = p.middle
     let in_l = xl + w
     let in_r = xr - w
