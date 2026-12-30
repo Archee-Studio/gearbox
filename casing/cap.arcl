@@ -8,7 +8,19 @@ use std.mcad.shape.{block, cylinder, revolve, tube}
 
 use std.paper.sheet.{Cad}
 
-pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft_d: Length = 0 mm, seal_d: Length = 0 mm, seal_w: Length = 0 mm) require spigot >= 5 mm, "the spigot must reach the bearing" {
+pub enum CapFit {
+    Plain
+    D11
+    E8
+}
+
+pub fn cap_fit(d: Length, fit: CapFit) -> Length { match fit {
+    .Plain => d
+    .D11 => d @ d11
+    .E8 => d @ e8
+} }
+
+pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft_d: Length = 0 mm, seal_d: Length = 0 mm, seal_w: Length = 0 mm, seat_fit: CapFit = .Plain) require spigot >= 5 mm, "the spigot must reach the bearing" {
     about = "Bearing cap that follows its seat: flange on the boss, spigot down to the outer ring, closed or with a seal round the shaft"
     name = item_name
     material = metal
@@ -35,7 +47,11 @@ pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft
     let sealed = [[dish, recess / 2], [dish + seal_w, recess / 2], [dish + seal_w, middle], [deep, middle], [deep, max(hollow, middle + 4 mm), 3 mm], [tip - 0.5 mm, r - lip], [tip, r - lip + 0.5 mm], [tip, shy - bevel], [tip - bevel, shy], [thick + fit, shy], [thick + fit, r], [thick + groove, r], [thick + groove, r - 1 mm], [thick, r - 1 mm], [thick, edge, soft], [ch, edge, soft], [0 mm, edge - ch, soft], [0 mm, dish_r], [dish, dish_r, 0.95 * dish]]
     let closed = [[dish, 0 mm], [deep, 0 mm], [deep, hollow, 3 mm], [tip - 0.5 mm, r - lip], [tip, r - lip + 0.5 mm], [tip, shy - bevel], [tip - bevel, shy], [thick + fit, shy], [thick + fit, r], [thick + groove, r], [thick + groove, r - 1 mm], [thick, r - 1 mm], [thick, edge, soft], [ch, edge, soft], [0 mm, edge - ch, soft], [0 mm, dish_r], [dish, dish_r, 0.95 * dish]]
     body = revolve(outline: if shaft_d > 0 mm { sealed } else { closed })
+    land = tube(d: cap_fit(seat.bore, seat_fit), bore: 2 * shy, length: fit - groove)
     holes = hole(d: 1.1 * d, depth: thick + 1 mm)
+    join land on body {
+        at = thick + groove
+    }
     join holes on body {
         at = 0 mm
         across = seat.pcd / 2

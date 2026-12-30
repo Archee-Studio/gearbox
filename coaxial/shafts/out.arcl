@@ -119,7 +119,7 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 55.8 mm, open: "end")
     let shim_t = 1 mm
     let face = 208.5 mm + high
-    cap_iii = SeatCap(item_name: "Open cap, shaft III", seat: seat, metal: "GX 15-32", spigot: high + shim_t, shaft_d: 85 mm, seal_d: 120 mm, seal_w: 12 mm)
+    cap_iii = SeatCap(item_name: "Open cap, shaft III", seat: seat, metal: "GX 15-32", spigot: high + shim_t, shaft_d: 85 mm, seal_d: 120 mm, seal_w: 12 mm, seat_fit: .D11)
     seal_iii = lip_seal(title: "Oil seal, shaft III", d: 85 mm, outside: 120 mm, width: 12 mm)
     shim_iii = BomShim(item_name: "Shim, shaft III", item_code: "SHIM-III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_iii = BomBolt(item_name: "Screw, cap III", size: .M10, length: 30 mm)
