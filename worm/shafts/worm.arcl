@@ -34,15 +34,23 @@ pub part WormShaftSolid(pair: WormPair, line: WormLine, choices: Choices) {
     s_brg_l = cylinder(d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.step_start - line.seat_start)
     s_tr_l = cylinder(d: pick.step_d, length: pick.left_step, end_fillet: 2 mm)
     s_sh_l = cylinder(d: pick.shoulder_d, length: pick.left_shoulder, end_fillet: root_round)
-    s_root_l = cone(d: pair.worm_root_d, d_end: pair.worm_tip_d, length: line.runout)
-    s_core = cylinder(d: pair.worm_root_d, length: pair.worm_length)
-    s_root_r = cone(d: pair.worm_tip_d, d_end: pair.worm_root_d, length: line.runout)
+    s_core = cylinder(d: pair.worm_root_d, length: pair.worm_length + 2 * line.runout)
     s_sh_r = cylinder(d: pick.shoulder_d, length: pick.right_shoulder, start_fillet: root_round)
     s_tr_r = cylinder(d: pick.step_d, length: pick.right_step, start_fillet: 2 mm)
     s_brg_r = cylinder(d: apply_shaft_fit(pick.far_seat_d, fits.bearing), length: line.end - line.far_step, end_chamfer: 2 mm)
-    join s_stub, s_brg_l, s_tr_l, s_sh_l, s_root_l, s_core, s_root_r, s_sh_r, s_tr_r, s_brg_r
+    join s_stub, s_brg_l, s_tr_l, s_sh_l, s_core, s_sh_r, s_tr_r, s_brg_r
+    let root = pair.worm_root_d / 2
+    let tip = pair.worm_tip_d / 2
     thread = tube(d: pair.worm_tip_d, bore: pair.worm_root_d, length: pair.worm_length, cad: Cad { circles: [pair.worm_pitch_d], slant: pair.lead, kind: "worm" })
-    join thread on s_core
+    run_in = revolve(cad: Cad { hatch: false }, outline: [[0 mm, root], [line.runout, tip], [line.runout, root]])
+    run_out = revolve(cad: Cad { hatch: false }, outline: [[0 mm, root], [0 mm, tip], [line.runout, root]])
+    join run_in on s_core
+    join thread on s_core {
+        at = line.runout
+    }
+    join run_out on s_core {
+        at = line.runout + pair.worm_length
+    }
     kw_in = BomKeyway(width: line.key.width, depth: line.key.depth, length: line.key.length, open: if line.key.at == 0 mm { "start" } else { "" })
     join kw_in in s_stub.side {
         at = line.key.at
