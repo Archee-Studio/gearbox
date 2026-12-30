@@ -10,7 +10,7 @@ use stage.line.{MiddleLine, setback}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, RollingBearing}
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, RollingBearing, ring_rim}
 
 use housing.hardware.{HousingHardware}
 
@@ -207,8 +207,8 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     key_w = BomKey(item_name: "Key, worm wheel", item_code: line.wheel_key.code, width: line.wheel_key.width, height: line.wheel_key.height, length: line.wheel_key.length, mat: choices.materials.keys)
     brg_neg = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
     brg_pos = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
-    ring_neg = oil_ring(title: "Oil ring, middle shaft, pinion side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.left_gap, wall: line.centre - inner_half - line.first - brg_w)
-    ring_pos = oil_ring(title: "Oil ring, middle shaft, wheel side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.right_gap, wall: line.far - line.centre - inner_half)
+    ring_neg = oil_ring(title: "Oil ring, middle shaft, pinion side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.left_gap, wall: line.centre - inner_half - line.first - brg_w, rim: ring_rim(line.centre - inner_half - line.first - brg_w))
+    ring_pos = oil_ring(title: "Oil ring, middle shaft, wheel side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.right_gap, wall: line.far - line.centre - inner_half, rim: ring_rim(line.far - line.centre - inner_half))
     cover_neg = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
     cover_pos = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
     shim_neg = BomShim(item_name: "Shim, middle shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)

@@ -78,7 +78,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     wall_round = fillet(r: 0.9 * r_wall, edges: ["walls.start walls.side1", "walls.end walls.side1", "walls.start walls.side4", "walls.end walls.side4"])
     let room_r = 0.6 * w
     let room_open = room_r + 1 mm
-    room = cut(extrude(view: "front", length: iw, start_round: room_r, end_round: room_r, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, room_open], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z, room_r], [gully_x0, core_sump_z, r_c25], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, room_open]]))
+    room = cut(extrude(view: "front", length: iw, start_round: room_r, end_round: room_r, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, room_open], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z, room_r], [gully_x0, core_sump_z, r_c25], [gully_x1, core_drain_z + 0.06 * (core_right_x - gully_x1), 1.6 * r_c25], [core_right_x, core_drain_z], [core_right_x, room_open]]))
     join room on walls {
         left = w
         front = w
@@ -297,7 +297,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     let rib_y_outer = foot_width / 2 + 1 mm
     let rib_y_in = rib_y_outer - 3 mm
     let rib_y_edge2 = my + (23.01 / 70.0) * foot_ovh
-    let rib_y_edge3 = my + (25.75 / 70.0) * foot_ovh
+    let rib_y_edge3 = my + (32.5 / 70.0) * foot_ovh
     let rib_z2_top = rib_top_z - 0.02 mm
     let rib_z3_top = min(rib_z2_top, -b3_od / 2 - 0.02 mm)
     let rib_clear = rib_top_z + 0.5 mm

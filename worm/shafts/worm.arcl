@@ -8,7 +8,7 @@ use stage.line.{WormLine}
 
 use choices.{Choices}
 
-use common.{BomBolt, BomKey, BomKeyway, BomShim, CirclipPart, LockNutPart, PlainSleeve, RollingBearing, TabWasherPart}
+use common.{BomBolt, BomKey, BomKeyway, BomShim, CirclipPart, LockNutPart, PlainSleeve, RollingBearing, TabWasherPart, ring_rim}
 
 use housing.hardware.{HousingHardware}
 
@@ -145,8 +145,8 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     bolts = BomBolt(item_name: "Screw, input cover", size: hw.worm_cover.size, length: hw.worm_cover.length)
     brg_l = RollingBearing(item_name: "${fixed.title}, input", code_name: pick.fixed_bearing)
     brg_r = RollingBearing(item_name: "${fixed.title}, input", code_name: pick.fixed_bearing)
-    ring_4 = oil_ring(title: "Oil ring, input, bearing side", metal: "GG15", d: pick.seat_d, hub: pick.seat_d + 12 mm, seat: lip_bore, length: pick.ring_length + back, wall: lip_len + back)
-    ring_15 = oil_ring(title: "Oil ring, input, far side", metal: "GG15", d: pick.far_seat_d, hub: pick.far_seat_d + 12 mm, seat: floating.od, length: pick.ring_length, wall: line.far_start - line.worm_centre - post)
+    ring_4 = oil_ring(title: "Oil ring, input, bearing side", metal: "GG15", d: pick.seat_d, hub: pick.seat_d + 12 mm, seat: lip_bore, length: pick.ring_length + back, wall: lip_len + back, rim: ring_rim(lip_len + back))
+    ring_15 = oil_ring(title: "Oil ring, input, far side", metal: "GG15", d: pick.far_seat_d, hub: pick.far_seat_d + 12 mm, seat: floating.od, length: pick.ring_length, wall: line.far_start - line.worm_centre - post, rim: ring_rim(line.far_start - line.worm_centre - post))
     brg_far = RollingBearing(item_name: "${floating.title}, input", code_name: pick.far_bearing)
     join key_in in shaft.s_stub.side {
         at = line.key.at

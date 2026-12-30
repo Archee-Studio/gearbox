@@ -18,6 +18,8 @@ pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length:
     body = revolve(outline: [[0 mm, bore / 2], [length, bore / 2, min(2 mm, (d - bore) / 4)], [length, d / 2], [0 mm, d / 2]])
 }
 
+pub fn ring_rim(wall: Length) -> Length require wall > 0 mm, "the oil ring starts before the inner wall" { if wall >= 8.05 mm { 7 mm } else { 6 mm } }
+
 pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen, turn: Angle = 0 deg) {
     about = "Shim ring between bearing cover and housing or cartridge"
     name = item_name
