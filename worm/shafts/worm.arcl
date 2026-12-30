@@ -180,12 +180,28 @@ pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: Hous
     join lip on shaft.s_stub {
         at = cover_at
     }
-    join bolts on cover.body {
-        at = 0 mm - bolts.head
-        across = across
-        around = turn
-        angle = -15 deg
-        count = bolt_count
+    if bolt_count == 4 {
+        bolts_b = BomBolt(item_name: "Screw, input cover", size: hw.worm_cover.size, length: hw.worm_cover.length)
+        join bolts on cover.body {
+            at = 0 mm - bolts.head
+            across = across
+            around = [45 deg, 225 deg]
+            angle = -15 deg
+        }
+        join bolts_b on cover.body {
+            at = 0 mm - bolts_b.head
+            across = across
+            around = [135 deg, 315 deg]
+            angle = 15 deg
+        }
+    } else {
+        join bolts on cover.body {
+            at = 0 mm - bolts.head
+            across = across
+            around = turn
+            angle = -15 deg
+            count = bolt_count
+        }
     }
     join ring_15 on brg_far.inner.start {
         centred = true
