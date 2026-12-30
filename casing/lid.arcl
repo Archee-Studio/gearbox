@@ -243,7 +243,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
     }
     let end_half = e.side / 2
     end_boss = if e.used { block(length: e.face - xr + 1 mm, width: e.side, height: end_half) }
-    end_lugs = if e.used { block(length: lug_wide, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height, round: 4 mm, corners: ["left top", "right top"]) }
+    end_lugs = if e.used { block(length: lug_wide, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height - p.rim_up, round: 4 mm, corners: ["left top", "right top"]) }
     end_bore = cut(if e.used { cylinder(view: "right", d: e.bore @ H7, length: e.face - xr + 3 * w) })
     join end_boss on walls {
         left = p.length - 1 mm
@@ -251,11 +251,11 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         bottom = 0 mm
         round = 0 mm
     }
-    join end_lugs on walls {
+    join end_lugs on rim.top {
+        from = walls
         left = e.bolt_x - p.lug_half - x0
         back = half - e.y - e.bolt_y - 0.9 * p.lug_d
-        bottom = 0 mm
-        round = 0 mm
+        round = 0.2 * w
     }
     join end_bore on walls {
         left = p.length - 2 * w

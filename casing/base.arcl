@@ -346,7 +346,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     }
     let end_half = e.side / 2
     end_boss = if e.used { block(length: e.face - xr + 1 mm, width: e.side, height: end_half) }
-    end_lugs = if e.used { block(length: lug_x, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height, round: 4 mm, corners: ["left bottom", "right bottom"]) }
+    end_lugs = if e.used { block(length: lug_x, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height - p.rim_down, round: 4 mm, corners: ["left bottom", "right bottom"]) }
     end_rib = if e.used { extrude(view: "front", length: p.eye_width, outline: [[xr - 1 mm, 2 mm - end_half], [xr - 1 mm, -end_half - 0.7 * (e.face - xr)], [e.face, -end_half], [e.face, 2 mm - end_half]]) }
     end_bore = cut(if e.used { cylinder(view: "right", d: e.bore @ H7, length: e.face - xr + 3 * w) })
     join end_boss on walls {
@@ -355,11 +355,11 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         top = 0 mm
         round = 0 mm
     }
-    join end_lugs on walls {
+    join end_lugs on rim.bottom {
+        from = walls
         left = e.bolt_x - lug - xl
         back = half - e.y - e.bolt_y - 0.9 * p.lug_d
-        top = 0 mm
-        round = 0 mm
+        round = 0.2 * w
     }
     join end_rib on walls {
         left = p.length - 1 mm
