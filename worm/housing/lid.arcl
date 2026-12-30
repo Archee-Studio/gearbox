@@ -133,6 +133,9 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     let gr = min(rl, 0.4 * (bz - gbz))
     bonnet = extrude(view: "left", length: blen, outline: [[-bbw, bz], [-bhw + rl, bz, r4], [-bhw, bz + rl, r4], [-bhw, zt, btrad], [bhw, zt, btrad], [bhw, bz + rl, r4], [bhw - rl, bz, r4], [bbw, bz]])
     bonnet_room = cut(extrude(view: "left", length: brlen, outline: [[-bih, bz + w, rl], [bih, bz + w, rl], [bih, zit, birad], [-bih, zit, birad]]))
+    let seat_half = ih - 0.1 mm
+    bonnet_side_back = cut(extrude(view: "left", length: brl - bli + 1 mm, outline: [[-bih, bz + w, rl], [-seat_half, bz + w], [-seat_half, zit], [-bih, zit, birad]]))
+    bonnet_side_front = cut(extrude(view: "left", length: brl - bli + 1 mm, outline: [[seat_half, bz + w], [bih, bz + w, rl], [bih, zit, birad], [seat_half, zit]]))
     gusset_back = extrude(view: "left", length: glen, outline: [[-bbw, bz], [-my, bz], [-my, gbz], [-gyb, gbz, gr]])
     gusset_front = extrude(view: "left", length: glen, outline: [[my, bz], [bbw, bz], [gyb, gbz, gr], [my, gbz]])
     join bonnet on walls {
@@ -144,6 +147,16 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     join bonnet_room on walls {
         left = brl - xl
         centred = true
+        bottom = bz + w
+    }
+    join bonnet_side_back on walls {
+        left = bli - xl
+        back = bw / 2 - bih
+        bottom = bz + w
+    }
+    join bonnet_side_front on walls {
+        left = bli - xl
+        front = bw / 2 - bih
         bottom = bz + w
     }
     join gusset_back on walls {
