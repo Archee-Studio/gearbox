@@ -19,7 +19,7 @@ pub fn key_shear_stress(torque: Torque, shaft_d: Length, key_b: Length, key_len:
 
 pub fn key_crush_stress(torque: Torque, shaft_d: Length, key_h: Length, key_len: Length) -> Stress require shaft_d > 0 mm && key_h > 0 mm && key_len > 0 mm, "positive key geometry" { (4 * torque * 1 rad) / (shaft_d * key_h * key_len) }
 
-pub part SplitSpec(motor_power_in: Power = 11.0 kW, hs_left_helix: Angle = 37.627 deg, hs_right_helix: Angle = -37.627 deg, aw1_target: Length = 125 mm, aw2_target: Length = 160 mm) {
+pub part SplitSpec(motor_power_in: Power = 11.0 kW, hs_left_helix: Angle = -37.627 deg, hs_right_helix: Angle = 37.627 deg, aw1_target: Length = 125 mm, aw2_target: Length = 160 mm) {
     about = "1:1 golden specification for the split high-speed helical-spur gearbox (SGA 160 M, 11 kW, 1460 rpm)"
     conveyor_force = 7600 N
     belt_speed = 0.97 m/s

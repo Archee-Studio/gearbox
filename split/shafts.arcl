@@ -217,8 +217,8 @@ pub part SpurPinion(cfg: SplitSpec) {
 pub part ShaftIIAssembly(cfg: SplitSpec, seat: Seat, boss_face: Length, inner_half: Length) {
     about = "Shaft II floating sub-assembly with N 208 ECP bearings, circlips, opposite-hand HS gears and centered LS pinion"
     shaft = ShaftIISolid(cfg: cfg)
-    hs_r = HelicalDrivenGear(cfg: cfg, helix: cfg.beta_left, item_name: "High-speed gear (right)", item_code: "m2-z81-b+37.63")
-    hs_l = HelicalDrivenGear(cfg: cfg, helix: cfg.beta_right, item_name: "High-speed gear (left)", item_code: "m2-z81-b-37.63")
+    hs_r = HelicalDrivenGear(cfg: cfg, helix: cfg.beta_left, item_name: "High-speed gear (right)", item_code: "m2-z81-b-37.63")
+    hs_l = HelicalDrivenGear(cfg: cfg, helix: cfg.beta_right, item_name: "High-speed gear (left)", item_code: "m2-z81-b+37.63")
     ls_pin = SpurPinion(cfg: cfg)
     sp_r = PlainSleeve(item_name: "Shaft II spacer sleeve", bore: 45 mm, d: 60 mm, length: 15 mm)
     brg_r = roller_bearing(title: "Cylindrical roller bearing N 208 ECP", number: "N 208 ECP", d: bearing_bore_d("N 208 ECP"), outside: bearing_outer_d("N 208 ECP"), width: bearing_width("N 208 ECP"))

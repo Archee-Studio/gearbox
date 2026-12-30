@@ -107,7 +107,6 @@ pub part BreatherCap(plain: Bool = false, holes: Count = 6, vent_at: Length = 2.
     room = cut(cylinder(d: 18 mm, length: 17.5 mm))
     mouth = cut(cylinder(d: 24 mm, length: 9.5 mm))
     vents = cut(cylinder(d: 3 mm, length: 34 mm))
-    slot = cut(if plain { block(length: 2.4 mm, width: 38 mm, height: 12 mm) })
     join skirt on head.start {
         centred = true
     }
@@ -117,10 +116,6 @@ pub part BreatherCap(plain: Bool = false, holes: Count = 6, vent_at: Length = 2.
     join vents in skirt.side {
         at = vent_at
         around = if holes == 8 { [0, 45, 90, 135] deg } else { [30, 90, 150] deg }
-    }
-    join slot in skirt.start {
-        centred = true
-        lift = 1.2 mm - vent_at
     }
 }
 

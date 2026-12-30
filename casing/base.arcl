@@ -137,16 +137,32 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let narrow_half = wide_start / 2 - (p.length + open) * abs(fall)
     let strip = max(1 mm, p.under_width / 2 - narrow_half + corner + 4 mm)
     let strip_edge = p.body_half - p.under_width / 2
-    under_front = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: corner, end_round: corner, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-open, 0 mm], [p.length + open, 0 mm], [p.length + open, roof_right + open], [-open, roof_left + open]]) })
-    under_back = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: corner, end_round: corner, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-open, 0 mm], [p.length + open, 0 mm], [p.length + open, roof_right + open], [-open, roof_left + open]]) })
+    let u_r = if p.under_width > 0 mm { min(corner, 0.55 * low_roof) } else { corner }
+    let u_pad = open + u_r
+    let lip_r = min(2.2 mm, 0.42 * low_roof)
+    let lr = 0.9999 * lip_r
+    under_front = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: u_r, end_round: u_r, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-u_pad, 0 mm], [p.length + u_pad, 0 mm], [p.length + u_pad, roof_right + open], [-u_pad, roof_left + open]]) })
+    under_back = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: u_r, end_round: u_r, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-u_pad, 0 mm], [p.length + u_pad, 0 mm], [p.length + u_pad, roof_right + open], [-u_pad, roof_left + open]]) })
     join under_front on walls {
-        left = -open
+        left = -u_pad
         front = strip_edge
         bottom = -open
     }
     join under_back on walls {
-        left = -open
+        left = -u_pad
         back = strip_edge
+        bottom = -open
+    }
+    under_lip_front = cut(if p.under_width > 0 mm { extrude(view: "left", length: p.length + 2 * open, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-open, -open], [-open, lip_r], [0 mm, lip_r], [0 mm, 0 mm, lr], [lip_r, 0 mm], [lip_r, -open]]) })
+    under_lip_back = cut(if p.under_width > 0 mm { extrude(view: "left", length: p.length + 2 * open, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[open, -open], [open, lip_r], [0 mm, lip_r], [0 mm, 0 mm, lr], [-lip_r, 0 mm], [-lip_r, -open]]) })
+    join under_lip_front on walls {
+        left = -open
+        front = strip_edge - lip_r
+        bottom = -open
+    }
+    join under_lip_back on walls {
+        left = -open
+        back = strip_edge - lip_r
         bottom = -open
     }
     let mouth_wide = if p.under_width > 0 mm { p.under_width } else { p.inner_width + 2 * mouth_grow }
