@@ -159,7 +159,7 @@ pub part DrainGasket(p: CasingPlan) {
 }
 
 pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg, thread_d: Length = 12 mm) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
-    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane; a thick thread carries a flat knob with a raised top, a thin one a waisted neck with a ball"
+    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane; a thick thread carries a flat knob with a raised top, a thin one a waisted neck and a knob with a low point"
     name = "Dipstick"
     material = "CT3"
     cad = Cad { whole: true }
@@ -182,7 +182,7 @@ pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg,
     relief = cylinder(d: thread_d - 2 mm, length: 2 mm + seal, view: "top")
     collar = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [2 mm, 0 mm], [2 mm, knob_r], [0 mm, knob_r]] } else { [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8 mm], [10 mm, 6 mm, 3 mm], [4 mm, 6 mm, 3 mm], [2 mm, 9 mm], [0 mm, 9 mm]] })
     knob = cylinder(d: 2 * knob_r, length: 5 mm, view: "top", cad: Cad { knurl: "diamond" })
-    nib = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [0 mm, knob_r], [2 mm, knob_r, 1.9 mm], [2 mm, 8 mm], [4 mm, 8 mm, 1 mm], [4 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 2.5 mm], [3 mm, 2.5 mm, 2.4 mm], [3 mm, 0 mm]] })
+    nib = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [0 mm, knob_r], [2 mm, knob_r - 2 mm], [2 mm, 8 mm], [4 mm, 6 mm], [4 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 2.5 mm], [0.8 mm, 0 mm]] })
     join nib on knob.end {
         centred = true
     }
