@@ -115,12 +115,12 @@ pub part HelicalGear(pair: ToothPair, key: KeySeat, choices: Choices) {
 }
 
 pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, seal_w: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 19 mm, seal_x: Length = 3 mm) {
-    about = "Open output bearing cover with a seal pocket and a spigot that reaches the outer ring of the bearing"
+    about = "Open output bearing cover with a seal that ends flush with a sunk face and a spigot that reaches the outer ring of the bearing"
     name = "Open cover, output shaft"
     material = "GG20"
     let r_bore = bearing_od / 2
     let r_flange = flange_d / 2
-    let r_shaft = seal_bore / 2 + 0.5 mm
+    let r_shaft = seal_bore / 2 + 2 mm
     let r_seal = seal_od / 2
     let r_in = r_bore - 10 mm
     let shy = r_bore - 2 mm
@@ -130,7 +130,7 @@ pub part OutOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, se
     let tip = flange_len + spigot
     require spigot >= 10 mm, "output open cover spigot reach must be at least 10 mm"
     require r_seal < r_in, "output seal outer diameter must clear the cover bore"
-    body = revolve(outline: [[0 mm, r_shaft], [seal_x, r_shaft], [seal_x, r_seal], [seal_end, r_seal], [seal_end, r_shaft], [floor, r_shaft], [floor, r_in, 5 mm], [tip, r_in], [tip, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm]])
+    body = revolve(outline: [[seal_x, r_seal], [seal_end, r_seal], [seal_end, r_shaft], [floor, r_shaft], [floor, r_in, 5 mm], [tip, r_in + 1.5 mm], [tip, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_seal + 5 mm], [seal_x, r_seal + 5 mm, 2 mm]])
     land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
     join land on body {
@@ -156,7 +156,7 @@ pub part OutClosedCover(bearing_od: Length, flange_d: Length, across: Length, bo
     let shy = r_bore - 2 mm
     let relief = 0.25 * spigot
     require spigot >= 10 mm, "output closed cover spigot reach must be at least 10 mm"
-    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in, 1 mm], [recess, r_in, 1 mm]])
+    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in + 0.08 * spigot], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in, 1 mm], [recess, r_in, 1 mm]])
     land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
     join land on body {

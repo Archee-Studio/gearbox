@@ -46,46 +46,61 @@ pub part BreatherGasket(thread_d: Length = 27 mm, od: Length = 38.3 mm, thick: L
     body = tube(d: od, bore: thread_d, length: thick)
 }
 
-pub part BreatherBody(thread_d: Length = 27 mm, pitch: Length = 2 mm, stem_len: Length = 14.5 mm, collar_d: Length = 36.3 mm, collar_len: Length = 5.6 mm, neck_d: Length = 25 mm, neck_len: Length = 13 mm, bore_d: Length = 15.3 mm) {
-    about = "Threaded M27 breather stem and internal baffle"
+pub part BreatherBody(thread_d: Length = 27 mm, pitch: Length = 2 mm, stem_len: Length = 14.5 mm, collar_d: Length = 36.3 mm, collar_len: Length = 5.6 mm, neck_len: Length = 9 mm, bore_d: Length = 15.6 mm) {
+    about = "Threaded M27 breather stem with a neck of the same thread for the cap and an open bore"
     name = "Breather body"
     material = "S235"
     stem = cylinder(d: thread_d, length: stem_len, start_chamfer: 0.75 * pitch, cad: Cad { thread: Thread { size: "M27", pitch: pitch } })
     relief = cylinder(d: thread_d - 1.5 * pitch, length: 1 mm)
     collar = cylinder(d: collar_d, length: collar_len, end_chamfer: 0.5 mm)
-    neck = cylinder(d: neck_d, length: neck_len, end_chamfer: 0.4 mm)
-    baffle_plate = cylinder(d: neck_d * 0.88, length: 1.5 mm, end_chamfer: 0.3 mm)
-    bore = cut(cylinder(d: bore_d, length: stem_len + 1 mm + collar_len + neck_len))
-    join stem, relief, collar, neck, baffle_plate
+    groove = cylinder(d: thread_d - 1.5 * pitch, length: 2 mm)
+    neck = cylinder(d: thread_d, length: neck_len, end_chamfer: 0.5 mm, cad: Cad { thread: Thread { size: "M27", pitch: pitch } })
+    bore = cut(cylinder(d: bore_d, length: stem_len + 3 mm + collar_len + neck_len))
+    join stem, relief, collar, groove, neck
     join bore in stem.start {
         centred = true
     }
 }
 
-pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_d: Length = 32.3 mm, skirt_bore: Length = 25.1 mm, skirt_len: Length = 15.5 mm, vent_d: Length = 3 mm) {
-    about = "Knurled breather vent cap"
+pub part BreatherFilter(d: Length = 26.8 mm) {
+    about = "Wire gauze between the neck and the cap that keeps dust out"
+    name = "Breather filter"
+    material = "Brass gauze"
+    body = cylinder(d: d, length: 1 mm)
+}
+
+pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_d: Length = 32.3 mm, mouth_d: Length = 27 mm, room_d: Length = 18.4 mm, skirt_len: Length = 16 mm, vent_d: Length = 3 mm) {
+    about = "Knurled breather cap; six vent holes under its rim lead into the room above the filter"
     name = "Breather cap"
     material = "S235"
-    require (skirt_d - skirt_bore) / 2 >= 2 mm, "breather skirt ring thickness"
+    require (skirt_d - mouth_d) / 2 >= 2 mm && mouth_d > room_d, "breather skirt ring thickness"
     head = cylinder(d: collar_d, length: head_len, cad: Cad { knurl: "diamond" })
-    skirt = tube(d: skirt_d, bore: skirt_bore, length: skirt_len)
-    baffle = cylinder(d: 10 mm, length: 1.5 mm, end_chamfer: 0.5 mm)
+    skirt = cylinder(d: skirt_d, length: skirt_len)
+    room = cut(cylinder(d: room_d, length: skirt_len + 2 mm))
+    mouth = cut(cylinder(d: mouth_d, length: 10.1 mm))
     vent_holes = cut(cylinder(d: vent_d, length: skirt_d + 1.7 mm))
-    join skirt, baffle on head.start {
+    join skirt on head.start {
+        centred = true
+    }
+    join room, mouth in skirt.end {
         centred = true
     }
     join vent_holes in skirt.side {
         at = 2 mm
-        around = [0, 60, 120] deg
+        around = [30, 90, 150] deg
     }
 }
 
 pub part BreatherPlug() {
-    about = "Complete M27 breather vent plug assembly"
+    about = "Breather: stem, filter and vented cap"
     name = "Breather"
     material = "S235"
     lower = BreatherBody()
+    filter = BreatherFilter()
     cap = BreatherCap()
+    join filter on lower.neck.end {
+        centred = true
+    }
     join cap.head on lower.collar.end {
         centred = true
         lift = 18 mm

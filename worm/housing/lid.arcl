@@ -346,18 +346,18 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         front = wy
         bottom = wz
     }
-    win_w = min(100 mm, blen * 0.45)
-    win_h = min(120 mm, bh * 0.6)
-    win_mx = min(18 mm, 0.1 * blen)
-    win_mz = min(15 mm, 0.1 * bh)
+    win_w = min(92 mm, blen * 0.42)
+    win_h = min(99 mm, bh * 0.495)
+    win_mx = min(22 mm, 0.12 * blen)
+    win_mz = min(25.5 mm, 0.1275 * bh)
     let wpl = win_w + 2 * win_mx
     let wph = win_h + 2 * win_mz
     let wpx = max(10 mm, min(round(0.2094645 * blen / (0.01 mm)) * 0.01 mm, (blen - wpl) / 2))
     let wpb = min(18 mm, (bh - wph) / 2)
-    win_dx = min(8 mm, 0.45 * win_mx)
-    win_dz = min(11.5 mm, 0.77 * win_mz)
+    win_dx = min(10 mm, 0.45 * win_mx)
+    win_dz = min(11.5 mm, 0.45 * win_mz)
     win_cut = cut(block(length: win_w, width: 2.2 * w, height: win_h))
-    let pad_t = 12 mm
+    let pad_t = 3 mm
     win_holes = tapped_hole(size: hw.window.size, thread: pad_t + hw.window.tap, depth: pad_t + hw.window.drill)
     win_pad = block(length: wpl, width: pad_t, height: wph, round: 3 mm, corners: ["left top", "left bottom", "right top", "right bottom"])
     win_pad_fil_b = extrude(view: "left", length: wpl - 6 mm, outline: [[0 mm, 0 mm], [0 mm, 3 mm], [-3 mm, 3 mm], Arc { at: [-3 mm, 0 mm], r: 3 mm, hollow: true }])

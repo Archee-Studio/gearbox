@@ -166,7 +166,7 @@ pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, a
     let shy = r_bore - 2 mm
     let relief = 0.25 * spigot
     require spigot >= 10 mm, "middle cover spigot reach must be at least 10 mm"
-    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in + 4 mm, 1 mm], [recess, r_in + 4 mm, 1 mm]])
+    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in + 0.08 * spigot], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in + 4 mm, 1 mm], [recess, r_in + 4 mm, 1 mm]])
     land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
     holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
     join land on body {
