@@ -1,0 +1,179 @@
+use specs.{SplitSpec}
+use std.cam.process.{
+    ProcessOp,
+    Workpiece,
+    base_tangent_span_wk,
+    campbell_gate_velocity_ok,
+    casting_stock_check,
+    chvorinov_riser_modulus_ok,
+    iso_1328_g7_f_alpha,
+    iso_1328_g7_f_beta,
+    iso_1328_g7_fpt,
+    kienzle_cutting_force,
+    line_bore_ready,
+    optimal_span_teeth,
+    over_pin_mdk,
+    pattern_dimension,
+    pattern_shrink_scale,
+    pre_grind_stock_ok,
+    process_order_ok,
+    shop_wall_ok,
+    span_fits_face,
+    span_min_face_width,
+    stock_encloses_part,
+    turning_deflection_ok,
+    turning_shaft_deflection,
+}
+use std.env.shop.{Shop}
+
+/// GX15-32 green-sand casting foundry shop envelope (ISO 8062-3 CT10/CT11).
+pub layer FoundryGx1532: Shop {
+    process = "Green-sand casting GX15-32"
+    material = "EN-GJL-150 (GX15-32)"
+    min_wall = 8.0 mm
+    min_feature = 6.0 mm
+    general_tol = 1.8 mm
+    surface_ra = 12.5 um
+    yield_strength = 120 MPa
+    ultimate_strength = 150 MPa
+}
+
+/// Evaluates whether the nominal DIN 3960 span measurement fits, otherwise falls back to over-pin M_dK.
+pub fn select_gear_inspection_dim(
+    m_n: Length,
+    z: Count,
+    alpha_n: Angle,
+    beta: Angle,
+    k: Count,
+    face_width: Length,
+    d_pin: Length,
+) -> Length {
+    let w_k: Length = base_tangent_span_wk(m_n, z, alpha_n, beta, k, 0.0)
+    if span_fits_face(w_k, alpha_n, beta, face_width) {
+        w_k
+    } else {
+        over_pin_mdk(m_n, z, alpha_n, beta, d_pin, 0.0)
+    }
+}
+
+/// Pipeline step marking a cast blank stress-relieved once soaked at 550 degC for 3 h.
+pub fn anneal_550c(wp: Workpiece) -> Workpiece {
+    Workpiece(
+        od: wp.od,
+        length: wp.length,
+        min_wall: wp.min_wall,
+        stress_relieved: true,
+        heat_treated: wp.heat_treated,
+        stock_radial: wp.stock_radial,
+        stock_axial: wp.stock_axial,
+    )
+}
+
+/// Pipeline step marking a machined steel blank quenched and tempered before finish grinding.
+pub fn quench_and_temper(wp: Workpiece) -> Workpiece {
+    Workpiece(
+        od: wp.od,
+        length: wp.length,
+        min_wall: wp.min_wall,
+        stress_relieved: wp.stress_relieved,
+        heat_treated: true,
+        stock_radial: wp.stock_radial,
+        stock_axial: wp.stock_axial,
+    )
+}
+
+test "1. DIN 3960 W_k and M_dK across all 4 SplitSpec gears catches z2 face-width trap" {
+    let s = SplitSpec()
+    let d_pin: Length = 3.5 mm
+
+    let k1_opt: Ratio = optimal_span_teeth(s.z1, s.alpha_n, s.beta_abs)
+    let wk1: Length = base_tangent_span_wk(s.m_n1, s.z1, s.alpha_n, s.beta_abs, 4, 0.0)
+    let bmin1: Length = span_min_face_width(wk1, s.alpha_n, s.beta_abs)
+    let mdk1: Length = over_pin_mdk(s.m_n1, s.z1, s.alpha_n, s.beta_abs, d_pin, 0.0)
+    require abs(k1_opt - 4.26) < 0.05 && abs(wk1 - 21.6387 mm) < 0.002 mm, "z1 W_4 = 21.6387 mm"
+    require abs(bmin1 - 12.4141 mm) < 0.01 mm && span_fits_face(wk1, s.alpha_n, s.beta_abs, s.b1), "z1 span fits 28 mm face"
+    require abs(mdk1 - 50.4487 mm) < 0.002 mm, "z1 M_dK = 50.4487 mm"
+
+    let k2_opt: Ratio = optimal_span_teeth(s.z2, s.alpha_n, s.beta_abs)
+    let wk2: Length = base_tangent_span_wk(s.m_n1, s.z2, s.alpha_n, s.beta_abs, 17, 0.0)
+    let bmin2: Length = span_min_face_width(wk2, s.alpha_n, s.beta_abs)
+    let mdk2: Length = over_pin_mdk(s.m_n1, s.z2, s.alpha_n, s.beta_abs, d_pin, 0.0)
+    let chosen_z2: Length = select_gear_inspection_dim(s.m_n1, s.z2, s.alpha_n, s.beta_abs, 17, s.b2, d_pin)
+    require abs(k2_opt - 17.42) < 0.05 && abs(wk2 - 101.8021 mm) < 0.005 mm, "z2 W_17 = 101.8021 mm"
+    require abs(bmin2 - 58.4038 mm) < 0.02 mm, "z2 W_17 requires 58.40 mm minimum face width"
+    require !span_fits_face(wk2, s.alpha_n, s.beta_abs, s.b2), "z2 span micrometer jaws fall off 25 mm helical wheel"
+    require abs(mdk2 - 209.5799 mm) < 0.005 mm, "z2 M_dK = 209.5799 mm"
+    require abs(chosen_z2 - mdk2) < 1e-6 mm, "z2 cleanly switches from W_17 to M_dK = 209.58 mm"
+
+    let k3_opt: Ratio = optimal_span_teeth(s.z3, s.alpha_n, 0 deg)
+    let wk3: Length = base_tangent_span_wk(s.m2, s.z3, s.alpha_n, 0 deg, 6, 0.0)
+    let mdk3: Length = over_pin_mdk(s.m2, s.z3, s.alpha_n, 0 deg, d_pin, 0.0)
+    require abs(k3_opt - 5.94) < 0.05 && abs(wk3 - 33.8460 mm) < 0.002 mm, "z3 W_6 = 33.8460 mm"
+    require span_fits_face(wk3, s.alpha_n, 0 deg, s.b3), "z3 spur span needs 0 mm axial clearance"
+    require abs(mdk3 - 102.9665 mm) < 0.002 mm, "z3 M_dK = 102.9665 mm"
+
+    let k4_opt: Ratio = optimal_span_teeth(s.z4, s.alpha_n, 0 deg)
+    let wk4: Length = base_tangent_span_wk(s.m2, s.z4, s.alpha_n, 0 deg, 13, 0.0)
+    let mdk4: Length = over_pin_mdk(s.m2, s.z4, s.alpha_n, 0 deg, d_pin, 0.0)
+    require abs(k4_opt - 12.83) < 0.05 && abs(wk4 - 76.9125 mm) < 0.002 mm, "z4 W_13 = 76.9125 mm"
+    require span_fits_face(wk4, s.alpha_n, 0 deg, s.b4), "z4 spur span fits 80 mm face"
+    require abs(mdk4 - 227.0390 mm) < 0.002 mm, "z4 M_dK = 227.0390 mm"
+
+    require abs(iso_1328_g7_fpt(s.m_n1, s.d1) - 40.3 um) < 0.2 um, "z1 ISO 1328-1 Gr7 f_pt"
+    require abs(iso_1328_g7_f_alpha(s.m_n1, s.d2) - 16.7 um) < 0.2 um, "z2 ISO 1328-1 Gr7 F_alpha"
+    require abs(iso_1328_g7_f_beta(s.d4, 45 mm) - 19.8 um) < 0.2 um, "z4 ISO 1328-1 Gr7 F_beta"
+}
+
+test "2. GX15-32 casting rules: Campbell velocity, Chvorinov riser, shrink, stress relief" {
+    let s = SplitSpec()
+    let wall_ok: Bool = provide { FoundryGx1532 } { shop_wall_ok(s.wall) }
+    let thin_ok: Bool = provide { FoundryGx1532 } { shop_wall_ok(4.0 mm) }
+    require wall_ok && !thin_ok, "GX15-32 foundry enforces 8.0 mm minimum wall"
+
+    require campbell_gate_velocity_ok(0.45 m/s), "0.45 m/s avoids oxide bifilms"
+    require !campbell_gate_velocity_ok(0.80 m/s), "0.80 m/s violates Campbell Rule 2"
+
+    require chvorinov_riser_modulus_ok(12.0 mm, 15.0 mm), "15 mm riser modulus feeds 12 mm hotspot"
+    require !chvorinov_riser_modulus_ok(12.0 mm, 13.0 mm), "1.08x riser freezes prematurely"
+
+    let shrink_scale: Ratio = pattern_shrink_scale(1.0)
+    let pat_aw2: Length = pattern_dimension(s.aw2_target, 1.0)
+    require abs(shrink_scale - 1.01) < 1e-9 && abs(pat_aw2 - 161.6 mm) < 0.01 mm, "1.0% GX15-32 pattern scale"
+
+    require casting_stock_check(3.8 mm, 3.5 mm, 550 degC, 3 h), "GX15-32 stock + 550 degC anneal pass"
+    require !casting_stock_check(2.0 mm, 3.5 mm, 550 degC, 3 h), "undersized casting RMA stock fails"
+    require !casting_stock_check(3.8 mm, 3.5 mm, 610 degC, 3 h), "overheating graphitizes pearlite"
+
+    let raw_housing = Workpiece(od: 220 mm, length: 560 mm, min_wall: s.wall, stress_relieved: false, heat_treated: false, stock_radial: 3.8 mm, stock_axial: 4.0 mm)
+    let annealed = raw_housing |> anneal_550c
+    require !line_bore_ready(raw_housing.stress_relieved, true, true), "raw casting cannot be line-bored"
+    require line_bore_ready(annealed.stress_relieved, true, true), "stress-relieved UT-passed pinned housing is ready"
+    require !line_bore_ready(annealed.stress_relieved, true, false), "unpinned halves cannot be line-bored"
+}
+
+test "3. C45 Shaft III raw bar turning deflection and pre-grind heat-treat ordering" {
+    let raw_od: Length = 65 mm
+    let raw_len: Length = 300 mm
+    let part_od: Length = 60 mm
+    let part_len: Length = 290 mm
+    require stock_encloses_part(raw_od, raw_len, part_od, part_len, 2.0 mm, 4.0 mm), "65x300 bar encloses finished shaft III"
+    require !stock_encloses_part(62 mm, raw_len, part_od, part_len, 2.0 mm, 4.0 mm), "62 mm bar leaves too little turning stock"
+
+    let fc_rough: Force = kienzle_cutting_force(2100 MPa, 0.25, 2.5 mm, 0.25 mm)
+    let fr_rough: Force = 0.4 * fc_rough
+    let delta_rough: Length = turning_shaft_deflection(fr_rough, raw_len, raw_od, 210 GPa)
+    require abs(fc_rough - 1856.2 N) < 2.0 N, "C45 roughing Kienzle force"
+    require delta_rough > 0.002 mm && delta_rough < 0.0025 mm, "roughing deflection near 2.27 um"
+    require turning_deflection_ok(delta_rough, 0.025 mm), "roughing deflection stays within 0.2 * IT7"
+
+    let fc_fin: Force = kienzle_cutting_force(2100 MPa, 0.25, 0.5 mm, 0.10 mm)
+    let delta_fin: Length = turning_shaft_deflection(0.4 * fc_fin, raw_len, 50 mm, 210 GPa)
+    require turning_deflection_ok(delta_fin, 0.016 mm), "finish deflection stays within 0.2 * IT6"
+
+    let shaft_raw = Workpiece(od: raw_od, length: raw_len, min_wall: 0 mm, stress_relieved: true, heat_treated: false, stock_radial: 2.5 mm, stock_axial: 5.0 mm)
+    let shaft_qt = shaft_raw |> quench_and_temper
+    require !pre_grind_stock_ok(0.12 mm, 0.08 mm, shaft_raw.heat_treated), "NEGATIVE: finish grinding before quench/temper fails"
+    require !process_order_ok(.FinishGrind, true, shaft_raw.heat_treated, 0.12 mm, 0.08 mm), "NEGATIVE: process_order_ok catches grind-before-QT"
+    require !pre_grind_stock_ok(0.05 mm, 0.08 mm, shaft_qt.heat_treated), "NEGATIVE: 0.05 mm stock cannot clean 0.08 mm distortion"
+    require process_order_ok(.FinishGrind, true, shaft_qt.heat_treated, 0.12 mm, 0.08 mm), "0.12 mm pre-grind stock after QT passes"
+}
