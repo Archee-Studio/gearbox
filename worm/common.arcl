@@ -1,0 +1,130 @@
+use stage.bearings.{Bearing}
+
+use std.mcad.bearings.rolling.{ball_circle, ball_inner, ball_outer, taper_inner, taper_outer, taper_roller}
+
+use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
+
+use std.mcad.shape.{cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad, Tolerances}
+
+pub type PositiveLen = Length require self > 0 mm
+
+pub part PlainSleeve(item_name: Text, bore: PositiveLen, d: PositiveLen, length: PositiveLen, mat: Text = "GG15") {
+    about = "Cylindrical spacer or seal sleeve; a round in its bore clears the shaft shoulder"
+    name = item_name
+    material = mat
+    require (d - bore) / 2 >= 2 mm, "ring thickness must be at least 2 mm"
+    body = revolve(outline: [[0 mm, bore / 2], [length, bore / 2, min(2 mm, (d - bore) / 4)], [length, d / 2], [0 mm, d / 2]])
+}
+
+pub fn ring_rim(wall: Length) -> Length require wall > 0 mm, "the oil ring starts before the inner wall" { if wall >= 8.05 mm { 7 mm } else { 6 mm } }
+
+pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen, turn: Angle = 0 deg) {
+    about = "Shim ring between bearing cover and housing or cartridge"
+    name = item_name
+    material = "C45"
+    require (d - bore) / 2 >= 2 mm, "shim ring thickness must be at least 2 mm"
+    ring = tube(d: d, bore: bore, length: thick)
+    holes = cut(cylinder(d: bolt_d, length: thick))
+    join holes on ring {
+        at = 0
+        across = pcd / 2
+        around = turn
+        count = bolts
+    }
+}
+
+pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "S235") {
+    about = "Hexagon bolt with explicit BOM name"
+    name = item_name
+    code = "${size}"
+    material = mat
+    table = thread_size(size: size)
+    head = table.head
+    body = bolt(size: size, length: length, metal: mat)
+}
+
+pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45", open: Text = "") {
+    about = "Parallel round-end key with exact dimensions"
+    name = item_name
+    code = item_code
+    material = mat
+    cad = Cad { whole: true }
+    let r = width / 2
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
+    body = extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: height)
+}
+
+pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen, open: Text = "") {
+    about = "Shaft keyway pocket"
+    let r = width / 2
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
+    let depth_over = if width <= 6 mm { 0.1 mm } else { if width <= 32 mm { 0.2 mm } else { 0.3 mm } }
+    pocket = cut(extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: depth, cad: Cad { tolerances: Tolerances { height: [depth_over, 0 mm] } }))
+}
+
+pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {
+    about = "Hub keyway slot along the bore axis"
+    let y = width / 2
+    let z = bore / 2 + hub_depth
+    let depth_over = if width <= 6 mm { 0.1 mm } else { if width <= 32 mm { 0.2 mm } else { 0.3 mm } }
+    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.02 mm, -0.02 mm], height: [depth_over, 0 mm] } }))
+}
+
+pub part RollingBearing(item_name: Text, code_name: Text, corner: Length = 1.5 mm) {
+    about = "Rolling bearing drawn from its code: tapered roller, angular contact ball, cylindrical roller or deep groove ball"
+    let data = Bearing(code: code_name)
+    let kind = data.kind
+    name = item_name
+    code = code_name
+    material = "100Cr6"
+    cad = Cad { carries: if kind == "taper" || kind == "angular" { "end" } else { "both" } }
+    let low = data.d / 2
+    let high = data.od / 2
+    let t = data.width
+    let c = t - data.cup
+    let contact = data.lean
+    let wall = high - low
+    let roller = taper_roller(data.d, data.od, t, data.cone, data.cup, contact)
+    let race = 0.3 * wall
+    let rolls = kind == "roller"
+    let r_ring = min(min(corner, race * 0.4), t * 0.2)
+    let inner_shape = if kind == "taper" { taper_inner(data.d, data.od, t, data.cone, data.cup, contact, corner) } else if rolls { [[0 mm, low, r_ring], [t, low, r_ring], [t, low + race], [0 mm, low + race]] } else { ball_inner(data.d, data.od, t, corner) }
+    let outer_shape = if kind == "taper" { taper_outer(data.d, data.od, t, data.cone, data.cup, contact, corner) } else if rolls { [[0 mm, high - race], [t, high - race], [t, high, r_ring], [0 mm, high, r_ring]] } else { ball_outer(data.d, data.od, t, corner) }
+    let body_shape = if kind == "taper" { roller } else if rolls { [[0 mm, low + race], [0.6 * t, low + race], [0.6 * t, high - race], [0 mm, high - race]] } else { ball_circle(data.d, data.od) }
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: inner_shape)
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: outer_shape)
+    rollers = revolve(cad: Cad { hatch: false, dims: false, rolling: if kind == "taper" { "taper" } else if kind == "roller" { "cylinder" } else { "ball" }, slope: if kind == "roller" { 0 deg } else { contact } }, outline: body_shape)
+    join outer on inner {
+        at = if kind == "taper" { c } else { 0 mm }
+    }
+    join rollers on inner {
+        at = if kind == "taper" { roller[0][0] } else if kind == "roller" { 0.2 * t } else { t / 2 - 0.1625 * (data.od - data.d) }
+    }
+}
+
+pub part LockNutPart(d: PositiveLen, od: PositiveLen, thickness: PositiveLen) {
+    about = "DIN 981 bearing lock nut ring"
+    name = "Lock nut M${d / (1 mm)}"
+    material = "C45"
+    require (od - d) / 2 >= 2 mm, "lock nut wall thickness must be at least 2 mm"
+    body = tube(d: od, bore: d, length: thickness)
+}
+
+pub part TabWasherPart(d: PositiveLen, od: PositiveLen, thickness: PositiveLen = 1.5 mm) {
+    about = "DIN 5406 tabbed lock washer ring"
+    name = "Tab washer MB${d / (1 mm)}"
+    material = "S235"
+    body = tube(d: od, bore: d, length: thickness)
+}
+
+pub part CirclipPart(d: PositiveLen, od: PositiveLen, thickness: PositiveLen = 1.75 mm) {
+    about = "DIN 471 external retaining ring"
+    name = "Circlip ${d / (1 mm)}"
+    material = "65Mn"
+    require (od - d) / 2 >= 2 mm, "circlip radial wall must be at least 2 mm"
+    body = tube(d: od, bore: d, length: thickness)
+}

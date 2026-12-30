@@ -1,0 +1,141 @@
+use casing.plan.{MiddleSeat, Seat}
+
+use std.mcad.fasteners.bolt.{bolt_nominal_dia}
+
+use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.shape.{Arc, block, cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad}
+
+pub enum CapFit {
+    Plain
+    D11
+    E8
+}
+
+pub fn cap_fit(d: Length, fit: CapFit) -> Length { match fit {
+    .Plain => d
+    .D11 => d @ d11
+    .E8 => d @ e8
+} }
+
+pub part SeatCap(item_name: Text, seat: Seat, metal: Text, spigot: Length, shaft_d: Length = 0 mm, seal_d: Length = 0 mm, seal_w: Length = 0 mm, seat_fit: CapFit = .Plain) require spigot >= 5 mm, "the spigot must reach the bearing" {
+    about = "Bearing cap that follows its seat: flange on the boss, spigot down to the outer ring, closed or with a seal round the shaft"
+    name = item_name
+    material = metal
+    let d = bolt_nominal_dia(seat.bolt)
+    thick = if seat.cap_thick > 0 mm { seat.cap_thick } else { 1.2 * d }
+    let r = seat.bore / 2
+    let edge = seat.boss_r
+    let dish = seat.dish
+    let dish_r = if seat.dish_d > 0 mm { seat.dish_d / 2 } else { min(r, seat.pcd / 2 - 0.9 * d) }
+    let lip = max(4 mm, 0.12 * r)
+    let web = if seat.cap_web > 0 mm { seat.cap_web } else { thick - dish }
+    let deep = dish + (if shaft_d > 0 mm { seal_w + max(4 mm, 0.4 * seal_w) } else { web })
+    let middle = if shaft_d > 0 mm { shaft_d / 2 + 1.5 mm } else { 0 mm }
+    let recess = if seal_d > 0 mm { seal_d } else { 2 * middle }
+    require r - lip > middle, "the shaft passes inside the spigot"
+    let soft = if seat.cap_edge > 0 mm { 0 mm } else { 1.99 mm }
+    let ch = if seat.cap_edge > 0 mm { seat.cap_edge } else { (2 - sqrt(2)) * 2 mm }
+    let tip = thick + spigot
+    let hollow = r - lip - (tip - deep) * tan(8 deg)
+    let groove = min(2 mm, spigot / 4)
+    let groove_d = if spigot >= 6 mm { min(1.5 mm, max(1 mm, 0.035 * r)) } else { 1 mm }
+    let fit = min(6 mm, spigot / 2)
+    let shy = r - max(1 mm, 0.035 * r)
+    let bevel = min(1 mm, (tip - thick - fit) / 2)
+    let sealed = [[dish, recess / 2], [dish + seal_w, recess / 2], [dish + seal_w, middle], [deep, middle], [deep, max(hollow, middle + 4 mm), 3 mm], [tip - 0.5 mm, r - lip], [tip, r - lip + 0.5 mm], [tip, shy - bevel], [tip - bevel, shy], [thick + fit, shy], [thick + fit, r], [thick + groove, r], [thick + groove, r - groove_d], [thick, r - groove_d], [thick, edge, soft], [ch, edge, soft], [0 mm, edge - ch, soft], [0 mm, dish_r], [dish, dish_r, 0.95 * dish]]
+    let closed = [[dish, 0 mm], [deep, 0 mm], [deep, hollow, 3 mm], [tip - 0.5 mm, r - lip], [tip, r - lip + 0.5 mm], [tip, shy - bevel], [tip - bevel, shy], [thick + fit, shy], [thick + fit, r], [thick + groove, r], [thick + groove, r - groove_d], [thick, r - groove_d], [thick, edge, soft], [ch, edge, soft], [0 mm, edge - ch, soft], [0 mm, dish_r], [dish, dish_r, 0.95 * dish]]
+    body = revolve(outline: if shaft_d > 0 mm { sealed } else { closed })
+    land = tube(d: cap_fit(seat.bore, seat_fit), bore: 2 * shy, length: fit - groove)
+    holes = hole(d: 1.1 * d, depth: thick + 1 mm)
+    join land on body {
+        at = thick + groove
+    }
+    join holes on body {
+        at = 0 mm
+        across = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
+    }
+}
+
+pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
+    about = "Upper half of the middle bearing seat: a shell over the bore and an ear on each side for its stud"
+    name = item_name
+    material = metal
+    cad = Cad { kind: "cast" }
+    crown = tube(view: "front", d: 2 * seat.crown_r, bore: seat.bore, length: seat.width)
+    half_cut = cut(block(length: 3 * seat.crown_r, width: seat.width + 10 mm, height: 2 * seat.crown_r))
+    let end = 2 * seat.half
+    let wide = seat.width
+    let cut_in = seat.shoulder
+    let r = seat.corner
+    let left_at = seat.shoulder_left
+    let right_at = wide - seat.shoulder_right
+    ears = extrude(view: "top", length: seat.ear, end_round: r, outline: [[0 mm, wide, r], [0 mm, left_at + cut_in], [cut_in, left_at, 2 mm], [cut_in, 0 mm, r], [end, 0 mm, r], [end, right_at - cut_in], [end - cut_in, right_at, 2 mm], [end - cut_in, wide, r]])
+    let low = seat.ear + 0.2 mm
+    let out = sqrt((seat.crown_r + r) ^ 2 - (low + r) ^ 2)
+    let near = seat.crown_r / (seat.crown_r + r)
+    neck_left = extrude(view: "front", length: wide, outline: [[1 mm - near * out, low - 1 mm], [1 mm - near * out, near * (low + r)], [-near * out, near * (low + r)], Arc { at: [-out, low + r], r: r, hollow: true }, [-out, low], [-out, low - 1 mm]])
+    neck_right = extrude(view: "front", length: wide, outline: [[near * out - 1 mm, low - 1 mm], [out, low - 1 mm], [out, low], Arc { at: [out, low + r], r: r, hollow: true }, [near * out, near * (low + r)], [near * out - 1 mm, near * (low + r)]])
+    tab_left = block(length: seat.tab, width: 2 * seat.tab_half, height: seat.ear)
+    tab_right = block(length: seat.tab, width: 2 * seat.tab_half, height: seat.ear)
+    bore = cut(cylinder(view: "front", d: seat.bore, length: seat.width))
+    holes = hole(d: seat.hole, depth: seat.ear + 2 mm)
+    holes_far = hole(d: seat.hole, depth: seat.ear + 2 mm)
+    pin_holes = cut(revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, seat.pin_split], [seat.ear, seat.pin_head], [seat.ear, 0 mm]]))
+    pin_holes_far = cut(revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, seat.pin_split], [seat.ear, seat.pin_head], [seat.ear, 0 mm]]))
+    join half_cut on crown {
+        centred = true
+        bottom = 0.2 mm - seat.crown_r
+    }
+    join ears on crown {
+        centred = true
+        bottom = seat.crown_r + 0.2 mm
+    }
+    join neck_left on crown {
+        left = seat.crown_r - out
+        front = 0 mm
+        bottom = seat.crown_r + low - 1 mm
+    }
+    join neck_right on crown {
+        left = seat.crown_r + near * out - 1 mm
+        front = 0 mm
+        bottom = seat.crown_r + low - 1 mm
+    }
+    join tab_left on crown {
+        left = seat.crown_r - seat.half - seat.tab
+        front = wide / 2 + seat.web_y - seat.y - seat.tab_half
+        bottom = seat.crown_r + 0.2 mm
+    }
+    join tab_right on crown {
+        left = seat.crown_r + seat.half
+        front = wide / 2 + seat.web_y - seat.y - seat.tab_half
+        bottom = seat.crown_r + 0.2 mm
+    }
+    join bore in crown.start {
+        centred = true
+    }
+    join holes in ears.top {
+        left = seat.half - seat.bolt_x
+        front = seat.width / 2 - seat.skew
+        centred = true
+    }
+    join holes_far in ears.top {
+        left = seat.half + seat.bolt_x
+        front = seat.width / 2 + seat.skew
+        centred = true
+    }
+    join pin_holes in ears.top {
+        left = seat.half - seat.bolt_x
+        front = seat.width / 2 + seat.skew
+        centred = true
+    }
+    join pin_holes_far in ears.top {
+        left = seat.half + seat.bolt_x
+        front = seat.width / 2 - seat.skew
+        centred = true
+    }
+}

@@ -1,0 +1,134 @@
+use detail.{BevelWheelDetail}
+
+use golden.{BevelHelicalReducer}
+
+use specs.{BevelStageSpec, GearboxSpec, HelicalStageSpec}
+
+use strength.{BevelProof}
+
+use std.mcad.drives.bevel.{bevel_gear_cone_angle, bevel_max_face_width, bevel_outer_cone_distance, bevel_pinion_cone_angle, bevel_pitch_dia, bevel_speed_ratio, bevel_tip_dia}
+
+pub fn at_power(power: Power) -> BevelProof { BevelProof(cfg: GearboxSpec(drum_power: power), enforce: false) }
+
+test "bevel_angles_orthogonal" (z1: Count in 16..40, z2: Count in 40..120) {
+    abs(bevel_pinion_cone_angle(z1, z2) + bevel_gear_cone_angle(z1, z2) - 90 deg) < 0.001 deg
+}
+
+test "bevel_cone_pythagorean" (z1: Count in 16..40, z2: Count in 40..120) {
+    let re = bevel_outer_cone_distance(4 mm, z1, z2)
+    let r1 = bevel_pitch_dia(4 mm, z1) / 2
+    let r2 = bevel_pitch_dia(4 mm, z2) / 2
+    abs(re * re - (r1 * r1 + r2 * r2)) < 0.01 mm^2
+}
+
+test "golden De 14 PA 19 bevel stage geometry matches 1:1 CAD truth" {
+    let b = BevelStageSpec()
+    require abs(b.delta1 + b.delta2 - 90 deg) < 0.001 deg, "pitch cones sum to 90 deg"
+    require abs(b.delta1 - 17.7447 deg) < 0.01 deg, "pinion cone angle delta1"
+    require abs(b.delta2 - 72.2553 deg) < 0.01 deg, "wheel cone angle delta2"
+    require abs(b.re - 209.99 mm) < 0.01 mm, "outer cone distance Re"
+    require abs(b.d_e1 - 128 mm) < 0.01 mm && abs(b.d_e2 - 400 mm) < 0.01 mm, "outer pitch diameters"
+    require abs(b.b - 59.85 mm) < 0.01 mm && b.b <= bevel_max_face_width(b.re), "face width inside Re/3"
+    require abs(bevel_speed_ratio(32, 100) - 3.125) < 0.001, "bevel ratio 3.125"
+    require abs(bevel_tip_dia(4 mm, 100, b.delta2) - 402.44 mm) < 0.1 mm, "wheel tip dia ~402.4"
+}
+
+test "golden helical stage and overall ratio match 250 mm centre distance" {
+    let s = GearboxSpec()
+    let h = s.helical
+    require abs(h.d_w3 - 141.36 mm) < 0.05 mm, "helical pinion pitch dia"
+    require abs(h.d_w4 - 358.64 mm) < 0.05 mm, "helical wheel pitch dia"
+    require abs(h.a_calc - 250 mm) < 0.05 mm, "helical centre distance 250 mm"
+    require abs(h.ratio - 2.537) < 0.002, "helical ratio 2.537"
+    require abs(s.total_ratio - 7.928) < 0.01, "total gearbox ratio 7.928"
+}
+
+test "three shafts, SKF bearings and housing envelope satisfy golden laws" {
+    let s = GearboxSpec()
+    require abs(s.shafts.s1_len - 244.5 mm) < 0.01 mm, "shaft I length"
+    require abs(s.shafts.s2_len - 253.5 mm) < 0.01 mm, "shaft II length"
+    require abs(s.shafts.s3_len - 414.5 mm) < 0.01 mm, "shaft III length"
+    require s.bearings.b1_code == "6406" && s.bearings.b1_d == 30 mm && s.bearings.b1_od == 90 mm, "SKF 6406"
+    require s.bearings.b2_code == "32008 X/VA983" && s.bearings.b2_d == 40 mm && s.bearings.b2_od == 68 mm, "SKF 32008"
+    require s.bearings.b3_code == "7212 BECBM" && s.bearings.b3_d == 60 mm && s.bearings.b3_od == 110 mm, "SKF 7212"
+    require s.housing.overall_l == 911 mm && s.housing.overall_w == 447 mm && s.housing.overall_h == 544 mm, "housing envelope"
+    require s.housing.oil_min_h == 78.7 mm && s.housing.oil_max_h == 93.7 mm, "oil bath limits"
+}
+
+test "assembly and detail models instantiate cleanly" {
+    let g = BevelHelicalReducer()
+    let d = BevelWheelDetail()
+    require g.cfg.bevel.re > 209 mm && g.cfg.helical.a_w == 250 mm, "assembly wired"
+    require d.pitch_d == 400 mm && d.teeth == 100, "detail bevel wheel wired"
+}
+
+test "twice the power pits the bevel teeth" {
+    let small = at_power(1.5 kW)
+    let twice = at_power(3 kW)
+    require small.bevel.contact_ok && !twice.bevel.contact_ok, "bevel flank"
+}
+
+test "twice the power breaks the roots of the bevel teeth" {
+    let small = at_power(8 kW)
+    let twice = at_power(16 kW)
+    require small.bevel.root_ok && !twice.bevel.root_ok, "bevel root"
+}
+
+test "twice the power breaks the roots of the helical teeth" {
+    let small = at_power(2 kW)
+    let twice = at_power(4 kW)
+    require small.helical.root_ok && !twice.helical.root_ok, "helical root"
+}
+
+test "twice the power wears out the bearings of all three shafts" {
+    let small = at_power(4 kW)
+    let twice = at_power(8 kW)
+    require small.near1_life.ok && !twice.near1_life.ok, "shaft I inner"
+    require small.far1_life.ok && !twice.far1_life.ok, "shaft I outer"
+    require small.pair2.ok && !twice.pair2.ok, "shaft II"
+    require small.pair3.ok && !twice.pair3.ok, "shaft III"
+}
+
+test "twice the power crushes every key" {
+    let small = at_power(3 kW)
+    let twice = at_power(6 kW)
+    require small.key_pinion1.ok && !twice.key_pinion1.ok, "pinion1"
+    require small.key_stub1.ok && !twice.key_stub1.ok, "stub1"
+    require small.key_bevel2.ok && !twice.key_bevel2.ok, "bevel2"
+    require small.key_helical2.ok && !twice.key_helical2.ok, "helical2"
+    require small.key_helical3.ok && !twice.key_helical3.ok, "helical3"
+    require small.key_stub3.ok && !twice.key_stub3.ok, "stub3"
+}
+
+test "twice the power breaks the thin places of the shafts" {
+    let small = at_power(3.5 kW)
+    let twice = at_power(7 kW)
+    require small.spot_pinion1.ok && !twice.spot_pinion1.ok, "pinion1"
+    require small.spot_near1.ok && !twice.spot_near1.ok, "near1"
+    require small.spot_stub1.ok && !twice.spot_stub1.ok, "stub1"
+    require small.spot_step2.ok && !twice.spot_step2.ok, "step2"
+    require small.spot_helical2.ok && !twice.spot_helical2.ok, "helical2"
+    require small.spot_stub3.ok && !twice.spot_stub3.ok, "stub3"
+}
+
+test "twice the power breaks the bevel seat, the outer bearing seats and the motor" {
+    let small = at_power(7.5 kW)
+    let twice = at_power(15 kW)
+    require small.spot_far1.ok && !twice.spot_far1.ok, "shaft I outer bearing"
+    require small.spot_bevel2.ok && !twice.spot_bevel2.ok, "bevel wheel seat"
+    require small.spot_far3.ok && !twice.spot_far3.ok, "shaft III outer bearing"
+    require small.motor_ok && !twice.motor_ok, "motor"
+}
+
+test "twice the power breaks the seat of the helical wheel" {
+    let small = at_power(12 kW)
+    let twice = at_power(24 kW)
+    require small.spot_helical3.ok && !twice.spot_helical3.ok, "helical wheel seat"
+}
+
+test "at the wanted power these rules fail and the others hold" {
+    let p = at_power(5.3 kW)
+    require !p.bevel.contact_ok && !p.helical.contact_ok && !p.helical.root_ok, "teeth too soft and cut too coarsely"
+    require !p.near1_life.ok && !p.keys_ok && !p.thin_ok, "inner bearing, keys and thin places"
+    require p.bevel.root_ok && p.far1_life.ok && p.pair2.ok && p.pair3.ok && p.thick_ok && p.motor_ok, "the rest"
+}

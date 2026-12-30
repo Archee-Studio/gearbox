@@ -1,0 +1,49 @@
+use std.mcad.shape.{cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad, Detail, Dim, Mark, Row, Style, Table, Title, Tolerances}
+
+pub part OutputSpurWheel() {
+    about = "A3 1:1 golden detail drawing for the slow-speed driven spur wheel (BOM item 47, m=2, z=111, d=222, d_a=226, b=80)"
+    name = "Spur gear (z=111)"
+    material = "C45"
+    density = 7850 kg/m^3
+    module = 2 mm
+    teeth = 111
+    pitch_d = 222 mm
+    tip_d = 226 mm
+    root_d = 217 mm
+    let rim_w = 80 mm
+    let web_recess = 25 mm
+    let web_t = rim_w - 2 * web_recess
+    let bore_d = 55 mm
+    let r_hub = 42.5 mm
+    let r_rim = 100 mm
+    let r_root = root_d / 2
+    let hole_pcd = 142 mm
+    let hole_d = 40 mm
+    let kw_w = 16 mm
+    let kw_depth_total = 59.3 mm
+    let kw_z = kw_depth_total - bore_d / 2
+    let ch = 2 mm
+    let fil = 3 mm
+    let draft = 4 deg
+    let dr = web_recess * tan(draft)
+    require web_t == 30 mm, "web thickness is 30 mm"
+    require root_d - 2 * r_rim >= 5 * module, "rim clears tooth roots"
+    require hole_pcd - hole_d > 2 * r_hub + 12 mm, "lightening holes clear hub"
+    require 2 * r_rim > hole_pcd + hole_d + 12 mm, "lightening holes clear rim"
+    blank = revolve(outline: [[0 mm, 0 mm], [rim_w, 0 mm], [rim_w, r_hub - dr, ch], [rim_w - web_recess, r_hub, fil], [rim_w - web_recess, r_rim - dr, fil], [rim_w, r_rim], [rim_w, r_root], [0 mm, r_root], [0 mm, r_rim], [web_recess, r_rim - dr, fil], [web_recess, r_hub, fil], [0 mm, r_hub - dr, ch]], cad: Cad { dims: ["outline", "bore", "chamfer", "fillet"] })
+    crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { hatch: false, tolerances: Tolerances { d: [0 mm, -0.072 mm] }, dims: ["d", "length", "chamfer"] })
+    light_holes = cut(cylinder(d: hole_d, length: web_t, start_fillet: fil, end_fillet: fil, cad: Cad { dims: ["d"] }))
+    bore_cut = cut(cylinder(d: bore_d, length: rim_w, start_chamfer: ch, end_chamfer: ch, cad: Cad { tolerances: Tolerances { d: [0.03 mm, 0 mm] } }))
+    keyway = cut(extrude(outline: [[-kw_w / 2, 0 mm], [kw_w / 2, 0 mm], [kw_w / 2, kw_z], [-kw_w / 2, kw_z]], length: rim_w, cad: Cad { tolerances: Tolerances { width: [0.0215 mm, -0.0215 mm], height: [0.2 mm, 0 mm] } }))
+    join crown in blank.end
+    join light_holes on blank {
+        at = web_recess
+        across = hole_pcd / 2
+        around = 90 deg
+        count = 4
+    }
+    join bore_cut, keyway in blank.start
+    cad = Cad { sheet: "A3", scale: 1, standard: "TCVN", language: "en", views: ["section_front"], style: Style { pitch: 6 mm, hatch: [3.175, 2.2] mm }, details: [Detail { of: "bore_cut", view: "right", r: 46 mm, scale: 1, boundary: "none" }], roughness: "Rz 40", general: "holes H14, shafts h14, others ±IT14/2", circles: [pitch_d], kind: "toothed", teeth: false, accuracy: "8", heat: false, dims: [Dim { diameter: "crown", side: "left" }, Dim { diameter: "bore_cut", view: "partial right", side: "left", form: "across" }, Dim { kind: "keyway_depth", view: "partial right", side: "left" }, Dim { kind: "keyway_width", view: "partial right", side: "above" }], marks: [Mark { datum: "A", face: "bore_cut.side" }, Mark { tolerance: "cylindricity", value: 0.016 mm, face: "bore_cut.side" }, Mark { ra: 2.5, machined: true, face: "bore_cut.side" }, Mark { tolerance: "run-out", value: 0.05 mm, to: "A", face: "crown.start" }, Mark { tolerance: "run-out", value: 0.05 mm, to: "A", face: "crown.end" }, Mark { tolerance: "symmetry", value: 0.05 mm, to: "A", face: "keyway.side4", view: "partial right", side: "right" }, Mark { tolerance: "parallelism", value: 0.02 mm, to: "A", face: "keyway.side4", view: "partial right", side: "right" }], notes: ["Heat treatment: quenched and tempered HB 192 to 240.", "All unspecified fillet radii: R3. Web draft angle: 4°.", "Rim OD radial runout to A: 0.08 mm, Ra 3.2. Keyway symmetry to A: 0.05 mm, roof Rz 20. General: Rz 40.", "Unspecified tolerances: holes H14, shafts h14, others ±IT14/2."], tables: [Table { place: "top right", widths: [46, 12, 24] mm, row: 7 mm, rows: [Row { name: "Module", sign: "m", value: "2" }, Row { name: "Teeth", sign: "Z", value: "111" }, Row { name: "Accuracy grade", sign: "-", value: "8" }, Row { name: "Pitch diameter", sign: "d", value: "222" }, Row { name: "Profile shift", sign: "x", value: "0" }, Row { name: "Basic rack angle", sign: "-", value: "20°" }] }], title: Title { project: "Conveyor belt drive", name: "Spur gear (z=111)", number: "HGT-PD-09-17-47", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}

@@ -1,0 +1,28 @@
+use calc.print.{two}
+
+use specs.{GearboxSpec}
+
+use std.paper.sheet.{Split, Table}
+
+pub fn bevel_assembly_notes() -> List<Text> { [
+    "Manufacture and inspect according to TCVN 1992:1995."
+    "Paint inside with oil-resistant paint and outside with rust-inhibiting paint."
+    "All shafts must rotate freely and smoothly by hand after assembly."
+    "Shaft-axis-to-base parallelism ≤ 0.1 mm per 100 mm."
+    "Run in for 2 hours checking noise, bearing temperature and oil leaks; drain, flush and refill oil."
+    "Apply a thin coat of water-glass sealant on mating housing flanges."
+    "Leave 0.1 mm thermal expansion clearance between bearing cover and outer ring."
+    "Keyway fits: P9/h9 on shafts, JS9/h9 in hubs."
+    "Unspecified tolerances: H8 holes, h8 shafts."
+] }
+
+pub part BevelTechData(cfg: GearboxSpec) {
+    about = "Power, speed and torque of every shaft, as worked out by DutySpec"
+    let d = cfg.duty
+    header_row = [Split { split: ["Qty", "Shaft"] }, "I", "II", "III"]
+    power_row = ["Power P, kW", two(d.power_i / (1 kW)), two(d.power_ii / (1 kW)), two(d.power_iii / (1 kW))]
+    ratio_row = ["Ratio u", two(cfg.bevel.ratio), two(cfg.helical.ratio)]
+    speed_row = ["Speed n, rpm", two(d.speed_i / (1 rpm)), two(d.speed_ii / (1 rpm)), two(d.speed_iii / (1 rpm))]
+    torque_row = ["Torque T, N·m", two(d.torque_i / (1 Nm)), two(d.torque_ii / (1 Nm)), two(d.torque_iii / (1 Nm))]
+    table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [48, 22, 22, 22] mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row] }
+}

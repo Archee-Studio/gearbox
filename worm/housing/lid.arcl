@@ -1,0 +1,492 @@
+use housing.hardware.{HousingHardware}
+
+use housing.layout.{HousingLayout}
+
+use std.mcad.fasteners.hole.{hole, tapped_hole}
+
+use std.mcad.fasteners.pin.{taper_pin_hole}
+
+use std.mcad.shape.{Arc, block, cylinder, extrude, fillet, revolve}
+
+use std.paper.sheet.{Cad, Thread}
+
+fn c_dx(r: Length, dz: Length) -> Length { sqrt(max(1 mm, r - dz) * max(1 mm, r + dz)) }
+
+fn t_ang(cx: Length, cz: Length, r: Length, px: Length, pz: Length) -> Angle { atan2(pz - cz, px - cx) - acos(min(0.9999, r / hypot(px - cx, pz - cz))) }
+
+pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
+    about = "Upper GG20 cast-iron housing cover with worm bonnet, inspection window, breather and lifting eyes"
+    name = "Lid"
+    material = "GG20"
+    cad = Cad { kind: "cast" }
+    let w = layout.wall
+    let ih = layout.inner_half
+    let iw = layout.inner_width
+    let bw = layout.body_width
+    let my = layout.mid_y
+    let xl = layout.lid_x_left
+    let xs = layout.lid_x_shift
+    let xr = layout.base_x_right
+    let a = layout.boss3_x - layout.boss2_x
+    let zt = layout.z_top
+    let wz = layout.worm_z
+    let wy = layout.worm_y
+    let lh = layout.lid_rim_h
+    let lz = layout.lug_z_top
+    let lp = layout.lug_proj
+    let bp = layout.boss_proj
+    let b2o = layout.boss2_od
+    let b2b = layout.boss2_bore
+    let b3o = layout.boss3_od
+    let b3b = layout.boss3_bore
+    let b2x = layout.boss2_x + xs
+    let b3x = layout.boss3_x + xs
+    wall_thickness = w
+    floor_thickness = w
+    gear_room = layout.gear_room
+    wheel_room = layout.wheel_room
+    require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "lid walls and roof must be at least 8 mm"
+    require zt > wz + layout.worm_bore_d / 2 + w, "lid height must clear worm bore"
+    let rl = min(6 mm, 0.6 * w)
+    let tp = lz * tan(6 deg)
+    let l2i = b2o / 2 - 1.8 * w
+    let l2o = layout.boss2_x - layout.lug2_l_x
+    let l2ri = layout.lug2_r_x - layout.boss2_x
+    let l2ro = l2ri + (l2o - l2i)
+    let l3i = a - (b3o / 2 - 1.8 * w)
+    let l3o = layout.lug3_l_x - layout.boss2_x
+    let l3ri = layout.lug3_r_x - layout.boss2_x
+    let l3ro = l3ri + (l3i - l3o)
+    let b2_out = [Arc { from: [-b2o / 2, 0 mm], to: [b2o / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b2o / 2, round: 0 mm }]
+    let b3_out = [Arc { from: [-b3o / 2, 0 mm], to: [b3o / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b3o / 2, round: 0 mm }]
+    let l2_out = [[-l2o, 0 mm], [-l2i, 0 mm], [-l2i, lz, rl], [-l2o + tp, lz, rl]]
+    let l2r_out = [[l2ri, 0 mm], [l2ro, 0 mm], [l2ro - tp, lz, rl], [l2ri, lz, rl]]
+    let l3_out = [[l3o, 0 mm], [l3i, 0 mm], [l3i, lz, rl], [l3o + tp, lz, rl]]
+    let l3r_out = [[l3ri, 0 mm], [l3ro, 0 mm], [l3ro - tp, lz, rl], [l3ri, lz, rl]]
+    let pbx = layout.post_bore_x + xl
+    let pex = layout.post_end_bore_x + xl
+    let bl = layout.lid_face
+    let br = pbx - 3.886 * w
+    let blen = br - bl
+    let bz = max(max(lz + w, b2o / 2 + 0.5 * w), wz - layout.worm_bore_d / 2 - 2.9 * w)
+    let bh = zt - bz
+    let btr = br + 0.035 * w
+    let zit = zt - w - 0.03 mm
+    let bli = bl + w
+    let brl = bl + 4.967 * w
+    let brlen = (br - 1.05 * w) - brl
+    let bhw = ih + 6 * w
+    let bbw = ih + 3 * w
+    let bih = bhw - 1.05 * w
+    let btrad = min(3.997 * w, 0.4 * bh)
+    let birad = min(2.95 * w, btrad - 1.047 * w)
+    let zs = bz - 2 * w
+    let rr = xr - a
+    let rcz = -0.5 * w
+    let rri = rr - w
+    let ao = t_ang(a, rcz, rr, btr, zt)
+    let bhx = pbx + 0.017 * w
+    let pwx = pex + 0.96 * w
+    let ptx = pex - 0.148 * w
+    let rrl = pbx - 0.85 * w
+    let rrt = zit - 2.3 * w
+    let rrs = wz + layout.post_bore_d / 2 + 1.3 * w
+    let rrb = wz - layout.post_bore_d / 2 - 1.3 * w
+    let ai = t_ang(a, rcz, rri, ptx, rrt)
+    let lcz = lh + 0.01 mm
+    let lrad = -xl + 0.311 * w
+    let lcx = xl + lrad
+    let lri = lrad - w
+    let r8 = min(8 mm, 0.8 * w)
+    let r5 = min(5 mm, 0.5 * w)
+    let r4 = min(4 mm, 0.4 * w)
+    let wx1 = round((a + c_dx(rr, rcz)) / (0.0001 mm)) * 0.0001 mm
+    let wox = round((a + rr * cos(ao)) / (0.0001 mm)) * 0.0001 mm
+    let woz = round((rcz + rr * sin(ao)) / (0.001 mm)) * 0.001 mm
+    let wlx = round((lcx - c_dx(lrad, zs + 0.0603 mm - lcz)) / (0.0001 mm)) * 0.0001 mm
+    let rlx = round((lcx - c_dx(lri, zs + 0.1386 mm - lcz)) / (0.001 mm)) * 0.001 mm
+    let rrx1 = round((a + c_dx(rri, -1 mm - rcz)) / (0.0001 mm)) * 0.0001 mm
+    let rix = round((a + rri * cos(ai)) / (0.0001 mm)) * 0.0001 mm
+    let riz = round((rcz + rri * sin(ai)) / (0.001 mm)) * 0.001 mm
+    walls = extrude(view: "front", length: bw, outline: [[xl, 0 mm], [wx1, 0 mm], Arc { at: [a, rcz], r: rr, round: 0 mm }, [wox, woz], [btr, zt, r8], [bl + 0.399 * w, zt], [bl, zt - 0.402 * w, rl], [bl, bz, rl], [wlx, zs + 0.0603 mm], Arc { at: [lcx, lcz], r: lrad, round: 0 mm }, [xl, lcz]])
+    room_left = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[xl + w, -1 mm], [bhx, -1 mm], [bhx, zit - 1.35 * w, rl], [btr - 0.169 * w, zit, r8], [bli, zit, rl], [bli, zit - 1.25 * w, rl], [brl, zit - 1.25 * w, rl], [brl, bz + 1 mm, rl], [bli + 2.57 mm, bz + 1 mm, rl], [rlx, zs + 0.1386 mm], Arc { at: [lcx, lcz], r: lri, round: 0 mm }, Arc { from: [xl + w, lcz], to: [xl + w, -1 mm], round: 0 mm }]))
+    room_gear_clear = cut(block(length: 5 * w, width: round(min(iw - 2 * w, 0.56075 * iw) / (1 mm)) * 1 mm, height: max(50 mm, min(zit - 10 mm, rrt - 1.95 * w))))
+    room_right = cut(extrude(view: "front", length: iw, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[rrl, -1 mm], [rrx1, -1 mm], Arc { at: [a, rcz], r: rri, round: 0 mm }, [rix, riz], [ptx, rrt], [ptx, rrs, r5], [pwx, rrs, r5], [pwx, rrb, r5], [bhx, rrb, rl], [bhx, rrb + 1.2 * w], [rrl, rrb + 1.2 * w]]))
+    join room_left on walls {
+        left = w
+        front = w
+        bottom = -1 mm
+    }
+    join room_gear_clear on walls {
+        left = layout.post_bore_x
+        back = w
+        bottom = -1 mm
+    }
+    join room_right on walls {
+        left = rrl - xl
+        front = w
+        bottom = -1 mm
+    }
+    let gbz = b2o / 2
+    let glen = max(50 mm, blen - 7.431 * w)
+    let gleft = bl + 2.931 * w - xl
+    let gyb = bbw + 0.8 * w
+    let gp = gyb - my - 0.12 * w
+    let gr = min(rl, 0.4 * (bz - gbz))
+    bonnet = extrude(view: "left", length: blen, outline: [[-bbw, bz], [-bhw + rl, bz, r4], [-bhw, bz + rl, r4], [-bhw, zt, btrad], [bhw, zt, btrad], [bhw, bz + rl, r4], [bhw - rl, bz, r4], [bbw, bz]])
+    bonnet_room = cut(extrude(view: "left", length: brlen, outline: [[-bih, bz + w, rl], [bih, bz + w, rl], [bih, zit, birad], [-bih, zit, birad]]))
+    let seat_half = ih - 0.1 mm
+    bonnet_side_back = cut(extrude(view: "left", length: brl - bli + 1 mm, outline: [[-bih, bz + w, rl], [-seat_half, bz + w], [-seat_half, zit], [-bih, zit, birad]]))
+    bonnet_side_front = cut(extrude(view: "left", length: brl - bli + 1 mm, outline: [[seat_half, bz + w], [bih, bz + w, rl], [bih, zit, birad], [seat_half, zit]]))
+    gusset_back = extrude(view: "left", length: glen, outline: [[-bbw, bz], [-my, bz], [-my, gbz], [-gyb, gbz, gr]])
+    gusset_front = extrude(view: "left", length: glen, outline: [[my, bz], [bbw, bz], [gyb, gbz, gr], [my, gbz]])
+    join bonnet on walls {
+        left = bl - xl
+        centred = true
+        bottom = bz
+        round = 0 mm
+    }
+    join bonnet_room on walls {
+        left = brl - xl
+        centred = true
+        bottom = bz + w
+    }
+    join bonnet_side_back on walls {
+        left = bli - xl
+        back = bw / 2 - bih
+        bottom = bz + w
+    }
+    join bonnet_side_front on walls {
+        left = bli - xl
+        front = bw / 2 - bih
+        bottom = bz + w
+    }
+    join gusset_back on walls {
+        left = gleft
+        back = -gp
+        bottom = gbz
+        round = 0 mm
+    }
+    join gusset_front on walls {
+        left = gleft
+        front = -gp
+        bottom = gbz
+        round = 0 mm
+    }
+    rim = block(length: layout.flange_x_right - layout.flange_x_left, width: layout.flange_width, height: lh, round: min(40 mm, 4 * w), corners: ["upright"])
+    join rim on walls {
+        left = (layout.flange_x_left - layout.base_x_left) + xs
+        bottom = 0
+        centred = true
+    }
+    rim_top_round = fillet(r: r5, edges: ["rim.start rim.top", "rim.end rim.top"])
+    boss2_back = extrude(view: "front", length: bp, outline: b2_out)
+    boss2_front = extrude(view: "front", length: bp, outline: b2_out)
+    boss3_back = extrude(view: "front", length: bp, outline: b3_out)
+    boss3_front = extrude(view: "front", length: bp, outline: b3_out)
+    join boss2_back on walls {
+        left = b2x - b2o / 2
+        back = -bp
+        bottom = 0
+        round = 0 mm
+    }
+    join boss2_front on walls {
+        left = b2x - b2o / 2
+        front = -bp
+        bottom = 0
+        round = 0 mm
+    }
+    join boss3_back on walls {
+        left = b3x - b3o / 2
+        back = -bp
+        bottom = 0
+        round = 0 mm
+    }
+    join boss3_front on walls {
+        left = b3x - b3o / 2
+        front = -bp
+        bottom = 0
+        round = 0 mm
+    }
+    lug2_back = extrude(view: "front", length: lp, outline: l2_out)
+    lug2r_back = extrude(view: "front", length: lp, outline: l2r_out)
+    lug2_front = extrude(view: "front", length: lp, outline: l2_out)
+    lug2r_front = extrude(view: "front", length: lp, outline: l2r_out)
+    lug3_back = extrude(view: "front", length: lp, outline: l3_out)
+    lug3r_back = extrude(view: "front", length: lp, outline: l3r_out)
+    lug3_front = extrude(view: "front", length: lp, outline: l3_out)
+    lug3r_front = extrude(view: "front", length: lp, outline: l3r_out)
+    join lug2_back on walls {
+        left = layout.lug2_l_x + xs
+        back = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug2r_back on walls {
+        left = layout.lug2_r_x + xs
+        back = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug2_front on walls {
+        left = layout.lug2_l_x + xs
+        front = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug2r_front on walls {
+        left = layout.lug2_r_x + xs
+        front = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug3_back on walls {
+        left = layout.lug3_l_x + xs
+        back = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug3r_back on walls {
+        left = layout.lug3_r_x + xs
+        back = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug3_front on walls {
+        left = layout.lug3_l_x + xs
+        front = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    join lug3r_front on walls {
+        left = layout.lug3_r_x + xs
+        front = -lp
+        bottom = 0
+        round = 0 mm
+    }
+    let bore_len = bw + 2 * bp + 3.5 * w
+    bore2 = cut(cylinder(d: b2b @ H7, length: bore_len))
+    bore3 = cut(cylinder(d: b3b @ H7, length: bore_len))
+    join bore2 in boss2_front.front {
+        centred = true
+        bottom = 0
+    }
+    join bore3 in boss3_front.front {
+        centred = true
+        bottom = 0
+    }
+    mid_cover_tap_front = tapped_hole(size: hw.mid_cover.size, thread: hw.mid_cover.tap, depth: hw.mid_cover.drill)
+    mid_cover_tap_back = tapped_hole(size: hw.mid_cover.size, thread: hw.mid_cover.tap, depth: hw.mid_cover.drill)
+    out_cover_tap_front = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    out_cover_tap_front_top = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    out_cover_tap_back = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    out_cover_tap_back_top = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    join mid_cover_tap_front in boss2_front.front {
+        from = walls
+        left = [b2x - layout.boss2_bolt_xy, b2x + layout.boss2_bolt_xy]
+        bottom = layout.boss2_bolt_xy
+    }
+    join mid_cover_tap_back in boss2_back.back {
+        from = walls
+        left = [b2x - layout.boss2_bolt_xy, b2x + layout.boss2_bolt_xy]
+        bottom = layout.boss2_bolt_xy
+    }
+    join out_cover_tap_front in boss3_front.front {
+        from = walls
+        left = [b3x - layout.boss3_bolt_x_off, b3x + layout.boss3_bolt_x_off]
+        bottom = layout.boss3_bolt_y_low
+    }
+    join out_cover_tap_front_top in boss3_front.front {
+        from = walls
+        left = b3x
+        bottom = layout.boss3_bolt_y_high
+    }
+    join out_cover_tap_back in boss3_back.back {
+        from = walls
+        left = [b3x - layout.boss3_bolt_x_off, b3x + layout.boss3_bolt_x_off]
+        bottom = layout.boss3_bolt_y_low
+    }
+    join out_cover_tap_back_top in boss3_back.back {
+        from = walls
+        left = b3x
+        bottom = layout.boss3_bolt_y_high
+    }
+    let rt3b = min(bz - 2 * w, b3o / 2 - 2 mm)
+    let rt3r = min(w, 0.5 * (bz - rt3b))
+    let sx0 = round((a + c_dx(rr, zs - rcz)) / (0.01 mm)) * 0.01 mm
+    let sx1 = round((a + c_dx(rr, zs + w - rcz)) / (0.01 mm)) * 0.01 mm
+    let sx2 = round((a + c_dx(rr, bz - rcz)) / (0.01 mm)) * 0.01 mm
+    shelf_front = extrude(view: "front", length: 1.2 * w, outline: [[br, zs], [sx0, zs], [sx1, zs + w], [sx2, bz], [br, bz]])
+    rib_top3 = extrude(view: "front", length: 2 * w, outline: [[a - 0.5 * w, rt3b], [a + 0.5 * w, rt3b], [a + 0.5 * w, bz - rt3r], Arc { at: [a + 1.5 * w, bz - rt3r], r: rt3r, hollow: true }, [a + 1.5 * w, bz], [a - 1.5 * w, bz], Arc { at: [a - 1.5 * w, bz - rt3r], r: rt3r, hollow: true }, [a - 0.5 * w, bz - rt3r]])
+    join shelf_front on walls {
+        left = br - xl
+        bottom = zs
+        front = -1.2 * w
+        round = 0 mm
+    }
+    join rib_top3 on walls {
+        left = a - 1.5 * w - xl
+        bottom = rt3b
+        front = -2 * w
+        round = 0 mm
+    }
+    worm_bore = cut(cylinder(d: layout.worm_bore_d @ H7, length: 7 * w))
+    let bore_r = layout.worm_bore_d / 2
+    let seat_end = brl - r4
+    worm_seat_round = cut(revolve(cad: Cad { dims: false }, outline: [[seat_end, bore_r - 1 mm], [brl + 1 mm, bore_r - 1 mm], [brl + 1 mm, bore_r + r4], [brl, bore_r + r4], Arc { at: [seat_end, bore_r + r4], r: r4, hollow: true }, [seat_end, bore_r]]))
+    worm_cover_tap = tapped_hole(size: hw.worm_cover.size, thread: hw.worm_cover.tap, depth: hw.worm_cover.drill)
+    post_bore = cut(cylinder(d: layout.post_bore_d @ H7, length: (layout.post_end_bore_x - layout.post_bore_x) + 0.1 mm))
+    post_end_bore = cut(cylinder(d: layout.post_end_bore_d, length: 1.2 * w))
+    join worm_bore in walls.left {
+        bottom = wz
+        front = wy
+    }
+    join worm_seat_round on walls {
+        left = seat_end - xl
+        front = wy
+        bottom = wz
+    }
+    join worm_cover_tap in bonnet.left {
+        from = walls
+        bottom = [wz - layout.worm_bolt_half, wz + layout.worm_bolt_half]
+        front = [wy - layout.worm_bolt_half, wy + layout.worm_bolt_half]
+    }
+    join post_bore on walls {
+        left = layout.post_bore_x
+        front = wy
+        bottom = wz
+    }
+    join post_end_bore on walls {
+        left = layout.post_end_bore_x
+        front = wy
+        bottom = wz
+    }
+    win_w = min(92 mm, blen * 0.42)
+    win_h = min(99 mm, bh * 0.495)
+    win_mx = min(22 mm, 0.12 * blen)
+    win_mz = min(25.5 mm, 0.1275 * bh)
+    let wpl = win_w + 2 * win_mx
+    let wph = win_h + 2 * win_mz
+    let wpx = max(10 mm, min(round(0.2094645 * blen / (0.01 mm)) * 0.01 mm, (blen - wpl) / 2))
+    let wpb = min(18 mm, (bh - wph) / 2)
+    win_dx = min(10 mm, 0.45 * win_mx)
+    win_dz = min(11.5 mm, 0.45 * win_mz)
+    win_cut = cut(block(length: win_w, width: 2.2 * w, height: win_h))
+    let pad_t = 3 mm
+    win_holes = tapped_hole(size: hw.window.size, thread: pad_t + hw.window.tap, depth: pad_t + hw.window.drill)
+    win_pad = block(length: wpl, width: pad_t, height: wph, round: 3 mm, corners: ["left top", "left bottom", "right top", "right bottom"])
+    win_pad_fil_b = extrude(view: "left", length: wpl - 6 mm, outline: [[0 mm, 0 mm], [0 mm, 3 mm], [-3 mm, 3 mm], Arc { at: [-3 mm, 0 mm], r: 3 mm, hollow: true }])
+    win_pad_fil_t = extrude(view: "left", length: wpl - 6 mm, outline: [[0 mm, 0 mm], [0 mm, 3 mm], Arc { at: [-3 mm, 3 mm], r: 3 mm, hollow: true }, [-3 mm, 0 mm]])
+    win_pad_cut = cut(block(length: win_w, width: 14 mm, height: win_h))
+    join win_cut in bonnet.back {
+        left = wpx + win_mx
+        bottom = wpb + win_mz
+    }
+    join win_pad on bonnet.back {
+        left = wpx
+        bottom = wpb
+        round = 0 mm
+    }
+    join win_pad_fil_b on bonnet.back {
+        left = wpx + 3 mm
+        bottom = wpb - 3 mm
+        round = 0 mm
+    }
+    join win_pad_fil_t on bonnet.back {
+        left = wpx + 3 mm
+        bottom = wpb + wph
+        round = 0 mm
+    }
+    join win_pad_cut in win_pad.back {
+        centred = true
+    }
+    join win_holes in win_pad.back {
+        left = [win_dx, wpl - win_dx]
+        bottom = [win_dz, wph - win_dz]
+    }
+    let brd = min(62.8 mm, 0.35 * blen)
+    breather_boss = cylinder(d: brd, length: 4.25 mm, view: "top", start_fillet: 3 mm)
+    breather_hole = cut(cylinder(d: 27 mm, length: 2 * w + 4 mm, cad: Cad { thread: Thread { size: "M27", pitch: 2 mm } }))
+    join breather_boss on walls.top {
+        left = min(round((br - 0.1349949 * blen) / (0.01 mm)) * 0.01 mm, br - brd / 2 - r8) - xl
+        back = my - round(0.7849533 * ih / (0.01 mm)) * 0.01 mm
+    }
+    join breather_hole in breather_boss.end
+    let ecx = max(bl + 0.399 * w + 28 mm, round((bl + 0.1404573 * blen) / (0.1 mm)) * 0.1 mm)
+    let ez0 = zt + 27.96 mm
+    let ez1 = zt + 56 mm
+    let ez2 = zt + 57 mm
+    eye_l = extrude(view: "left", length: 56 mm, outline: [[-10 mm, 0 mm], [10 mm, 0 mm], [10 mm, 56 mm, 4 mm], [-10 mm, 56 mm, 4 mm]])
+    eye_l_trim_l = cut(extrude(view: "front", length: 24 mm, outline: [[ecx - 29 mm, ez0], [ecx - 28 mm, ez0], Arc { at: [ecx, ez0], r: 28 mm, hollow: true }, [ecx, ez1], [ecx, ez2], [ecx - 29 mm, ez2]]))
+    eye_l_trim_r = cut(extrude(view: "front", length: 24 mm, outline: [[ecx + 28 mm, ez0], [ecx + 29 mm, ez0], [ecx + 29 mm, ez2], [ecx, ez2], [ecx, ez1], Arc { at: [ecx, ez0], r: 28 mm, hollow: true }]))
+    eye_l_foot = fillet(r: 5 mm, edges: ["eye_l.start walls.side5", "eye_l.end walls.side5", "eye_l.side2 walls.side5", "eye_l.side4 walls.side5"])
+    eye_l_hole = hole(d: 30 mm, depth: 36 mm)
+    join eye_l on walls {
+        left = ecx - 28 mm - xl
+        centred = true
+        bottom = zt
+    }
+    join eye_l_trim_l on walls {
+        left = ecx - 29 mm - xl
+        centred = true
+        bottom = ez0
+    }
+    join eye_l_trim_r on walls {
+        left = ecx - xl
+        centred = true
+        bottom = ez0
+    }
+    join eye_l_hole in eye_l.front {
+        bottom = 27.96 mm
+        centred = true
+    }
+    let ex0 = a + rr * (114.20 / 295.0)
+    let ez0r = rcz + rr * (272.02 / 295.0)
+    let ex2 = a + rr * (241.88 / 295.0)
+    let ez2r = rcz + rr * (168.89 / 295.0)
+    let err = min(28 mm, rr * (28.0 / 295.0))
+    let erx = ex2 - err
+    let erz = min(ez0r - err, ez2r + rr * (75.10 / 295.0))
+    let eye_r_hole_d = min(30 mm, rr * (30.0 / 295.0))
+    eye_r = extrude(view: "front", length: 2 * w, start_round: r4, end_round: r4, outline: [[ex0, ez0r], [ex0, min(ez0r - 20 mm, rcz + rr * (225.00 / 295.0))], [ex2, ez2r], [ex2, erz], Arc { at: [erx, erz], r: err }])
+    eye_r_hole = hole(d: eye_r_hole_d, depth: 2 * w + 4 mm)
+    join eye_r on walls {
+        left = ex0 - xl
+        centred = true
+        bottom = ez2r
+    }
+    join eye_r_hole in eye_r.front {
+        left = erx - ex0
+        bottom = erz - ez2r
+    }
+    lug_holes = hole(d: hw.lug.hole_d, depth: hw.lug_hole_depth)
+    end_holes = hole(d: hw.flange.hole_d, depth: hw.flange_hole_depth_lid)
+    pin_hole_l = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: lh, sunk: hw.pin.proud)
+    pin_hole_r = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: lh, sunk: hw.pin.proud)
+    jack_hole = cut(cylinder(d: hw.jack.d, length: hw.flange_hole_depth_lid, cad: Cad { thread: Thread { size: "${hw.jack.size}", pitch: hw.jack.pitch } }))
+    join lug_holes in rim.bottom {
+        from = walls
+        left = [layout.lug_bolt_x[0] + xs, layout.lug_bolt_x[1] + xs, layout.lug_bolt_x[2] + xs, layout.lug_bolt_x[3] + xs]
+        front = [layout.lug_bolt_y_front, layout.lug_bolt_y_back]
+    }
+    join end_holes in rim.bottom {
+        from = walls
+        left = [layout.end_x[0] + xs, layout.end_x[1] + xs]
+        front = layout.end_y
+    }
+    join pin_hole_l in rim.top {
+        from = walls
+        left = layout.pin_l_x + xs
+        front = layout.pin_l_y
+    }
+    join pin_hole_r in rim.top {
+        from = walls
+        left = layout.pin_r_x + xs
+        front = layout.pin_r_y
+    }
+    join jack_hole in rim.top {
+        from = walls
+        left = layout.jack_x + xs
+        front = layout.jack_y
+    }
+}

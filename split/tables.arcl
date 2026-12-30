@@ -1,0 +1,13 @@
+use std.paper.sheet.{Split, Table}
+
+pub fn assembly_notes() -> List<Text> { ["Interior surfaces painted light anti-rust primer; exterior painted cool color.", "Run-in for 2 hours after assembly to check noise, bearing temperature rise, vibration, and oil leaks; then drain sediment and refill fresh AK-15 lubricant.", "Leave 0,1 to 0,2 mm thermal expansion clearance between bearing cap and bearing outer ring.", "Apply a thin layer of Loctite gasket sealant on the mating split flange between lid and base.", "All keys fit shafts with N9/h9."] }
+
+pub part TechData() {
+    about = "TCVN technical data table matching the golden A0 assembly sheet"
+    header_row = [Split { split: ["Item", "Shaft"] }, "Motor", "Shaft I", "Shaft II", "Shaft III", "Working"]
+    power_row = ["Power P (kW)", "8,68", "8,68", "8,34", "8,01", "7,37"]
+    ratio_row = ["Ratio u", "1", "4,5", "2,24", "2,44"]
+    speed_row = ["Speed n (rpm)", "1460", "1460", "324,4", "144,8", "59,3"]
+    torque_row = ["Torque T (N·m)", "56,8", "56,8", "245,4", "527,9", "1187,5"]
+    table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [46, 22, 22, 22, 22, 22] mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row] }
+}

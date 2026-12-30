@@ -1,0 +1,170 @@
+use std.mcad.fasteners.hole.{hole}
+
+use std.mcad.shape.{block, cylinder, extrude, hex, revolve, tube}
+
+use std.paper.sheet.{Cad, Thread}
+
+pub part InspectionGasket(opening_w: Length = 100 mm, opening_h: Length = 120 mm, margin_x: Length = 18 mm, margin_y: Length = 15 mm, thick: Length = 1.5 mm, corner_r: Length = 6 mm, bolt_hole_d: Length = 6.6 mm, bolt_edge_x: Length = 8 mm, bolt_edge_y: Length = 11.5 mm) {
+    about = "NBR gasket sealing the top inspection cover"
+    name = "Inspection cover gasket"
+    material = "NBR"
+    let total_len = opening_w + 2 * margin_x
+    let total_h = opening_h + 2 * margin_y
+    require opening_w > 0 mm && opening_h > 0 mm && thick > 0 mm, "inspection gasket positive"
+    body = block(length: total_len, width: thick, height: total_h, round: corner_r, corners: ["left top", "left bottom", "right top", "right bottom"])
+    opening = cut(block(length: opening_w, width: 2 * thick + 1 mm, height: opening_h))
+    holes = hole(d: bolt_hole_d, depth: 2 * thick)
+    join opening in body.back {
+        centred = true
+    }
+    join holes in body.back {
+        left = [bolt_edge_x, total_len - bolt_edge_x]
+        bottom = [bolt_edge_y, total_h - bolt_edge_y]
+    }
+}
+
+pub part InspectionCover(opening_w: Length = 100 mm, opening_h: Length = 120 mm, margin_x: Length = 18 mm, margin_y: Length = 15 mm, thick: Length = 5.7 mm, corner_r: Length = 6 mm, bolt_hole_d: Length = 6.6 mm, bolt_edge_x: Length = 8 mm, bolt_edge_y: Length = 11.5 mm) {
+    about = "S235 bolted inspection cover plate"
+    name = "Inspection cover"
+    material = "S235"
+    let total_len = opening_w + 2 * margin_x
+    let total_h = opening_h + 2 * margin_y
+    require opening_w > 0 mm && opening_h > 0 mm && thick > 0 mm, "inspection cover positive"
+    body = block(length: total_len, width: thick, height: total_h, round: corner_r, corners: ["left top", "left bottom", "right top", "right bottom"])
+    holes = hole(d: bolt_hole_d, depth: thick + 2.3 mm)
+    join holes in body.back {
+        left = [bolt_edge_x, total_len - bolt_edge_x]
+        bottom = [bolt_edge_y, total_h - bolt_edge_y]
+    }
+}
+
+pub part BreatherGasket(thread_d: Length = 27 mm, od: Length = 38.3 mm, thick: Length = 1 mm) {
+    about = "NBR sealing gasket under breather plug"
+    name = "Breather gasket"
+    material = "NBR"
+    require (od - thread_d) / 2 >= 2 mm, "breather gasket ring thickness"
+    body = tube(d: od, bore: thread_d, length: thick)
+}
+
+pub part BreatherBody(thread_d: Length = 27 mm, pitch: Length = 2 mm, stem_len: Length = 14.5 mm, collar_d: Length = 36.3 mm, collar_len: Length = 5.6 mm, neck_len: Length = 9 mm, bore_d: Length = 15.6 mm) {
+    about = "Threaded M27 breather stem with a neck of the same thread for the cap and an open bore"
+    name = "Breather body"
+    material = "S235"
+    stem = cylinder(d: thread_d, length: stem_len, start_chamfer: 0.75 * pitch, cad: Cad { thread: Thread { size: "M27", pitch: pitch } })
+    relief = cylinder(d: thread_d - 1.5 * pitch, length: 1 mm)
+    collar = cylinder(d: collar_d, length: collar_len, end_chamfer: 0.5 mm)
+    groove = cylinder(d: thread_d - 1.5 * pitch, length: 2 mm)
+    neck = cylinder(d: thread_d, length: neck_len, end_chamfer: 0.5 mm, cad: Cad { thread: Thread { size: "M27", pitch: pitch } })
+    bore = cut(cylinder(d: bore_d, length: stem_len + 3 mm + collar_len + neck_len))
+    join stem, relief, collar, groove, neck
+    join bore in stem.start {
+        centred = true
+    }
+}
+
+pub part BreatherFilter(d: Length = 26.8 mm) {
+    about = "Wire gauze between the neck and the cap that keeps dust out"
+    name = "Breather filter"
+    material = "Brass gauze"
+    body = cylinder(d: d, length: 1 mm)
+}
+
+pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_d: Length = 32.3 mm, mouth_d: Length = 27 mm, room_d: Length = 18.4 mm, skirt_len: Length = 16 mm, vent_d: Length = 3 mm) {
+    about = "Knurled breather cap; six vent holes under its rim lead into the room above the filter"
+    name = "Breather cap"
+    material = "S235"
+    require (skirt_d - mouth_d) / 2 >= 2 mm && mouth_d > room_d, "breather skirt ring thickness"
+    head = cylinder(d: collar_d, length: head_len, cad: Cad { knurl: "diamond" })
+    skirt = cylinder(d: skirt_d, length: skirt_len)
+    room = cut(cylinder(d: room_d, length: skirt_len + 2 mm))
+    mouth = cut(cylinder(d: mouth_d, length: 10.1 mm))
+    vent_holes = cut(cylinder(d: vent_d, length: skirt_d + 1.7 mm))
+    join skirt on head.start {
+        centred = true
+    }
+    join room, mouth in skirt.end {
+        centred = true
+    }
+    join vent_holes in skirt.side {
+        at = 2 mm
+        around = [30, 90, 150] deg
+    }
+}
+
+pub part BreatherPlug() {
+    about = "Breather: stem, filter and vented cap"
+    name = "Breather"
+    material = "S235"
+    lower = BreatherBody()
+    filter = BreatherFilter()
+    cap = BreatherCap()
+    join filter on lower.neck.end {
+        centred = true
+    }
+    join cap.head on lower.collar.end {
+        centred = true
+        lift = 18 mm
+    }
+}
+
+pub part DrainPlug(thread_d: Length = 20 mm, pitch: Length = 1.5 mm, thread_len: Length = 14.1 mm, flange_d: Length = 30 mm, flange_len: Length = 4.4 mm, hex_af: Length = 21 mm, head_len: Length = 9 mm) {
+    about = "M20 flanged hexagon oil drain plug"
+    name = "Drain plug"
+    material = "S235"
+    cad = Cad { whole: true }
+    body = cylinder(d: thread_d, length: thread_len, view: "right", start_chamfer: pitch, cad: Cad { thread: Thread { size: "M20", pitch: pitch } })
+    undercut = cylinder(d: thread_d - 2.5 mm, length: 2.5 mm, view: "right")
+    flange = cylinder(d: flange_d, length: flange_len, view: "right")
+    head = extrude(view: "right", length: head_len, outline: hex(hex_af), cad: Cad { hex: hex_af })
+    join undercut on body.end {
+        centred = true
+    }
+    join flange on undercut.end {
+        centred = true
+    }
+    join head on flange.end {
+        centred = true
+        angle = 30 deg
+    }
+}
+
+pub part DrainGasket(thread_d: Length = 20 mm, od: Length = 30 mm, thick: Length = 2.6 mm) {
+    about = "NBR drain plug gasket"
+    name = "Drain plug gasket"
+    material = "NBR"
+    require (od - thread_d) / 2 >= 2 mm, "drain gasket ring thickness"
+    body = tube(d: od, bore: thread_d, length: thick, view: "right")
+}
+
+pub part Dipstick(thread_d: Length = 12 mm, pitch: Length = 1.5 mm, stem_d: Length = 6 mm, tip_len: Length = 15.6 mm, gauge_len: Length = 22.5 mm, top_len: Length = 74.8 mm, neck_len: Length = 11 mm, washer_d: Length = 18 mm, washer_t: Length = 1.2 mm, knob_d: Length = 18 mm, knob_len: Length = 6 mm) {
+    about = "M12 oil level dipstick with knurled gauge band and sealing washer"
+    name = "Dipstick"
+    material = "S235"
+    cad = Cad { whole: true }
+    require (washer_d - thread_d) / 2 >= 2 mm, "dipstick washer ring thickness"
+    stem_tip = cylinder(d: stem_d, length: tip_len, view: "top", start_chamfer: 0.25 * stem_d)
+    stem_gauge = cylinder(d: stem_d, length: gauge_len, view: "top", cad: Cad { knurl: "diamond" })
+    stem_top = cylinder(d: stem_d, length: top_len, view: "top")
+    neck = cylinder(d: thread_d, length: neck_len, view: "top", cad: Cad { thread: Thread { size: "M12", pitch: pitch } })
+    seal_washer = tube(d: washer_d, bore: thread_d, length: washer_t, view: "top")
+    collar = revolve(view: "top", outline: [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8.5 mm], [10 mm, 6 mm, 3 mm], [5 mm, 6 mm, 3 mm], [3 mm, 8 mm], [0 mm, 8 mm]])
+    knob = cylinder(d: knob_d, length: knob_len, view: "top", start_chamfer: 0.45 mm, end_chamfer: 0.9 mm, cad: Cad { knurl: "diamond" })
+    join stem_gauge on stem_tip.end {
+        centred = true
+    }
+    join stem_top on stem_gauge.end {
+        centred = true
+    }
+    join neck on stem_top.end {
+        centred = true
+    }
+    join seal_washer on neck.end {
+        centred = true
+    }
+    join collar on seal_washer.end {
+        centred = true
+    }
+    join knob on collar.end {
+        centred = true
+    }
+}

@@ -1,0 +1,200 @@
+use std.mcad.fasteners.bolt.{BoltSize, bolt_across_flats, bolt_nominal_dia, bolt_row_length}
+
+pub part Wheel(x: Length, r: Length) require r > 0 mm, "a wheel needs a tip radius" {
+    about = "The largest gear at one end of the housing: its axis along the housing and its tip radius"
+}
+
+pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, cap_edge: Length = 0 mm, cap_thick: Length = 0 mm, cap_web: Length = 0 mm, dish: Length = 0 mm, dish_d: Length = 0 mm, pcd_d: Length = 0 mm, groove_d: Length = 0 mm, groove_w: Length = 0 mm, groove_at: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
+    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore; cap_edge is the chamfer of the cap, 0 for a cast round, cap_thick its flange, cap_web the metal in its middle and dish the depth of its cast face inside the bolts and dish_d the width of that face when it is narrower than the bore, pcd_d the diameter of the bolt circle when it is not halfway between bore and cap, groove_d and groove_w the snap ring groove in the bore, groove_at its distance from the inner face of the wall"
+    let d = bolt_nominal_dia(bolt)
+    turn = if bolts == 4 { 45 deg } else { 30 deg }
+    cap = if cap_d > 0 mm { cap_d } else { bore + 4.5 * d }
+    boss_r = cap / 2
+    pcd = if pcd_d > 0 mm { pcd_d } else { (bore + cap) / 2 }
+    tap_x = pcd / 2 * cos(turn)
+    tap_z = pcd / 2 * sin(turn)
+    tap_mid_x = if bolts == 4 { tap_x } else { 0 mm }
+    tap_mid_z = if bolts == 4 { tap_z } else { pcd / 2 }
+    require cap >= bore + 4 * d, "the cap needs a land for its bolts outside the bore"
+}
+
+pub fn no_seat() -> Seat { Seat(x: 0 mm, bore: 1 mm, used: false) }
+
+pub part EndSeat(face: Length, y: Length, bore: Length, side: Length, bolt_x: Length, bolt_y: Length, cap_bolt: Length, used: Bool = true) require side > bore, "the end boss must be larger than its bore" {
+    about = "One bearing cartridge through the right end wall, on a square boss"
+}
+
+pub fn end_boss_line(e: EndSeat, wall: Length, bolt: BoltSize) -> List<List<Length>> {
+    let half = e.side / 2
+    let slim = e.bolt_y - bolt_across_flats(bolt) / 2 - 0.5 mm
+    let run = e.face - e.bolt_x - 0.6 * bolt_across_flats(bolt)
+    let turn = atan((half - slim) / (run / 2))
+    let bow = 0.98 * run / 2 / tan(turn / 2)
+    if slim < half { [[wall, -slim], [e.face - run / 2, -slim, bow], [e.face, -half], [e.face, half], [e.face - run / 2, slim, bow], [wall, slim]] } else { [[wall, -half], [e.face, -half], [e.face, half], [wall, half]] }
+}
+
+pub fn no_end_seat() -> EndSeat { EndSeat(face: 0 mm, y: 0 mm, bore: 1 mm, side: 2 mm, bolt_x: 0 mm, bolt_y: 0 mm, cap_bolt: 0 mm, used: false) }
+
+pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: Length = 0 mm, bolt: BoltSize = .M16, skew: Length = 0 mm, used: Bool = true) require bore > 0 mm && width > 0 mm, "a middle seat needs a bore and a width" {
+    about = "A split bearing seat inside the housing, on a pedestal and a cross wall; shaft_d is the other shaft that passes the cross wall"
+    let d = bolt_nominal_dia(bolt)
+    shell = max(9 mm, 0.06 * bore)
+    crown_r = bore / 2 + shell
+    bolt_x = bore / 2 + 0.4 * d + d
+    half = bolt_x + 1.53 * d
+    ear = 2.47 * d
+    stud_deep = 1.375 * d
+    stud_tap = 1.61 * d
+    hole = d + 1.5 mm
+    web = 0.35 * width
+    web_y = y + 0.035 * width
+    corner = 5 mm
+    shoulder = 0.105 * width
+    shoulder_left = 0.23 * width
+    shoulder_right = 0.175 * width
+    tab = 0.06 * width
+    tab_half = 0.05 * width
+    pin_d = 8 mm
+    pin_length = 60 mm
+    pin_out = 2 mm
+    pin_foot = pin_length - pin_out - ear - 0.2 mm
+    pin_split = pin_d / 2 + pin_foot / 100 + 0.02 mm
+    pin_head = pin_split + ear / 100
+    notch = if shaft_d > 0 mm { shaft_d + 20 mm } else { 4 mm }
+}
+
+pub fn no_middle_seat() -> MiddleSeat { MiddleSeat(x: 0 mm, y: 0 mm, bore: 1 mm, width: 1 mm, used: false) }
+
+pub fn flange_down(given: Length, wall: Length, bolt_d: Length) -> Length require bolt_d > 0 mm, "a flange is held by bolts" { if given > 0 mm { given } else { max(1.5 * max(wall, 8 mm), 1.4 * bolt_d) } }
+
+pub fn flange_up(given: Length, wall: Length, bolt_d: Length) -> Length require bolt_d > 0 mm, "a flange is held by bolts" { if given > 0 mm { given } else { max(1.4 * max(wall, 8 mm), 1.4 * bolt_d) } }
+
+pub fn flange_pin(through: Length) -> Length require through > 0 mm && through <= 60 mm, "a taper pin of this row is at most 60 mm long" require result >= through { if through <= 24 mm { 24 mm } else if through <= 26 mm { 26 mm } else if through <= 28 mm { 28 mm } else if through <= 30 mm { 30 mm } else if through <= 32 mm { 32 mm } else if through <= 35 mm { 35 mm } else if through <= 40 mm { 40 mm } else if through <= 45 mm { 45 mm } else if through <= 50 mm { 50 mm } else if through <= 55 mm { 55 mm } else { 60 mm } }
+
+pub part CasingPlan(first: Wheel, last: Wheel, a: Seat, b: Seat, a_back: Seat = a, b_back: Seat = b, c: Seat = no_seat(), end: EndSeat = no_end_seat(), middle: MiddleSeat = no_middle_seat(), seat_length: Length = 0 mm, round_roof: Bool = false, dashed: List<Text> = [], wall_dashed: Bool = false, close_lugs: Bool = false, window_length: Length = 200 mm, window_width: Length = 150 mm, window_bolts: Count = 6, window_rise: Ratio = 1.35, eye_hole: Length = 30 mm, eye_thick: Ratio = 3, drain_right: Bool = false, stick_rise: Length = 47 mm, stick_out: Ratio = 1.3, stick_tilt: Angle = 30 deg, stick_wall: Ratio = 1.25, stick_bend: Ratio = 0.6, stick_across: Length = 0 mm, rib_t: Ratio = 1, rib_below: Ratio = 1.5, rib_square: Bool = false, rib_level: Bool = false, eye_top: Length = 0 mm, eye_drop: Length = 0 mm, eye_ring: Ratio = 0.2, drain_boss: Ratio = 1.8, drain_foot: Length = 0 mm, tub_round: Length = 0 mm, drain_block: Length = 0 mm, floor_slope: Angle = 1.5 deg, floor_sink: Length = 0 mm, floor_thick: Length = 0 mm, drain_out: Length = 7 mm, drain_dip: Length = 5 mm, foot_round: Length = 0 mm, foot_corner: Ratio = 0.9, rim_reach: Length = 0 mm, rim_rows: Count = 3, rim_sides: Bool = true, jacks: Bool = true, jack: BoltSize = .M8, jack_side: Ratio = 1, pin_d: Length = 6 mm, plug_d: Length = 20 mm, plug_seal: Length = 1.25 mm, stick_d: Length = 12 mm, lid_bolt: BoltSize = .M10, foot_bolts: Count = 2, inner_width: Length, axis_height: Length, oil_low: Length, oil_high: Length, rule_wall: Length = 0 mm, left_room: Length, right_room: Length, left_slope: Length = 0 mm, right_slope: Length = 0 mm, over: Length, under: Length, lug_bolt: BoltSize = .M14, rim_bolt: BoltSize = .M10, foot_width: Length, foot_bolt_y: Length, foot_pitch: Length, foot_bolt: BoltSize = .M20, foot_hole: Length = 22 mm, pad_rise: Length = 0 mm, rib_tip: Ratio = 0.5, boss_draft: Angle = 0 deg, rim_thick: Length = 0 mm, rim_wall: Length = 0 mm, lug_wall: Length = 0 mm, lug_side: Ratio = 1.8, lug_high: Ratio = 2.9, eye_edge: Length = 0 mm, eye_corner: Length = 0 mm, pin_out: Length = 1 mm, pin_in: Length = 0 mm, lug_at_cap: Bool = false, pin_length: Length = flange_pin(flange_down(rim_thick, rule_wall, bolt_nominal_dia(rim_bolt)) + flange_up(rim_thick, rule_wall, bolt_nominal_dia(rim_bolt)) + pin_out)) {
+    about = "Every size of the housing, worked out from the wheels, the seats and the oil; c is a third seat between a and b"
+    let tilt = 42 deg
+    w = if rule_wall > 0 mm { rule_wall } else { max(8 mm, floor(0.025 * abs(b.x - a.x) / (1 mm) + 3) * 1 mm) }
+    lug_d = bolt_nominal_dia(lug_bolt)
+    rim_d = bolt_nominal_dia(rim_bolt)
+    inner_half = inner_width / 2
+    body_half = inner_half + w
+    body_width = 2 * body_half
+    boss_face = max(body_half + 2 * w + 0.9 * lug_d, inner_half + seat_length)
+    rim_half = boss_face - 0.5 * w
+    bolt_y = if lug_wall > 0 mm { body_half + lug_wall } else { min(rim_half - 0.9 * lug_d, (body_half + rim_half) / 2 + 0.25 * lug_d) }
+    boss_reach = boss_face - body_half
+    x_left = floor((first.x - first.r - left_room - w) / (0.5 mm) + 0.001) * 0.5 mm
+    x_right = floor((last.x + last.r + right_room + w) / (0.5 mm) + 0.001) * 0.5 mm
+    length = x_right - x_left
+    top = max(first.r, last.r) + over + w
+    sump = -(max(first.r, last.r) + under)
+    ground = -axis_height
+    foot_top = sump
+    foot_height = foot_top - ground
+    foot_d = bolt_nominal_dia(foot_bolt)
+    floor_wall = if floor_thick > 0 mm { floor_thick } else { w }
+    floor_drop = min((length - 2 * w) * tan(floor_slope), foot_height - floor_sink - 1.5 * w)
+    floor_left = if drain_right { foot_top - floor_sink } else { foot_top - floor_sink - floor_drop }
+    floor_right = if drain_right { foot_top - floor_sink - floor_drop } else { foot_top - floor_sink }
+    rib_foot = rib_tip * w
+    crown_r = top
+    left_r = first.r + left_slope + w
+    right_r = last.r + right_slope + w
+    left_knee = (left_r + (x_left - first.x) * cos(tilt)) / sin(tilt)
+    left_top = if round_roof { first.x } else { first.x + (top * sin(tilt) - left_r) / cos(tilt) }
+    right_knee = (right_r - (x_right - last.x) * cos(tilt)) / sin(tilt)
+    right_top = if round_roof { last.x } else { last.x + (right_r - top * sin(tilt)) / cos(tilt) }
+    in_left_knee = (left_r - w + (x_left + w - first.x) * cos(tilt)) / sin(tilt)
+    in_left_top = first.x + ((top - w) * sin(tilt) - left_r + w) / cos(tilt)
+    in_right_knee = (right_r - w - (x_right - w - last.x) * cos(tilt)) / sin(tilt)
+    in_right_top = last.x + (right_r - w - (top - w) * sin(tilt)) / cos(tilt)
+    let sloped_l = (top - left_knee) / (left_top - x_left)
+    let sloped_r = (top - right_knee) / (x_right - right_top)
+    let level = top - rib_below * w
+    let beside = rib_t * w / 2 + 4 mm
+    let roof_a = if a.x - beside >= left_top { top } else if round_roof { sqrt(top * top - (first.x - a.x + beside) * (first.x - a.x + beside)) } else { top - sloped_l * (left_top - a.x + beside) }
+    let roof_b = if b.x + beside <= right_top { top } else if round_roof { sqrt(top * top - (b.x + beside - last.x) * (b.x + beside - last.x)) } else { top - sloped_r * (b.x + beside - right_top) }
+    rib_top_a = min(level, roof_a - w)
+    rib_top_b = min(level, roof_b - w)
+    rib_top_c = if c.used { level } else { rib_top_a }
+    eye_r = if eye_corner > 0 mm { eye_corner } else if eye_edge > 0 mm { 2.5 * w } else { 2.7 * w }
+    eye_in = if eye_edge > 0 mm { eye_edge } else { eye_r }
+    eye_z = top - eye_r
+    eye_left = if round_roof { x_left + eye_in } else { first.x - (left_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
+    eye_right = if round_roof { x_right - eye_in } else { last.x + (right_r + 2.4 * w - eye_z * sin(tilt)) / cos(tilt) }
+    eye_left_foot = (left_r - 0.5 * w + (eye_left - eye_r - first.x) * cos(tilt)) / sin(tilt)
+    eye_right_foot = (right_r - 0.5 * w - (eye_right + eye_r - last.x) * cos(tilt)) / sin(tilt)
+    eye_width = eye_thick * w
+    rim_over = if rim_reach > 0 mm { rim_reach } else { max(2.6 * w, 2.8 * rim_d) }
+    rim_left = x_left - rim_over
+    rim_right = if end.used { end.face } else { x_right + rim_over }
+    rim_turn = x_right + 3.2 * w
+    rim_down = flange_down(rim_thick, w, rim_d)
+    rim_up = flange_up(rim_thick, w, rim_d)
+    let reach = bolt_across_flats(lug_bolt) / 2 + 0.15 * lug_d + boss_reach * tan(boss_draft) / 2
+    lug_height = lug_high * lug_d
+    lug_half = lug_side * lug_d
+    boss_a = max(a.boss_r, a_back.boss_r)
+    boss_b = max(b.boss_r, b_back.boss_r)
+    let beside_a = if close_lugs { sqrt(boss_a * boss_a - lug_height * lug_height) } else { boss_a }
+    let beside_b = if close_lugs { sqrt(boss_b * boss_b - lug_height * lug_height) } else { boss_b }
+    let to_a = if lug_at_cap { boss_a } else { beside_a + reach }
+    let to_b = if lug_at_cap { boss_b } else { beside_b + reach }
+    let gap_l = (a.x + boss_a + c.x - c.boss_r) / 2
+    let gap_r = (c.x + c.boss_r + b.x - boss_b) / 2
+    lug_x = if c.used { [2 * a.x - gap_l, gap_l, gap_r, 2 * b.x - gap_r] } else { [a.x - to_a, a.x + to_a, b.x - to_b, b.x + to_b] }
+    lug_hole = lug_d + 2 mm
+    rim_hole = rim_d + 2 mm
+    rim_off = if rim_wall > 0 mm { rim_wall } else { 0.5 * rim_over }
+    rim_bolt_left = x_left - rim_off
+    rim_bolt_right = b.x + b.boss_r + reach + 113 mm
+    rim_end_at = if end.used { [rim_bolt_left - x_left] } else { [rim_bolt_left - x_left, length + rim_off] }
+    rim_side_at = if !rim_sides { rim_end_at } else if end.used { [rim_bolt_right - x_left] } else { [(lug_x[0] - lug_half - x_left) / 2, (x_right + lug_x[3] + lug_half) / 2 - x_left] }
+    foot_at = if foot_bolts > 2 { [(length - foot_pitch) / 2, length / 2, (length + foot_pitch) / 2] } else { [(length - foot_pitch) / 2, (length + foot_pitch) / 2] }
+    rim_bolt_y = if rim_rows == 2 { 0.5 * bolt_y } else { bolt_y - 2 * rim_d }
+    rim_front = if rim_rows == 2 { [body_half - rim_bolt_y, body_half + rim_bolt_y] } else { [body_half - rim_bolt_y, body_half, body_half + rim_bolt_y] }
+    pin_end = (pin_d + (pin_length - rim_up - pin_out - rim_down) / 50) / 2 + 0.02 mm
+    pin_split = pin_end + rim_down / 100
+    pin_head = pin_split + rim_up / 100
+    corner_at = if end.used { [(rim_bolt_left + lug_x[0]) / 2 - x_left, rim_bolt_right + 40 mm - x_left] } else { [-rim_off, length + rim_off] }
+    let pin_side = if end.used { -1 } else { 1 }
+    pin_front = [body_half + pin_side * (bolt_y - pin_in), body_half - pin_side * (bolt_y - pin_in)]
+    jack_d = bolt_nominal_dia(jack)
+    jack_front = [body_half - pin_side * jack_side * bolt_y, body_half + pin_side * jack_side * bolt_y]
+    jack_length = bolt_row_length(2.35 * rim_up - 1 mm)
+    jack_stand = jack_length - rim_up + 1 mm
+    plug_reach = plug_seal + drain_out + w - 1.5 mm + 0.4 * drain_block
+    roof_soft = 40 mm
+    roof_run = roof_soft * tan((90 deg - tilt) / 2) + 1 mm
+    window_x = (left_top + right_top) / 2
+    drain_z = max(foot_top - floor_drop + 10 mm, ground + max(19 mm, drain_boss / 2 * plug_d + 3 mm))
+    stick_z = oil_high + stick_rise
+    axis_y = if middle.used { (middle.y - middle.web / 2 - inner_half) / 2 } else { 0 mm }
+    let neck_r = 0.25 * w
+    let neck_y = rim_half + neck_r + 0.1 mm
+    let hidden = max(rim_down, rim_up)
+    let r_a = sqrt(a.boss_r * a.boss_r - hidden * hidden) - 0.1 mm
+    let r_b = sqrt(b.boss_r * b.boss_r - hidden * hidden) - 0.1 mm
+    let r_ab = sqrt(a_back.boss_r * a_back.boss_r - hidden * hidden) - 0.1 mm
+    let r_bb = sqrt(b_back.boss_r * b_back.boss_r - hidden * hidden) - 0.1 mm
+    let r_c = if c.used { sqrt(c.boss_r * c.boss_r - hidden * hidden) - 0.1 mm } else { 1 mm }
+    rim_plain = [[rim_left, -rim_half, 30 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_right, -rim_half, 30 mm], [rim_right, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [a.x + r_ab, rim_half, neck_r], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 30 mm]]
+    rim_third = [[rim_left, -rim_half, 30 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half], [c.x - r_c, -rim_half], [c.x - r_c, -neck_y], [c.x + r_c, -neck_y], [c.x + r_c, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_right, -rim_half, 30 mm], [rim_right, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [c.x + r_c, rim_half, neck_r], [c.x + r_c, neck_y], [c.x - r_c, neck_y], [c.x - r_c, rim_half], [a.x + r_ab, rim_half], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 30 mm]]
+    rim_end = [[rim_left, -rim_half, 40 mm], [a.x - r_a, -rim_half, neck_r], [a.x - r_a, -neck_y], [a.x + r_a, -neck_y], [a.x + r_a, -rim_half, neck_r], [b.x - r_b, -rim_half, neck_r], [b.x - r_b, -neck_y], [b.x + r_b, -neck_y], [b.x + r_b, -rim_half, neck_r], [rim_turn, -rim_half, 30 mm], [rim_right, end.y - end.side / 2 - 0.6 * w], [rim_right, end.y + end.side / 2 + 0.6 * w], [rim_turn, rim_half, 30 mm], [b.x + r_bb, rim_half, neck_r], [b.x + r_bb, neck_y], [b.x - r_bb, neck_y], [b.x - r_bb, rim_half, neck_r], [a.x + r_ab, rim_half, neck_r], [a.x + r_ab, neck_y], [a.x - r_ab, neck_y], [a.x - r_ab, rim_half, neck_r], [rim_left, rim_half, 40 mm]]
+    require w >= 8 mm, "a cast-iron housing wall is at least 8 mm"
+    require b.x - a.x > boss_a + boss_b + 4 * lug_d, "the bosses and the bolts between them need room"
+    require !c.used || c.x - a.x > boss_a + c.boss_r && b.x - c.x > c.boss_r + boss_b, "neighbouring bosses stay apart"
+    require rim_over >= 2.4 * rim_d, "the rim is wide enough for its bolts"
+    require rim_wall == 0 mm || rim_wall >= 1.5 * rim_d - 0.001 mm && rim_over - rim_wall >= rim_d - 0.001 mm, "a spanner turns between the wall and the rim bolt, and the bolt keeps its own width to the edge"
+    require end.used || lug_x[0] - lug_half - rim_bolt_left >= rim_d && x_right + rim_off - lug_x[3] - lug_half >= rim_d, "the lugs beside the seats stand clear of the bolts at the ends of the rim; give more room at the ends or a smaller lug bolt"
+    require eye_edge == 0 mm || eye_edge - eye_hole / 2 >= 1.5 * w - 0.001 mm, "the metal round the eye is 1.5 walls thick"
+    require left_room >= 0.8 * w && right_room >= 0.8 * w && (round_roof || left_slope >= 0.7 * w && right_slope >= 0.7 * w) && over >= w && under >= w, "every wheel keeps clear of the wall"
+    require round_roof || left_knee > lug_height && right_knee > lug_height, "the sloped walls start above the bolt lugs"
+    require !round_roof || (abs(first.x - x_left - top) <= 0.5 mm && abs(x_right - last.x - top) <= 0.5 mm), "a round roof needs one clearance over and beside two equal wheels"
+    require !close_lugs || (boss_a > lug_height && boss_b > lug_height), "bolts stand against a boss that is higher than their lug"
+    require !middle.used || middle.width / 2 + abs(middle.y) < inner_half, "the middle seat stands inside the walls"
+    require oil_low < oil_high && oil_low > sump && oil_low > -max(first.r, last.r), "the lowest oil still reaches the largest wheel"
+    require foot_height >= 2 * w && foot_height - floor_drop >= 8 mm, "the foot is thick enough"
+    require boss_face > bolt_y, "the boss reaches past the bolts beside it"
+}

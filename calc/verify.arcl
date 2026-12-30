@@ -1,0 +1,53 @@
+use calc.duty.{Duty, steady_hours, steady_load}
+
+use calc.loads.{LineBeam, beam_bend}
+
+use calc.steel.{Steel, flank_strength, root_strength}
+
+use calc.teeth.{BevelTeeth, HelicalTeeth, ToothForm}
+
+use std.norms.iso.gears.{IsoGearGrade}
+
+pub fn slanted(torque: Torque, grade: IsoGearGrade, steel: Steel, brinell: Ratio) -> HelicalTeeth { HelicalTeeth(module: 2.5 mm, z1: 54, z2: 137, helix: 17.254 deg, width: 62.5 mm, torque: torque, speed: 140 rpm, hours: 16000, shock: 1.25, grade: grade, steel: steel, pinion_brinell: brinell, wheel_brinell: brinell, enforce: false) }
+
+pub fn conical(torque: Torque, grade: IsoGearGrade, steel: Steel, brinell: Ratio) -> BevelTeeth { BevelTeeth(module: 4 mm, z1: 32, z2: 100, width: 59.85 mm, torque: torque, speed: 440 rpm, hours: 16000, shock: 1.25, grade: grade, steel: steel, pinion_brinell: brinell, wheel_brinell: brinell, enforce: false) }
+
+test "a shaft with one load in the middle shares it and bends by a quarter of load times span" {
+    let b = LineBeam(span: 200 mm, a1: 100 mm, up1: 1000 N, side1: 0 N)
+    require abs(b.near - 500 N) < 0.01 N && abs(b.far - 500 N) < 0.01 N, "half each"
+    require abs(b.bend_first - 50 Nm) < 0.001 Nm, "FL/4"
+}
+
+test "a load beyond the bearing lifts the far one and bends the shaft over the near one" {
+    let b = LineBeam(span: 100 mm, a1: -50 mm, up1: 1000 N, side1: 0 N)
+    require abs(b.near - 1500 N) < 0.01 N && abs(b.far - 500 N) < 0.01 N, "lever"
+    require abs(beam_bend(b, 0 mm) - 50 Nm) < 0.001 Nm, "F times arm"
+}
+
+test "a tooth of 33.6 virtual teeth loaded at its tip has the form factors of the ISO chart" {
+    let t = ToothForm(teeth: 33.6, contact: 1.8, at_tip: true)
+    require abs(t.form - 2.48) < 0.05 && abs(t.notch - 1.65) < 0.05, "YFa and YSa"
+}
+
+test "a full load all day is a steady load, a lighter part of the day eases it" {
+    let full = Duty(power: 5 kW, speed: 50 rpm, years: 1, days: 250, shifts: 1, shift_hours: 8, shock: 1)
+    let part_day = Duty(power: 5 kW, speed: 50 rpm, years: 1, days: 250, shifts: 1, shift_hours: 8, shock: 1, full_share: 0.5, part_load: 0.5)
+    require abs(steady_load(full, 3) - 1) < 0.000001 && abs(steady_hours(full, 6.6) - 2000) < 0.001, "steady"
+    require steady_load(part_day, 3) < 1 && steady_hours(part_day, 6.6) < 2000, "eased"
+}
+
+test "twice the torque breaks sound helical teeth" {
+    require slanted(380 Nm, .Grade7, .CrMo42, 340).contact_ok && !slanted(760 Nm, .Grade7, .CrMo42, 340).contact_ok, "flank"
+    require slanted(900 Nm, .Grade7, .CrMo42, 340).root_ok && !slanted(1800 Nm, .Grade7, .CrMo42, 340).root_ok, "root"
+}
+
+test "twice the torque breaks sound bevel teeth" {
+    require conical(127 Nm, .Grade7, .CrMo42, 340).contact_ok && !conical(254 Nm, .Grade7, .CrMo42, 340).contact_ok, "flank"
+    require conical(350 Nm, .Grade7, .CrMo42, 340).root_ok && !conical(700 Nm, .Grade7, .CrMo42, 340).root_ok, "root"
+}
+
+test "a harder steel carries more and a finer grade is stressed less" {
+    require flank_strength(.CrMo42, 340) > flank_strength(.CrMo42, 300) && root_strength(.C45, 190) > root_strength(.C45, 170), "hardness"
+    require flank_strength(.C45, 250) == flank_strength(.C45, 220), "carbon steel gets no credit above 210 HV"
+    require slanted(380 Nm, .Grade7, .C45, 230).contact < slanted(380 Nm, .Grade9, .C45, 230).contact, "grade"
+}

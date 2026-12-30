@@ -1,0 +1,64 @@
+use casing.boss.{SeatBoss}
+
+use std.mcad.shape.{extrude}
+
+pub part CastRib(boss: SeatBoss, t: Length, end: Length, tip: Length = 0 mm, r: Length = 4 mm, down: Bool = false, back: Bool = false, square: Bool = false, along: Length = boss.r) require t > 0 mm && end > boss.r + 3 * r, "a rib is higher than its two rounds" {
+    about = "Cast rib between a boss and the wall: its edge runs in one straight line from the outer corner of the boss to the far end, which is end away from the axis and tip deep; it runs into both with a round, and the round at the boss leans with it, with a thin level one at the face that shows round the cap; down puts the boss on top, square leaves out the round at the boss, along is the radius of a smaller boss whose rib this one stands in line with"
+    let h = t / 2
+    let reach = boss.reach
+    let s = h + r + 0.05 mm
+    let foot = sqrt(boss.r * boss.r - s * s)
+    let foot_face = sqrt(boss.face * boss.face - s * s)
+    let lean = atan((foot - foot_face) / reach)
+    let lap = 1 mm
+    let inside = min(foot_face, sqrt(boss.face * boss.face - h * h)) - lap
+    let corner = (if tip > reach { boss.r } else { boss.face }) - inside
+    let past = end - inside
+    wide = max(reach, tip)
+    let far = wide + 4 * lap
+    let m = if back { -1 } else { 1 }
+    half = s
+    from = if down { 0 mm - end - 2 * lap } else { inside }
+    let upper = [[-h, 0 mm], [-h, past, r], [-s, past], [-s, past + 2 * lap], [s, past + 2 * lap], [s, past], [h, past, r], [h, 0 mm]]
+    let lower = [[-s, -2 * lap], [-s, 0 mm], [-h, 0 mm, r], [-h, past], [h, past], [h, 0 mm, r], [s, 0 mm], [s, -2 * lap]]
+    flares = extrude(view: "front", length: wide + lap, outline: if down { lower } else { upper })
+    let sn = sin(lean)
+    let cs = cos(lean)
+    let ahead = wide - reach
+    let over = 4 * r * sn + ahead
+    let long = reach / cs + lap + over
+    let rise = [[-s, -2 * lap], [-s, 0 mm], [-h, 0 mm, r], [-h, 2 * r], [h, 2 * r], [h, 0 mm, r], [s, 0 mm], [s, -2 * lap]]
+    let hang = [[-s, 2 * lap], [-s, 0 mm], [-h, 0 mm, r], [-h, -2 * r], [h, -2 * r], [h, 0 mm, r], [s, 0 mm], [s, 2 * lap]]
+    let sunk = 0.08 * r
+    root = if !square { extrude(view: "front", length: long, outline: if down { hang } else { rise }) }
+    let out = if back { lap - lap * cs - 2 * lap * sn } else { wide - reach - 2 * r * sn - over * cs }
+    join root on flares {
+        centred = true
+        front = out
+        bottom = if down { past + inside - foot + sunk + 2 * lap - lap * sn - 2 * r * cs } else { foot - inside - sunk - (long - lap) * sn - 2 * lap * cs }
+        tilt = if back == down { lean } else { -lean }
+    }
+    let hidden = foot - foot_face
+    let up = hidden + 2 * lap
+    let thin = 0.6 * lap
+    let collar_up = [[-s, -up], [-s, 0 mm], [-h, 0 mm, r], [-h, 2 * r], [h, 2 * r], [h, 0 mm, r], [s, 0 mm], [s, -up]]
+    let collar_down = [[-s, up], [-s, 0 mm], [-h, 0 mm, r], [-h, -2 * r], [h, -2 * r], [h, 0 mm, r], [s, 0 mm], [s, up]]
+    collar = if !square && hidden > 0.3 * lap { extrude(view: "front", length: thin + ahead, outline: if down { collar_down } else { collar_up }) }
+    join collar on flares {
+        centred = true
+        front = if back { lap + reach - thin } else { 0 mm }
+        bottom = if down { past + inside - foot + sunk + 2 * lap - 2 * r } else { foot - inside - sunk - up }
+    }
+    let blend = r
+    let clear = up + r
+    let run = blend * tan(atan2(reach / (1 mm), (past - corner) / (1 mm)) / 2)
+    let to_wall = [[m * far, past + 30 mm], [0 mm, past + 30 mm], [0 mm, past - run, blend], [m * reach, corner], [m * reach, -clear], [m * far, -clear]]
+    let first = if along < boss.r { along } else { inside + corner }
+    let to_foot = [[m * far, past + clear], [m * reach, past + clear], [m * reach, past + inside - first], [m * tip, 0 mm], [m * far, 0 mm]]
+    edge = cut(extrude(view: "left", length: 2 * s + 2 mm, outline: if down { to_foot } else { to_wall }))
+    join edge on flares {
+        centred = true
+        front = if back { lap + (if down { min(tip, reach) } else { 0 mm }) } else { wide - far }
+        bottom = if down { 2 * lap } else { -clear }
+    }
+}

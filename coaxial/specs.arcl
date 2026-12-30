@@ -1,0 +1,100 @@
+use calc.duty.{Duty}
+
+use calc.loads.{belt_pull}
+
+pub type PositiveLen = Length require self > 0 mm
+
+pub part CoaxialSpec(work_power: Power = 7 kW) {
+    about = "Golden 1:1 specification for the two-stage coaxial helical gearbox (a_w = 250 mm, u = 16)"
+    load = Duty(power: work_power, speed: 41 rpm, years: 5, days: 268, shifts: 2, shift_hours: 8, shock: 1.25 per "ISO 6336-1:2006#5", full_share: 22 / 92, part_load: 0.3, third_share: 18 / 92, third_load: 0.9)
+    eta_belt = 0.95
+    eta_bearing = 0.99
+    eta_helical = 0.98
+    motor_speed = 1455 rpm
+    motor_power_rated = 7.5 kW
+    belt_ratio = 2.22
+    belt_d1 = 160 mm
+    belt_d2 = 355 mm
+    belt_centre = 383 mm
+    coupling_pcd = 242 mm
+    coupling_hub = 170 mm
+    coupling_key = 140 mm
+    fast_ratio = z2 / z1
+    slow_ratio = z4 / z3
+    total_ratio = fast_ratio * slow_ratio
+    shaft_iii_power = work_power
+    shaft_ii_power = shaft_iii_power / (eta_helical * eta_bearing)
+    shaft_i_power = shaft_ii_power / (eta_helical * eta_bearing)
+    motor_power = shaft_i_power / (eta_belt * eta_bearing)
+    shaft_i_speed = motor_speed / belt_ratio
+    shaft_ii_speed = shaft_i_speed / fast_ratio
+    shaft_iii_speed = shaft_ii_speed / slow_ratio
+    motor_torque = motor_power / motor_speed
+    shaft_i_torque = shaft_i_power / shaft_i_speed
+    shaft_ii_torque = shaft_ii_power / shaft_ii_speed
+    shaft_iii_torque = shaft_iii_power / shaft_iii_speed
+    belt_radial = belt_pull(motor_torque, belt_d1, belt_d2, belt_centre)
+    coupling_radial = 0.25 * 2 * shaft_iii_torque * (1 rad) / coupling_pcd
+    assembly_mass = 240 kg
+    module_n = 3 mm
+    z1 = 33
+    z2 = 132
+    z3 = 33
+    z4 = 132
+    helix_angle = 8.109614 deg
+    pressure_angle = 20 deg
+    center_distance = 250 mm
+    d_pitch_1 = 100 mm
+    d_pitch_2 = 400 mm
+    d_pitch_3 = 100 mm
+    d_pitch_4 = 400 mm
+    d_tip_1 = 106 mm
+    d_tip_2 = 406 mm
+    d_tip_3 = 106 mm
+    d_tip_4 = 406 mm
+    d_root_1 = 92.5 mm
+    d_root_2 = 392.5 mm
+    d_root_3 = 92.5 mm
+    d_root_4 = 392.5 mm
+    b1 = 50 mm
+    b2 = 45 mm
+    b3 = 95 mm
+    b4 = 90 mm
+    y_fast_pinion = 0 mm
+    y_fast_wheel = -1.0 mm
+    y_slow_pinion = -189.5 mm
+    y_slow_wheel = -190.0 mm
+    hub2_d = 96.2 mm
+    hub2_len = 72 mm
+    web2_t = 13.5 mm
+    rim2_id = 371.3 mm
+    hole2_pcd = 232.2 mm
+    hole2_d = 50 mm
+    hub4_d = 144 mm
+    hub4_len = 110 mm
+    web4_t = 27 mm
+    rim4_id = 371.3 mm
+    hole4_pcd = 256.2 mm
+    hole4_d = 50 mm
+    aw_fast = module_n * (z1 + z2) / (2 * cos(helix_angle))
+    aw_slow = module_n * (z3 + z4) / (2 * cos(helix_angle))
+    shaft_ii_x = -250 mm
+    shaft_coax_x = 0 mm
+    foot_bot_z = -255 mm
+    oil_low_z = -193 mm
+    oil_high_z = -178 mm
+    wall_t = 10.5 mm
+    foot_w_y = 474 mm
+    foot_bolt_span_x = 605 mm
+    foot_bolt_span_y = 402 mm
+    cavity_y_l = 41 mm
+    cavity_y_r = -260 mm
+    housing_mid_y = (cavity_y_l + cavity_y_r) / 2
+    seat_length = 72.5 mm
+    middle_y_l = -46.6 mm
+    middle_y_r = -127 mm
+    require abs(aw_fast - 250 mm) < 0.05 mm, "fast stage center distance matches 250 mm"
+    require abs(aw_slow - 250 mm) < 0.05 mm, "slow stage center distance matches 250 mm"
+    require abs(aw_fast - aw_slow) < 0.001 mm, "coaxial center distance lock"
+    require abs(shaft_iii_speed / load.speed - 1) <= 0.04, "the output shaft turns more than 4 percent away from the wanted speed"
+}

@@ -1,0 +1,13 @@
+use std.mcad.shape.{Arc, extrude}
+
+pub part EyeLip(thick: Length, r: Length, long: Length) require thick > 0 mm && r > 0 mm && long > 2 * r, "an eye plate is longer than its cast round" {
+    about = "Upper edge of a lifting eye, spread with a cast round on both sides so that the plate runs into the crown of the roof"
+    let h = thick / 2
+    body = extrude(view: "left", length: long, outline: [[-h - r, 0 mm], Arc { at: [-h - r, -r], r: r, hollow: true, round: 0 mm }, [-h, -r], [-h, -1.5 * r], [h, -1.5 * r], [h, -r], Arc { at: [h + r, -r], r: r, hollow: true, round: 0 mm }, [h + r, 0 mm]])
+}
+
+pub part EyeFoot(thick: Length, r: Length, deep: Length) require thick > 0 mm && r > 0 mm, "an eye plate has a thickness and a cast round" {
+    about = "Foot of a lifting eye where its plate meets the flange, with the cast round on both sides"
+    let h = thick / 2
+    body = extrude(view: "left", length: deep, outline: [[-h - r, -1 mm], [-h - r, 0 mm], [-h, 0 mm, r], [-h, 2 * r], [h, 2 * r], [h, 0 mm, r], [h + r, 0 mm], [h + r, -1 mm]])
+}

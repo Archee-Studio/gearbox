@@ -1,0 +1,82 @@
+use stage.bearings.{Bearing, BearingLife, FacingLife}
+
+use stage.drive.{Drive, ToothPair, WormPair}
+
+use calc.duty.{Duty}
+
+use calc.loads.{GearForce, SingleLoadBeam, TwoGearBeam, tooth_angle}
+
+use stage.line.{MiddleLine, OutputLine, WormLine}
+
+use choices.{Choices}
+
+pub part WormForce(torque: Torque, wheel_d: Length, lead_angle: Angle, friction_angle: Angle) {
+    about = "Worm mesh force components in both shafts"
+    wheel_tangential = 2 * torque * (1 rad) / wheel_d
+    wheel_axial = wheel_tangential * tan(lead_angle + friction_angle)
+    worm_tangential = wheel_axial
+    worm_axial = wheel_tangential
+    radial = wheel_tangential * tan(tooth_angle()) / cos(lead_angle)
+}
+
+pub part WormLoads(pair: WormPair, drive: Drive, line: WormLine, duty: Duty, choices: Choices) {
+    about = "Loads and bearing life checks for shaft I including worst-direction belt pull"
+    let pick = choices.worm_shaft
+    let lead = pair.lead
+    let friction_angle = 1.233 deg
+    forces = WormForce(torque: drive.middle_torque, wheel_d: pair.wheel_pitch_d, lead_angle: lead, friction_angle: friction_angle)
+    let floating = Bearing(code: pick.far_bearing)
+    let hold = line.second
+    let far = line.far_start + floating.width / 2
+    span = far - hold
+    mesh_at = line.worm_centre - hold
+    belt_arm = hold - pick.end_length / 2
+    let couple = forces.worm_axial * pair.worm_pitch_d / (2 * 1 rad)
+    mesh_beam = SingleLoadBeam(span: span, at: mesh_at, up: forces.radial, side: forces.worm_tangential, turn: couple)
+    back_beam = SingleLoadBeam(span: span, at: mesh_at, up: forces.radial, side: forces.worm_tangential, turn: 0 Nm - couple)
+    let belt_near = pick.belt_pull * (span + belt_arm) / span
+    let belt_far = pick.belt_pull * belt_arm / span
+    fixed_radial = max(mesh_beam.left, back_beam.left) + belt_near
+    far_radial = max(mesh_beam.right, back_beam.right) + belt_far
+    moment = max(mesh_beam.moment, back_beam.moment) + pick.belt_pull * belt_arm / (1 rad)
+    fixed_life = BearingLife(place: "worm thrust bearing", size: pick.fixed_bearing, speed: drive.worm_speed, radial: fixed_radial, axial: forces.worm_axial, hours: duty.life, shock: duty.shock)
+    far_life = BearingLife(place: "worm far bearing", size: pick.far_bearing, speed: drive.worm_speed, radial: far_radial, axial: 0 N, hours: duty.life, shock: duty.shock)
+}
+
+pub part MiddleLoads(tooth_pair: ToothPair, worm_pair: WormPair, drive: Drive, line: MiddleLine, duty: Duty, choices: Choices) {
+    about = "Loads and bearing life checks for shaft II turning either way"
+    let pick = choices.middle_shaft
+    let rolling = Bearing(code: pick.bearing)
+    let from = line.first + rolling.reach
+    let span = line.far_end - line.first - 2 * rolling.reach
+    let pinion_at = line.pinion + tooth_pair.pinion_width / 2 - from
+    let wheel_at = line.wheel + worm_pair.wheel_width / 2 - from
+    worm_forces = WormForce(torque: drive.middle_torque, wheel_d: worm_pair.wheel_pitch_d, lead_angle: worm_pair.lead, friction_angle: 1.233 deg)
+    gear_forces = GearForce(torque: drive.middle_torque, pitch_d: tooth_pair.pinion_pitch_d, helix: tooth_pair.helix)
+    let pinion_couple = gear_forces.axial * tooth_pair.pinion_pitch_d / (2 * 1 rad)
+    let wheel_couple = worm_forces.wheel_axial * worm_pair.wheel_pitch_d / (2 * 1 rad)
+    beam_one = TwoGearBeam(span: span, a1: pinion_at, up1: gear_forces.tangential, side1: gear_forces.radial, turn1: 0 Nm - wheel_couple, a2: wheel_at, up2: worm_forces.radial, side2: worm_forces.wheel_tangential, turn2: pinion_couple)
+    beam_other = TwoGearBeam(span: span, a1: pinion_at, up1: gear_forces.tangential, side1: gear_forces.radial, turn1: wheel_couple, a2: wheel_at, up2: worm_forces.radial, side2: worm_forces.wheel_tangential, turn2: 0 Nm - pinion_couple)
+    first_radial = max(beam_one.left, beam_other.left)
+    second_radial = max(beam_one.right, beam_other.right)
+    moment = max(beam_one.moment, beam_other.moment)
+    life = FacingLife(place: "middle shaft bearings", size: pick.bearing, speed: drive.wheel_speed, first: first_radial, second: second_radial, axial: gear_forces.axial + worm_forces.wheel_axial, hours: duty.life, shock: duty.shock)
+}
+
+pub part OutputLoads(pair: ToothPair, drive: Drive, line: OutputLine, duty: Duty, choices: Choices) {
+    about = "Loads and bearing life checks for shaft III including coupling side pull"
+    let pick = choices.output_shaft
+    let rolling = Bearing(code: pick.bearing)
+    let from = line.first + rolling.reach
+    let span = line.far_end - line.first - 2 * rolling.reach
+    let gear_at = line.gear + pair.gear_width / 2 - from
+    let coupling_arm = from - pick.end_length / 2
+    gear_forces = GearForce(torque: drive.middle_torque, pitch_d: pair.pinion_pitch_d, helix: pair.helix)
+    let couple = gear_forces.axial * pair.gear_pitch_d / (2 * 1 rad)
+    beam_one = SingleLoadBeam(span: span, at: gear_at, up: gear_forces.tangential, side: gear_forces.radial, turn: couple)
+    beam_other = SingleLoadBeam(span: span, at: gear_at, up: gear_forces.tangential, side: gear_forces.radial, turn: 0 Nm - couple)
+    first_radial = max(beam_one.left, beam_other.left) + pick.coupling_pull * (span + coupling_arm) / span
+    second_radial = max(beam_one.right, beam_other.right) + pick.coupling_pull * coupling_arm / span
+    moment = max(beam_one.moment, beam_other.moment) + pick.coupling_pull * coupling_arm / (1 rad)
+    life = FacingLife(place: "output shaft bearings", size: pick.bearing, speed: drive.output_speed, first: first_radial, second: second_radial, axial: gear_forces.axial, hours: duty.life, shock: duty.shock)
+}

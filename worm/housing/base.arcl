@@ -1,0 +1,401 @@
+use housing.hardware.{HousingHardware}
+
+use housing.layout.{HousingLayout}
+
+use std.mcad.fasteners.hole.{hole, tapped_hole}
+
+use std.mcad.fasteners.pin.{taper_pin_hole}
+
+use std.mcad.shape.{Arc, block, cylinder, extrude, fillet}
+
+use std.paper.sheet.{Cad, Thread}
+
+pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
+    about = "Lower GG20 cast-iron housing base with oil sump, ribs, bosses and foot pads"
+    name = "Base"
+    material = "GG20"
+    cad = Cad { kind: "cast" }
+    let w = layout.wall
+    let ih = layout.inner_half
+    let iw = layout.inner_width
+    let bw = layout.body_width
+    let my = layout.mid_y
+    let x_left = layout.base_x_left
+    let x_right = layout.base_x_right
+    let z_bot = layout.z_bot
+    let z_foot_top = layout.z_foot_top
+    let z_recess = layout.z_recess
+    let foot_x_left = layout.foot_x_left
+    let foot_width = layout.foot_width
+    let lug_z_bot = layout.lug_z_bot
+    let lug_p = layout.lug_proj
+    let boss_p = layout.boss_proj
+    let b2_od = layout.boss2_od
+    let b2_bore = layout.boss2_bore
+    let b3_od = layout.boss3_od
+    let b3_bore = layout.boss3_bore
+    let b2_x = layout.boss2_x
+    let b3_x = layout.boss3_x
+    let rim_h = layout.base_rim_h
+    wall_thickness = w
+    floor_thickness = w
+    sump_depth = layout.sump_depth
+    require wall_thickness >= 8 mm && floor_thickness >= 8 mm, "casting walls and floor must be at least 8 mm"
+    require bw == iw + 2 * w, "wall_sym"
+    require (b2_od - b2_bore) / 2 >= 30 mm, "boss_wall2"
+    require (b3_od - b3_bore) / 2 >= 24.999 mm, "boss_wall3"
+    let r_lug = min(6 mm, 0.6 * w)
+    let taper = abs(lug_z_bot) * tan(6 deg)
+    let l2_x_in = b2_od / 2 - 1.8 * w
+    let l2_x_out = b2_x - layout.lug2_l_x
+    let l2r_x_in = layout.lug2_r_x - b2_x
+    let l2r_x_out = l2r_x_in + (l2_x_out - l2_x_in)
+    let l3_x_in = (b3_x - b2_x) - (b3_od / 2 - 1.8 * w)
+    let l3_x_out = layout.lug3_l_x - b2_x
+    let l3_w = l3_x_in - l3_x_out
+    let l3r_x_in = layout.lug3_r_x - b2_x
+    let l3r_x_out = l3r_x_in + l3_w
+    let b2_out = [Arc { from: [b2_od / 2, 0 mm], to: [-b2_od / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b2_od / 2, round: 0 mm }]
+    let b3_out = [Arc { from: [b3_od / 2, 0 mm], to: [-b3_od / 2, 0 mm], round: 0 mm }, Arc { at: [0 mm, 0 mm], r: b3_od / 2, round: 0 mm }]
+    let l2_out = [[-l2_x_out, 0 mm], [-l2_x_in, 0 mm], [-l2_x_in, lug_z_bot, r_lug], [-l2_x_out + taper, lug_z_bot, r_lug]]
+    let l2r_out = [[l2r_x_in, 0 mm], [l2r_x_out, 0 mm], [l2r_x_out - taper, lug_z_bot, r_lug], [l2r_x_in, lug_z_bot, r_lug]]
+    let l3_out = [[l3_x_out, 0 mm], [l3_x_in, 0 mm], [l3_x_in, lug_z_bot, r_lug], [l3_x_out + taper, lug_z_bot, r_lug]]
+    let l3r_out = [[l3r_x_in, 0 mm], [l3r_x_out, 0 mm], [l3r_x_out - taper, lug_z_bot, r_lug], [l3r_x_in, lug_z_bot, r_lug]]
+    let wall_drop = min(-2 * w, max(z_foot_top + 2 * w, z_recess + (foot_x_left - x_left) * (184.4 / 106.0)))
+    let r_wall = min(8 mm, 0.8 * w)
+    let r_c15 = min(15 mm, 1.5 * w)
+    let r_c25 = min(25 mm, 2.5 * w)
+    let slope_dx = foot_x_left - x_left
+    let slope_dz = wall_drop - z_recess
+    let slope_len = hypot(slope_dx, slope_dz)
+    let core_bend_z = min(-1.5 * w, wall_drop + w * (slope_len - slope_dz) / slope_dx)
+    let core_sump_z = z_recess + w
+    let core_drain_z = z_recess + 0.232 * w
+    let foot_len = x_right - foot_x_left
+    let gully_x0 = x_right - min(6.15 * w, 0.3 * foot_len)
+    let gully_x1 = gully_x0 + 2.2 * w
+    let gully_half = min(3 * w, ih - 2 * w)
+    let recess_half = ih - 1.3 * w
+    let core_right_x = x_right - w
+    let core_left_x = foot_x_left + w * (slope_len - slope_dx) / slope_dz
+    let knee_x = foot_x_left - (z_foot_top - z_recess) * (foot_x_left - x_left) / (wall_drop - z_recess)
+    walls = extrude(view: "front", length: bw, cad: Cad { hidden: true, views: ["top"] }, outline: [[x_left, 0 mm], [x_left, wall_drop, r_wall], [knee_x, z_foot_top], [x_right, z_foot_top], [x_right, 0 mm]])
+    wall_round = fillet(r: 0.9 * r_wall, edges: ["walls.start walls.side1", "walls.end walls.side1", "walls.start walls.side4", "walls.end walls.side4"])
+    let room_r = 0.6 * w
+    let room_open = room_r + 1 mm
+    room = cut(extrude(view: "front", length: iw, start_round: room_r, end_round: room_r, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, room_open], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z, room_r], [gully_x0, core_sump_z, r_c25], [gully_x1, core_drain_z + 0.06 * (core_right_x - gully_x1), 1.6 * r_c25], [core_right_x, core_drain_z], [core_right_x, room_open]]))
+    join room on walls {
+        left = w
+        front = w
+        top = -room_open
+    }
+    let foot_left = foot_x_left - x_left
+    let foot_round = min(8 mm, 0.8 * w)
+    let sole_in = 0.3 mm
+    let ramp = foot_round + 30 mm
+    let sole_far = foot_width - sole_in
+    foot = extrude(view: "top", length: z_foot_top - z_recess, end_round: 0.3 * w, outline: [[0 mm, 0 mm, foot_round], [foot_len, 0 mm, foot_round], [foot_len, foot_width, foot_round], [0 mm, foot_width, foot_round]])
+    join foot on walls {
+        left = foot_left
+        centred = true
+        bottom = z_recess - z_foot_top
+        round = w
+    }
+    knee = extrude(view: "front", length: bw, outline: [[knee_x, z_foot_top], [foot_x_left, z_foot_top], [foot_x_left, z_recess]])
+    join knee on foot {
+        left = knee_x - foot_x_left
+        centred = true
+        top = 0
+    }
+    sole = extrude(view: "top", length: z_recess - z_bot, start_round: 0.4 * w, outline: [[0 mm, 0 mm, foot_round], [foot_round + 1 mm, 0 mm], [ramp, sole_in, 20 mm], [foot_len - ramp, sole_in, 20 mm], [foot_len - foot_round - 1 mm, 0 mm], [foot_len, 0 mm, foot_round], [foot_len, foot_width, foot_round], [foot_len - foot_round - 1 mm, foot_width], [foot_len - ramp, sole_far, 20 mm], [ramp, sole_far, 20 mm], [foot_round + 1 mm, foot_width], [0 mm, foot_width, foot_round]])
+    join sole on foot {
+        left = 0
+        centred = true
+        top = z_foot_top - z_recess
+    }
+    let recess_h = z_recess - z_bot
+    let side_len = x_right - gully_x0
+    let tub_r = 0.35 * w
+    let tub_in = gully_half - tub_r - 0.1 mm
+    let tub_z = recess_h - 0.5 * w
+    let recess_line = [[-recess_half, 0 mm], [recess_half, 0 mm], [recess_half, recess_h, 0.6 * w], [-recess_half, recess_h, 0.6 * w]]
+    foot_recess = cut(extrude(view: "left", length: gully_x0 - foot_x_left + w, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: recess_line))
+    recess_front = cut(extrude(view: "left", length: side_len, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[tub_in, 0 mm], [recess_half, 0 mm], [recess_half, recess_h, 0.6 * w], [gully_half, recess_h], [gully_half, tub_z, tub_r], [tub_in, tub_z]]))
+    recess_back = cut(extrude(view: "left", length: side_len, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[-recess_half, 0 mm], [-tub_in, 0 mm], [-tub_in, tub_z], [-gully_half, tub_z, tub_r], [-gully_half, recess_h], [-recess_half, recess_h, 0.6 * w]]))
+    gully_under = cut(extrude(view: "front", length: 2 * gully_half, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[gully_x0, z_bot], [gully_x0, z_recess], [gully_x1, z_recess - 0.5 * w, r_c25], [x_right, z_recess - 0.5 * w], [x_right, z_bot]]))
+    join foot_recess in sole.bottom {
+        left = -w
+        centred = true
+    }
+    join recess_front on sole {
+        left = gully_x0 - foot_x_left
+        front = foot_width / 2 - recess_half
+        bottom = 0
+    }
+    join recess_back on sole {
+        left = gully_x0 - foot_x_left
+        back = foot_width / 2 - recess_half
+        bottom = 0
+    }
+    join gully_under on sole {
+        left = gully_x0 - foot_x_left
+        centred = true
+        bottom = 0
+    }
+    foot_spotface = cut(cylinder(d: hw.foot_spotface_d, length: hw.foot_spotface_depth + 0.2 mm, cad: Cad { hidden: true, views: ["front"] }))
+    foot_holes = cut(cylinder(d: hw.foundation.hole_d, length: hw.foot_hole_depth, cad: Cad { hidden: true, views: ["front"] }))
+    join foot_spotface in foot.top {
+        from = walls
+        left = layout.foot_bolt_x
+        front = layout.foot_bolt_y
+        lift = 0.2 mm
+    }
+    join foot_holes in foot.top {
+        from = walls
+        left = layout.foot_bolt_x
+        front = layout.foot_bolt_y
+    }
+    rim = block(length: layout.flange_x_right - layout.flange_x_left, width: layout.flange_width, height: rim_h, round: min(40 mm, 4 * w), corners: ["upright"])
+    join rim on walls {
+        top = 0
+        centred = true
+    }
+    rim_bot_round = fillet(r: 0.5 * w, edges: ["rim.start rim.bottom", "rim.end rim.bottom"])
+    boss2_back = extrude(view: "front", length: boss_p, outline: b2_out)
+    boss2_front = extrude(view: "front", length: boss_p, outline: b2_out)
+    boss3_back = extrude(view: "front", length: boss_p, outline: b3_out)
+    boss3_front = extrude(view: "front", length: boss_p, outline: b3_out)
+    join boss2_back on walls {
+        left = b2_x - b2_od / 2
+        back = -boss_p
+        top = 0
+        round = 0 mm
+    }
+    join boss2_front on walls {
+        left = b2_x - b2_od / 2
+        front = -boss_p
+        top = 0
+        round = 0 mm
+    }
+    join boss3_back on walls {
+        left = b3_x - b3_od / 2
+        back = -boss_p
+        top = 0
+        round = 0 mm
+    }
+    join boss3_front on walls {
+        left = b3_x - b3_od / 2
+        front = -boss_p
+        top = 0
+        round = 0 mm
+    }
+    lug2_back = extrude(view: "front", length: lug_p, outline: l2_out)
+    lug2r_back = extrude(view: "front", length: lug_p, outline: l2r_out)
+    lug2_front = extrude(view: "front", length: lug_p, outline: l2_out)
+    lug2r_front = extrude(view: "front", length: lug_p, outline: l2r_out)
+    lug3_back = extrude(view: "front", length: lug_p, outline: l3_out)
+    lug3r_back = extrude(view: "front", length: lug_p, outline: l3r_out)
+    lug3_front = extrude(view: "front", length: lug_p, outline: l3_out)
+    lug3r_front = extrude(view: "front", length: lug_p, outline: l3r_out)
+    join lug2_back on walls {
+        left = layout.lug2_l_x
+        back = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug2r_back on walls {
+        left = layout.lug2_r_x
+        back = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug2_front on walls {
+        left = layout.lug2_l_x
+        front = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug2r_front on walls {
+        left = layout.lug2_r_x
+        front = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug3_back on walls {
+        left = layout.lug3_l_x
+        back = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug3r_back on walls {
+        left = layout.lug3_r_x
+        back = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug3_front on walls {
+        left = layout.lug3_l_x
+        front = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    join lug3r_front on walls {
+        left = layout.lug3_r_x
+        front = -lug_p
+        top = 0
+        round = 0 mm
+    }
+    let bore_len = bw + 2 * boss_p + 3.5 * w
+    bore2 = cut(cylinder(d: b2_bore @ H7, length: bore_len))
+    bore3 = cut(cylinder(d: b3_bore @ H7, length: bore_len))
+    join bore2 in boss2_front.front {
+        centred = true
+        top = 0
+    }
+    join bore3 in boss3_front.front {
+        centred = true
+        top = 0
+    }
+    mid_cover_tap_front = tapped_hole(size: hw.mid_cover.size, thread: hw.mid_cover.tap, depth: hw.mid_cover.drill)
+    mid_cover_tap_back = tapped_hole(size: hw.mid_cover.size, thread: hw.mid_cover.tap, depth: hw.mid_cover.drill)
+    out_cover_tap_front = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    out_cover_tap_front_top = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    out_cover_tap_back = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    out_cover_tap_back_top = tapped_hole(size: hw.out_cover.size, thread: hw.out_cover.tap, depth: hw.out_cover.drill)
+    join mid_cover_tap_front in boss2_front.front {
+        from = walls
+        left = [b2_x - layout.boss2_bolt_xy, b2_x + layout.boss2_bolt_xy]
+        top = layout.boss2_bolt_xy
+    }
+    join mid_cover_tap_back in boss2_back.back {
+        from = walls
+        left = [b2_x - layout.boss2_bolt_xy, b2_x + layout.boss2_bolt_xy]
+        top = layout.boss2_bolt_xy
+    }
+    join out_cover_tap_front in boss3_front.front {
+        from = walls
+        left = [b3_x - layout.boss3_bolt_x_off, b3_x + layout.boss3_bolt_x_off]
+        top = layout.boss3_bolt_y_low
+    }
+    join out_cover_tap_front_top in boss3_front.front {
+        from = walls
+        left = b3_x
+        top = layout.boss3_bolt_y_high
+    }
+    join out_cover_tap_back in boss3_back.back {
+        from = walls
+        left = [b3_x - layout.boss3_bolt_x_off, b3_x + layout.boss3_bolt_x_off]
+        top = layout.boss3_bolt_y_low
+    }
+    join out_cover_tap_back_top in boss3_back.back {
+        from = walls
+        left = b3_x
+        top = layout.boss3_bolt_y_high
+    }
+    let rib_half = 0.5 * w
+    let rib_r = 0.6 * w
+    let rib_base = rib_half + rib_r
+    let rib_top_z = -b2_od / 2
+    let rib_out = [[-rib_base, z_foot_top], [rib_base, z_foot_top], Arc { at: [rib_base, z_foot_top + rib_r], r: rib_r, hollow: true }, [rib_half, z_foot_top + rib_r], [rib_half, rib_top_z], [-rib_half, rib_top_z], [-rib_half, z_foot_top + rib_r], Arc { at: [-rib_base, z_foot_top + rib_r], r: rib_r, hollow: true }]
+    let foot_ovh = (foot_width - bw) / 2
+    let rib_len = foot_ovh - 0.2 * w
+    let rib_y_outer = foot_width / 2 + 1 mm
+    let rib_y_in = rib_y_outer - 3 mm
+    let rib_y_edge2 = my + (23.01 / 70.0) * foot_ovh
+    let rib_y_edge3 = my + (32.5 / 70.0) * foot_ovh
+    let rib_z2_top = rib_top_z - 0.02 mm
+    let rib_z3_top = min(rib_z2_top, -b3_od / 2 - 0.02 mm)
+    let rib_clear = rib_top_z + 0.5 mm
+    let rib_y_face = my + boss_p
+    let rib_y_knee3 = max(rib_y_edge3 + 2 mm, min(rib_y_in - 2 mm, my + boss_p - 0.1 mm))
+    rib_front_flare = extrude(view: "front", length: rib_len, outline: rib_out)
+    rib_back_flare = extrude(view: "front", length: rib_len, outline: rib_out)
+    join rib_front_flare on walls {
+        left = [b2_x - rib_base, b3_x - rib_base]
+        front = -rib_len
+        bottom = 0
+        round = 0 mm
+    }
+    join rib_back_flare on walls {
+        left = [b2_x - rib_base, b3_x - rib_base]
+        back = -rib_len
+        bottom = 0
+        round = 0 mm
+    }
+    let rib_cut_len = 2 * (rib_base + 1 mm)
+    let rib_cut_bot = 0.01 mm
+    let rib_cut_z0 = z_foot_top + 0.01 mm
+    rib_cut_f2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_clear], [rib_y_face, rib_clear], [rib_y_face, rib_z2_top], [rib_y_edge2, rib_z2_top], [rib_y_edge2 + 1.2 mm, rib_z2_top - 4.39 mm]]))
+    rib_cut_b2 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge2 - 1.2 mm, rib_z2_top - 4.39 mm], [-rib_y_edge2, rib_z2_top], [-rib_y_face, rib_z2_top], [-rib_y_face, rib_clear], [-rib_y_outer, rib_clear]]))
+    rib_cut_f3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[rib_y_in, rib_cut_z0], [rib_y_outer, rib_cut_z0], [rib_y_outer, rib_clear], [rib_y_face, rib_clear], [rib_y_face, rib_z2_top], [rib_y_knee3, rib_z2_top], [rib_y_knee3, rib_z3_top], [rib_y_edge3, rib_z3_top]]))
+    rib_cut_b3 = cut(extrude(view: "left", length: rib_cut_len, outline: [[-rib_y_outer, rib_cut_z0], [-rib_y_in, rib_cut_z0], [-rib_y_edge3, rib_z3_top], [-rib_y_knee3, rib_z3_top], [-rib_y_knee3, rib_z2_top], [-rib_y_face, rib_z2_top], [-rib_y_face, rib_clear], [-rib_y_outer, rib_clear]]))
+    join rib_cut_f2 on walls {
+        left = b2_x - rib_base - 1 mm
+        front = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    join rib_cut_b2 on walls {
+        left = b2_x - rib_base - 1 mm
+        back = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    join rib_cut_f3 on walls {
+        left = b3_x - rib_base - 1 mm
+        front = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    join rib_cut_b3 on walls {
+        left = b3_x - rib_base - 1 mm
+        back = -(rib_len + 3 mm)
+        bottom = rib_cut_bot
+    }
+    lug_holes = hole(d: hw.lug.hole_d, depth: hw.lug_hole_depth)
+    end_holes = hole(d: hw.flange.hole_d, depth: hw.flange_hole_depth_base)
+    pin_hole_l = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: hw.pin_hole_depth_base, sunk: hw.pin.proud + layout.lid_rim_h)
+    pin_hole_r = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: hw.pin_hole_depth_base, sunk: hw.pin.proud + layout.lid_rim_h)
+    join lug_holes in rim.top {
+        from = walls
+        left = layout.lug_bolt_x
+        front = [layout.lug_bolt_y_front, layout.lug_bolt_y_back]
+    }
+    join end_holes in rim.top {
+        from = walls
+        left = layout.end_x
+        front = layout.end_y
+    }
+    join pin_hole_l in rim.top {
+        from = walls
+        left = layout.pin_l_x
+        front = layout.pin_l_y
+    }
+    join pin_hole_r in rim.top {
+        from = walls
+        left = layout.pin_r_x
+        front = layout.pin_r_y
+    }
+    drain_boss = cylinder(d: 30 mm, length: 4.07 mm, view: "right", start_fillet: 2 mm)
+    drain_hole = cut(cylinder(d: 20 mm, length: 2 * w + 2 mm, cad: Cad { thread: Thread { size: "M20", pitch: 1.5 mm } }))
+    join drain_boss on walls.right {
+        bottom = core_drain_z + 10 mm - z_foot_top
+        centred = true
+    }
+    join drain_hole in drain_boss.end
+    let stick_top = max(rim_h + 2 mm, min(-z_foot_top - 74.9 mm - 2 mm, -layout.oil_high - 67.34 mm))
+    stick_lug = extrude(view: "front", length: 38 mm, outline: [[0, 0], [1, 0], [1, 4.2, 10], [34.25, 37.45, 5], [1, 70.7, 10], [1, 74.9], [0, 74.9]] mm)
+    stick_pocket = cut(extrude(view: "front", length: 22 mm, outline: [[0, 0], [27.88, 27.87, 2], [0, 55.75]] mm))
+    stick_hole = cut(cylinder(d: 12 mm, length: 18 mm, cad: Cad { thread: Thread { size: "M12", pitch: 1.5 mm } }))
+    join stick_lug on walls {
+        left = (x_right - x_left) - 1 mm
+        top = stick_top
+        centred = true
+    }
+    join stick_pocket on walls {
+        left = (x_right - x_left) - w - 1 mm
+        top = stick_top + 10.21 mm
+        centred = true
+    }
+    join stick_hole in stick_lug.side4 {
+        at = 19 mm
+        across = 24.98 mm
+    }
+}

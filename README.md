@@ -9,8 +9,10 @@ This one is text. Change a line, and the gearbox changes with it. [Watch it in f
 You need Arc to run it, and Arc's first release is on its way. Then it's one line:
 
 ```sh
-arc check design && arc test design
+arc check worm && arc test worm
 ```
+
+This repository holds four two-stage reducer topologies: `worm/`, `coaxial/`, `bevel/`, and `split/`. The worked example below is the worm and helical gearbox in `worm/`.
 
 ## This bearing lasts 23 days.
 
@@ -20,7 +22,7 @@ It was in our first version. The drawing looked right. All 120 parts were there,
 
 Then we worked out the load. The worm pushes along its shaft with 8.7 kN, about the weight of a small car, and one bearing takes all of it. At full power it would be worn out in about 550 hours. [Here is the sum](docs/bearing.md).
 
-So we did the sum for every bearing, gear, shaft and key. With a belt pulling and the load jolting, not one bearing would have reached 20,000 hours, and three keys would have been crushed. The gearbox here has bigger ones. Each bearing now lasts 20,000 hours or more, and [an invariant](design/calc/loads.arcl) fails the design if one does not.
+So we did the sum for every bearing, gear, shaft and key. With a belt pulling and the load jolting, not one bearing would have reached 20,000 hours, and three keys would have been crushed. The gearbox here has bigger ones. Each bearing now lasts 20,000 hours or more, and [a `require`](worm/stage/loads.arcl) fails the design if one does not.
 
 An app that is wrong shows you an error. A gearbox that is wrong looks perfect, right up until a conveyor stops, or a lift does. That is why agents write software every day and almost never design machines. Drawing the part was never the hard bit. Knowing it will hold is.
 
@@ -32,7 +34,7 @@ So the whole gearbox is here: every size, every load, every sum, the mistakes we
 
 | Do this | What happens |
 | --- | --- |
-| Double `motor_power` in `design/plan.arcl` | 20 checks fail, from the belts to the keys |
+| Double `motor_power` in `worm/plan.arcl` | 20 checks fail, from the belts to the keys |
 | Set `worm_pair` back to `30307` | it lasts 202 hours, and no longer fits |
 | Ask your agent to make it lighter | you tell us |
 

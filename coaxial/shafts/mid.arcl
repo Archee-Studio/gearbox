@@ -1,0 +1,166 @@
+use casing.cap.{SeatCap}
+
+use casing.plan.{Seat}
+
+use common.{AngularBallBearingPart, BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim}
+
+use std.mcad.drives.gear.{gear}
+
+use std.mcad.fittings.{oil_ring}
+
+use std.mcad.shape.{Teeth, cylinder, involute, revolve, tube}
+
+use std.paper.sheet.{Cad}
+
+pub part MidShaftSolid() {
+    about = "Turned C45 countershaft II carrying fast wheel z2, slow pinion z3 and 46211 bearings"
+    name = "Countershaft (shaft II)"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s0 = cylinder(view: "front", d: 55 mm @ k6, length: 21 mm, start_chamfer: 1.5 mm)
+    under_l = cylinder(d: 60 mm, length: 23 mm)
+    s1 = cylinder(d: 65 mm @ k6, length: 71 mm)
+    s2 = cylinder(d: 70 mm, length: 105 mm)
+    s3 = cylinder(d: 65 mm @ k6, length: 94 mm)
+    under_r = cylinder(d: 60 mm, length: 36 mm)
+    s4 = cylinder(d: 55 mm @ k6, length: 21 mm, end_chamfer: 1.5 mm)
+    join under_l on s0.end
+    join s1 on under_l.end
+    join s2 on s1.end
+    join s3 on s2.end
+    join under_r on s3.end
+    join s4 on under_r.end
+    kw_w2 = BomKeyway(width: 18 mm, depth: 7 mm, length: 63 mm)
+    kw_p3 = BomKeyway(width: 18 mm, depth: 7 mm, length: 80 mm)
+    join kw_w2 in s1.side {
+        at = 3.5 mm
+    }
+    join kw_p3 in s3.side {
+        at = 7 mm
+    }
+}
+
+pub part FastWheelMesh() {
+    about = "Webbed fast driven helical wheel z2=132, m_n=3, b=45, hub 96.2x72, 4x50 holes on PCD 232.2"
+    name = "Fast helical wheel"
+    code = "m3-z132-b45"
+    material = "C45"
+    module = 3 mm
+    teeth = 132
+    helix = -8.109614 deg
+    pitch_d = 400 mm
+    tip_d = 406 mm
+    let root_d = 392.5 mm
+    let rim_w = 45 mm
+    let hub_l = 72 mm
+    let rim_x0 = (hub_l - rim_w) / 2
+    let rim_x1 = rim_x0 + rim_w
+    let web_t = 13.5 mm
+    let web_x0 = (hub_l - web_t) / 2
+    let web_x1 = web_x0 + web_t
+    let r_hub = 48.1 mm
+    let r_hub_web = r_hub + web_x0 * tan(5 deg)
+    let r_rim = 185.65 mm
+    let r_rim_web = r_rim - (rim_x1 - web_x1) * tan(5 deg)
+    let r_root = root_d / 2
+    cad = Cad { circles: [pitch_d], kind: "toothed" }
+    body = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, r_hub, 2.5 mm], [web_x1, r_hub_web, 3 mm], [web_x1, r_rim_web, 3 mm], [rim_x1, r_rim, 2 mm], [rim_x1, r_root], [rim_x0, r_root], [rim_x0, r_rim, 2 mm], [web_x0, r_rim_web, 3 mm], [web_x0, r_hub_web, 3 mm], [0 mm, r_hub, 2.5 mm]])
+    bore_cut = cut(cylinder(d: 65 mm @ H7, length: hub_l, start_chamfer: 2.5 mm, end_chamfer: 2.5 mm))
+    crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: helix }, mesh: Teeth { section: involute(3 mm, 132, 0, helix), count: 132, twist: 2 * rim_w * tan(helix) / pitch_d * 1 rad })
+    light = cut(cylinder(d: 50 mm, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm))
+    slot = BomHubKeyway(bore: 65 mm, width: 18 mm, hub_depth: 4.4 mm, length: hub_l)
+    join bore_cut, slot in body.start
+    join crown on body {
+        at = rim_x0
+    }
+    join light on body {
+        at = web_x0
+        across = 116.1 mm
+        around = 0 deg
+        count = 4
+    }
+}
+
+pub part SlowPinion() {
+    about = "Slow stage driving helical pinion z3=33, m_n=3, b=95, left-hand"
+    name = "Slow helical pinion"
+    code = "m3-z33-b95"
+    material = "C45"
+    body = gear(module: 3 mm, teeth: 33, helix: -8.109614 deg, width: 95 mm, bore: 65 mm, chamfer: 1 mm, solid: true)
+    slot = BomHubKeyway(bore: 65 mm, width: 18 mm, hub_depth: 4.4 mm, length: 95 mm)
+    join slot on body.rim
+}
+
+pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
+    about = "Shaft II sub-assembly along -Y from Y=+78 mm to Y=-293 mm; low and high are the distances from each bearing to the face of its boss, depth the length of its seat"
+    shaft = MidShaftSolid()
+    w2 = FastWheelMesh()
+    p3 = SlowPinion()
+    brg_l = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211", corner: 2.5 mm)
+    brg_r = AngularBallBearingPart(item_name: "Angular contact ball bearing 46211", code_name: "46211", corner: 2.5 mm)
+    ring_l = oil_ring(title: "Oil ring, shaft II, wheel side", d: 60 mm, hub: 72 mm, seat: seat.bore, length: 22 mm, wall: depth - low - 21 mm)
+    ring_r = oil_ring(title: "Oil ring, shaft II, pinion side", d: 60 mm, hub: 72 mm, seat: seat.bore, length: 35 mm, wall: depth - high - 21 mm)
+    key_w2 = BomKey(item_name: "Key, fast wheel", item_code: "18x11x63", width: 18 mm, height: 11 mm, length: 63 mm)
+    key_p3 = BomKey(item_name: "Key, slow pinion", item_code: "18x11x80", width: 18 mm, height: 11 mm, length: 80 mm)
+    let shim_t = 1 mm
+    let face_l = -low
+    let face_r = 371 mm + high
+    cap_l = SeatCap(item_name: "Blind cap, shaft II, rear", seat: seat, metal: "GX 15-32", spigot: low + shim_t, seat_fit: .D11)
+    cap_r = SeatCap(item_name: "Blind cap, shaft II", seat: seat, metal: "GX 15-32", spigot: high + shim_t, seat_fit: .D11)
+    shim_l = BomShim(item_name: "Shim, shaft II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    shim_r = BomShim(item_name: "Shim, shaft II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_l = BomBolt(item_name: "Screw, cap II", size: .M10, length: 30 mm)
+    bolts_r = BomBolt(item_name: "Screw, cap II", size: .M10, length: 30 mm)
+    join cap_l on shaft.s0 {
+        at = face_l - shim_t - cap_l.thick
+    }
+    join shim_l on shaft.s0 {
+        at = face_l - shim_t
+    }
+    join bolts_l in cap_l.body.start {
+        lift = bolts_l.head
+        r = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
+    }
+    join brg_l on shaft.s0 {
+        at = 0 mm
+        flip = true
+    }
+    join ring_l on brg_l.inner.start {
+        centred = true
+    }
+    join w2 on shaft.s0 {
+        at = 43 mm
+    }
+    join key_w2 in shaft.s1.side {
+        at = 3.5 mm
+        lift = 4 mm
+    }
+    join p3 on shaft.s0 {
+        at = 220 mm
+    }
+    join key_p3 in shaft.s3.side {
+        at = 7 mm
+        lift = 4 mm
+    }
+    join ring_r on brg_r.inner.start {
+        centred = true
+    }
+    join brg_r on shaft.s0 {
+        at = 350 mm
+    }
+    join cap_r on shaft.s0 {
+        at = 371 mm
+        flip = true
+    }
+    join shim_r on shaft.s0 {
+        at = face_r
+    }
+    join bolts_r in cap_r.body.start {
+        lift = bolts_r.head
+        r = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
+    }
+}

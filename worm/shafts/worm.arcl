@@ -1,0 +1,210 @@
+use stage.bearings.{Bearing}
+
+use stage.drive.{WormPair}
+
+use calc.fits.{apply_shaft_fit}
+
+use stage.line.{WormLine}
+
+use choices.{Choices}
+
+use common.{BomBolt, BomKey, BomKeyway, BomShim, CirclipPart, LockNutPart, PlainSleeve, RollingBearing, TabWasherPart, ring_rim}
+
+use housing.hardware.{HousingHardware}
+
+use std.mcad.fittings.{oil_ring}
+
+use std.mcad.seals.seal.{lip_seal}
+
+use std.mcad.shape.{cone, cylinder, revolve, tube}
+
+use std.paper.sheet.{Cad}
+
+pub part WormShaftSolid(pair: WormPair, line: WormLine, choices: Choices) {
+    about = "Turned 40Cr worm shaft with stepped bearing seats, ground thread and keyway"
+    name = "Worm shaft"
+    code = "m${pair.module / (1 mm)}-z${pair.starts}-q${pair.q}"
+    module = pair.module
+    material = choices.materials.worm_shaft
+    let pick = choices.worm_shaft
+    let fits = choices.fits
+    cad = Cad { whole: true, kind: "turned" }
+    let root_round = max(2 mm, (pair.worm_root_d - pick.shoulder_d) / 2)
+    s_stub = cylinder(d: apply_shaft_fit(pick.end_d, fits.end), length: line.seat_start, start_chamfer: 2 mm)
+    s_brg_l = cylinder(d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.step_start - line.seat_start)
+    s_tr_l = cylinder(d: pick.step_d, length: pick.left_step, end_fillet: 2 mm)
+    s_sh_l = cylinder(d: pick.shoulder_d, length: pick.left_shoulder, end_fillet: root_round)
+    s_core = cylinder(d: pair.worm_root_d, length: pair.worm_length + 2 * line.runout)
+    s_sh_r = cylinder(d: pick.shoulder_d, length: pick.right_shoulder, start_fillet: root_round)
+    s_tr_r = cylinder(d: pick.step_d, length: pick.right_step, start_fillet: 2 mm)
+    s_brg_r = cylinder(d: apply_shaft_fit(pick.far_seat_d, fits.bearing), length: line.end - line.far_step, end_chamfer: 2 mm)
+    join s_stub, s_brg_l, s_tr_l, s_sh_l, s_core, s_sh_r, s_tr_r, s_brg_r
+    let root = pair.worm_root_d / 2
+    let tip = pair.worm_tip_d / 2
+    thread = tube(d: pair.worm_tip_d, bore: pair.worm_root_d, length: pair.worm_length, cad: Cad { circles: [pair.worm_pitch_d], slant: pair.lead, kind: "worm" })
+    run_in = revolve(cad: Cad { hatch: false }, outline: [[0 mm, root], [line.runout, tip], [line.runout, root]])
+    run_out = revolve(cad: Cad { hatch: false }, outline: [[0 mm, root], [0 mm, tip], [line.runout, root]])
+    join run_in on s_core
+    join thread on s_core {
+        at = line.runout
+    }
+    join run_out on s_core {
+        at = line.runout + pair.worm_length
+    }
+    kw_in = BomKeyway(width: line.key.width, depth: line.key.depth, length: line.key.length, open: if line.key.at == 0 mm { "start" } else { "" })
+    join kw_in in s_stub.side {
+        at = line.key.at
+    }
+}
+
+pub part WormCartridge(bearing_od: Length, barrel_d: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, flange_len: Length, barrel_len: Length, lip_len: Length, lip_bore: Length) {
+    about = "Cast-iron cartridge that holds the paired bearings of shaft I"
+    name = "Bearing cartridge"
+    material = "GG20"
+    require barrel_len + lip_len >= 10 mm, "worm cartridge spigot reach must be at least 10 mm"
+    require (barrel_d - bearing_od) / 2 >= 2 mm && (bearing_od - lip_bore) / 2 >= 2 mm, "cartridge rings must be at least 2 mm thick"
+    body = tube(d: flange_d, bore: bearing_od @ H7, length: flange_len)
+    barrel = tube(d: barrel_d @ h7, bore: bearing_od @ H7, length: barrel_len)
+    lip = tube(d: barrel_d, bore: lip_bore, length: lip_len, end_round: 4 mm)
+    join barrel on body.end {
+        centred = true
+    }
+    join lip on barrel.end {
+        centred = true
+    }
+    holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
+    join holes on body {
+        at = 0
+        across = across
+        around = turn
+        count = bolts
+    }
+}
+
+pub part WormOpenCover(bearing_od: Length, seal_bore: Length, seal_od: Length, seal_w: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 8 mm) {
+    about = "Open input cover: the seal sits in its outer face and its spigot reaches the outer ring of the bearing"
+    name = "Open cover, input shaft"
+    material = "GG20"
+    let r_bore = bearing_od / 2
+    let r_flange = flange_d / 2
+    let r_shaft = seal_bore / 2 + 2.5 mm
+    let r_seal = seal_od / 2
+    let shy = r_bore - 2 mm
+    let room = (r_bore + seal_bore / 2) / 2
+    let relief = 0.28 * spigot
+    let floor = seal_w + max(3 mm, min(6.5 mm, 0.3 * spigot))
+    let tip = flange_len + spigot
+    require spigot >= 10 mm, "input cover spigot reach must be at least 10 mm"
+    require r_seal < shy && room < shy, "input seal outer diameter must clear the cover bore"
+    body = revolve(outline: [[2 mm, r_seal], [seal_w, r_seal], [seal_w, r_shaft], [floor, r_shaft], [floor, room - 0.6 mm, 3 mm], [tip, room + 0.9 mm], [tip, shy], [tip - relief, shy, 1.9 mm], [tip - relief, r_bore - 0.02 mm], [flange_len + relief, r_bore - 0.02 mm], [flange_len + relief, shy, 1.9 mm], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 5 mm], [0 mm, r_bore + 10 mm], [2 mm, r_bore + 10 mm]])
+    land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
+    holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
+    join land on body {
+        at = flange_len + relief
+    }
+    join holes on body {
+        at = 0
+        across = across
+        around = turn
+        count = bolts
+    }
+}
+
+pub part WormAssembly(pair: WormPair, line: WormLine, choices: Choices, hw: HousingHardware, face: Length, barrel_d: Length, post: Length) {
+    about = "Shaft I sub-assembly along +X with datum X=0 at worm centre; face is where the housing takes the cartridge, post where the far seat opens"
+    let pick = choices.worm_shaft
+    let fixed = Bearing(code: pick.fixed_bearing)
+    let floating = Bearing(code: pick.far_bearing)
+    let sleeve_d = pick.end_d + 10 mm
+    let seal_od = hw.worm_seal.outer_d
+    let seal_w = hw.worm_seal.width
+    let pcd = hw.worm_cover.pcd
+    let across = hw.worm_cover.across
+    let turn = hw.worm_cover.turn
+    let bolt_count = hw.worm_cover.count
+    let flange_d = hw.worm_cover.flange_od
+    let shim_d = hw.worm_cover.shim_od
+    let bolt_hole_d = hw.worm_cover.hole_d
+    let cart_end = line.worm_centre + face - hw.worm_cart_shim_thick
+    let cart_at = min(cart_end - 6 mm, line.first - (if pick.locked { 22 mm } else { 10 mm }))
+    let shim_at = cart_at - hw.worm_cover.shim_thick
+    let cover_flange = 8 mm
+    let cover_at = shim_at - cover_flange
+    let lip_len = pick.ring_length - 8 mm
+    let back = fixed.width - fixed.cone
+    let lip_bore = fixed.od - 8 mm
+    datum_x = line.worm_centre
+    shaft = WormShaftSolid(pair: pair, line: line, choices: choices)
+    key_in = BomKey(item_name: "Key, input shaft", item_code: line.key.code, width: line.key.width, height: line.key.height, length: line.key.length, mat: choices.materials.keys, open: if line.key.at == 0 mm { "start" } else { "" })
+    sleeve = PlainSleeve(item_name: "Sleeve, input shaft", mat: "C45", bore: pick.end_d, d: sleeve_d, length: pick.sleeve_length)
+    lip = lip_seal(title: "Shaft seal, input", d: sleeve_d, outside: seal_od, width: seal_w)
+    cover = WormOpenCover(bearing_od: fixed.od, seal_bore: sleeve_d, seal_od: seal_od, seal_w: seal_w, flange_d: flange_d, across: across, bolt_hole_d: bolt_hole_d, bolts: bolt_count, turn: turn, spigot: line.first - shim_at, flange_len: cover_flange)
+    gasket_5 = BomShim(item_name: "Shim, input cover", bore: fixed.od, d: shim_d, thick: hw.worm_cover.shim_thick, pcd: pcd, bolts: bolt_count, bolt_d: bolt_hole_d, turn: turn)
+    cart = WormCartridge(bearing_od: fixed.od, barrel_d: barrel_d, flange_d: flange_d, across: across, bolt_hole_d: bolt_hole_d, bolts: bolt_count, turn: turn, flange_len: cart_end - cart_at, barrel_len: line.ring - cart_end, lip_len: lip_len, lip_bore: lip_bore)
+    gasket_3 = BomShim(item_name: "Shim, bearing cartridge", bore: barrel_d, d: shim_d, thick: hw.worm_cart_shim_thick, pcd: pcd, bolts: bolt_count, bolt_d: bolt_hole_d, turn: turn)
+    bolts = BomBolt(item_name: "Screw, input cover", size: hw.worm_cover.size, length: hw.worm_cover.length)
+    brg_l = RollingBearing(item_name: "${fixed.title}, input", code_name: pick.fixed_bearing)
+    brg_r = RollingBearing(item_name: "${fixed.title}, input", code_name: pick.fixed_bearing)
+    ring_4 = oil_ring(title: "Oil ring, input, bearing side", metal: "GG15", d: pick.seat_d, hub: pick.seat_d + 12 mm, seat: lip_bore, length: pick.ring_length + back, wall: lip_len + back, rim: ring_rim(lip_len + back))
+    ring_15 = oil_ring(title: "Oil ring, input, far side", metal: "GG15", d: pick.far_seat_d, hub: pick.far_seat_d + 12 mm, seat: floating.od, length: pick.ring_length, wall: line.far_start - line.worm_centre - post, rim: ring_rim(line.far_start - line.worm_centre - post))
+    brg_far = RollingBearing(item_name: "${floating.title}, input", code_name: pick.far_bearing)
+    join key_in in shaft.s_stub.side {
+        at = line.key.at
+        lift = line.key.lift
+    }
+    join sleeve on shaft.s_stub {
+        at = pick.end_length
+    }
+    join brg_l on shaft.s_stub {
+        at = line.first
+        flip = true
+    }
+    join brg_r on shaft.s_stub {
+        at = line.second
+    }
+    join ring_4 on brg_r.inner.end {
+        centred = true
+    }
+    join cart on shaft.s_stub {
+        at = cart_at
+    }
+    join gasket_3 on shaft.s_stub {
+        at = cart_end
+    }
+    join gasket_5 on shaft.s_stub {
+        at = shim_at
+    }
+    join cover on shaft.s_stub {
+        at = cover_at
+    }
+    join lip on shaft.s_stub {
+        at = cover_at
+    }
+    join bolts on cover.body {
+        at = 0 mm - bolts.head
+        across = across
+        around = turn
+        angle = -15 deg
+        count = bolt_count
+    }
+    join ring_15 on brg_far.inner.start {
+        centred = true
+    }
+    join brg_far on shaft.s_stub {
+        at = line.far_start
+    }
+    if pick.locked {
+        nut = LockNutPart(d: pick.seat_d, od: pick.seat_d + 18 mm, thickness: 10 mm)
+        tab = TabWasherPart(d: pick.seat_d, od: pick.seat_d + 18 mm, thickness: 1.5 mm)
+        clip = CirclipPart(d: pick.far_seat_d, od: pick.far_seat_d + 10 mm, thickness: 1.75 mm)
+        join nut on shaft.s_stub {
+            at = line.first - 13.6 mm
+        }
+        join tab on shaft.s_stub {
+            at = line.first - 2.6 mm
+        }
+        join clip on shaft.s_stub {
+            at = line.far_start + floating.width
+        }
+    }
+}

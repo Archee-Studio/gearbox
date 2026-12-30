@@ -1,0 +1,8 @@
+package {
+    name: "calc"
+    version: "0.1.0"
+    grants: []
+    deps: ["std"]
+    edition: "0.2.0"
+    description: "Duty, loads, bearings, keys, gear teeth and shaft fatigue shared by the gearboxes"
+}

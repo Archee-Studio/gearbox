@@ -1,0 +1,100 @@
+use calc.bearings.{BearingLifeSum, FacingPair}
+
+use calc.duty.{steady_hours, steady_load}
+
+use calc.fatigue.{ShaftSpot}
+
+use calc.keys.{KeySeat}
+
+use calc.loads.{GearForce, LineBeam, beam_bend}
+
+use calc.steel.{Steel}
+
+use calc.teeth.{BevelTeeth, HelicalTeeth}
+
+use specs.{GearboxSpec}
+
+use std.mcad.drives.bevel.{bevel_axial_force, bevel_radial_force}
+
+pub part KnownFaults(bevel_flank: Bool = false, helical_flank: Bool = false, helical_root: Bool = false, inner_bearing: Bool = false, keys: Bool = false, thin_spots: Bool = false) {
+    about = "Rules this gearbox is known to break; every other rule stops the build"
+}
+
+pub part BevelProof(cfg: GearboxSpec, known: KnownFaults = KnownFaults(), gear_steel: Steel = .C45, pinion_brinell: Ratio = 250, wheel_brinell: Ratio = 230, shaft_steel: Steel = .C45, thrust_opposed: Bool = false, enforce: Bool = true) {
+    about = "Teeth, bearings, keys and shafts of the bevel and helical gearbox, worked out from its power, speed and sizes"
+    let duty = cfg.duty
+    let g = cfg.shafts
+    let brg = cfg.bearings
+    let kick = duty.load.shock
+    let hours = steady_hours(duty.load, 6.6)
+    bevel = BevelTeeth(module: cfg.bevel.module_outer, z1: cfg.bevel.teeth_pinion, z2: cfg.bevel.teeth_wheel, width: cfg.bevel.b, torque: duty.torque_i, speed: duty.speed_i, hours: hours, shock: kick, grade: cfg.bevel.accuracy, steel: gear_steel, pinion_brinell: pinion_brinell, wheel_brinell: wheel_brinell, enforce: false)
+    helical = HelicalTeeth(module: cfg.helical.module_n, z1: cfg.helical.teeth_pinion, z2: cfg.helical.teeth_wheel, helix: cfg.helical.helix, width: cfg.helical.width_wheel, torque: duty.torque_ii, speed: duty.speed_ii, hours: hours, shock: kick, grade: cfg.helical.accuracy, steel: gear_steel, pinion_brinell: pinion_brinell, wheel_brinell: wheel_brinell, enforce: false)
+    let ft1 = bevel.tangential
+    let fr1 = bevel_radial_force(ft1, 20 deg, cfg.bevel.delta1)
+    let fa1 = bevel_axial_force(ft1, 20 deg, cfg.bevel.delta1)
+    slow = GearForce(torque: duty.torque_ii, pitch_d: cfg.helical.d_w3, helix: cfg.helical.helix)
+    let lead = if thrust_opposed { 1 } else { -1 }
+    let near1 = g.s1_brg1_x + g.s1_brg1_l / 2
+    let span1 = g.s1_brg2_x + brg.b1_w / 2 - near1
+    let belt_arm = g.s1_len + g.s1_x_start - g.s1_stub_l / 2 - near1 - span1
+    beam1 = LineBeam(span: span1, a1: cfg.bevel.rm * cos(cfg.bevel.delta1) - near1, up1: ft1, side1: fr1, turn1: -0.5 * fa1 * cfg.bevel.d_m1 / (1 rad))
+    near1_radial = beam1.near + duty.belt_radial * belt_arm / span1
+    far1_radial = beam1.far + duty.belt_radial * (span1 + belt_arm) / span1
+    let ball_load = kick * steady_load(duty.load, 3)
+    near1_life = BearingLifeSum(place: "shaft I inner bearing", size: brg.b1_code, speed: duty.speed_i, radial: near1_radial, axial: fa1, hours: duty.load.life, shock: ball_load, enforce: false)
+    far1_life = BearingLifeSum(place: "shaft I outer bearing", size: brg.b1_code, speed: duty.speed_i, radial: far1_radial, axial: fa1, hours: duty.load.life, shock: ball_load, enforce: false)
+    let reach2 = brg.b2_w / 2 + (brg.b2_d + brg.b2_od) / 4 * tan(brg.b2_alpha)
+    let from2 = g.s2_y_start + reach2
+    let wheel_at = -cfg.bevel.rm * cos(cfg.bevel.delta2) - from2
+    let gear_y = g.s2_y_start + g.s2_brg1_l + g.s2_sp1_l + g.s2_bevel_l + g.s2_sh_l + g.s2_hel_l / 2
+    let pinion_at = gear_y - from2
+    beam2 = LineBeam(span: g.s2_len - 2 * reach2, a1: wheel_at, up1: ft1, side1: -fa1, turn1: -0.5 * fr1 * cfg.bevel.d_m2 / (1 rad), a2: pinion_at, up2: slow.tangential, side2: slow.radial, turn2: -0.5 * lead * slow.axial * cfg.helical.d_w3 / (1 rad))
+    thrust2 = abs(lead * slow.axial - fr1)
+    pair2 = FacingPair(place: "shaft II bearings", size: brg.b2_code, speed: duty.speed_ii, first: beam2.near, second: beam2.far, axial: thrust2, hours: duty.load.life, shock: kick * steady_load(duty.load, 10 / 3), enforce: false)
+    let reach3 = brg.b3_w / 2 + (brg.b3_d + brg.b3_od) / 4 * tan(brg.b3_alpha)
+    let from3 = g.s3_y_start + reach3
+    let span3 = g.s3_len - g.s3_stub_l - 2 * reach3
+    let coupling_arm = reach3 + g.s3_stub_l / 2
+    beam3 = LineBeam(span: span3, a1: gear_y - from3, up1: -slow.tangential, side1: -slow.radial, turn1: -0.5 * lead * slow.axial * cfg.helical.d_w4 / (1 rad))
+    near3_radial = beam3.near + duty.coupling_radial * coupling_arm / span3
+    far3_radial = beam3.far + duty.coupling_radial * (span3 + coupling_arm) / span3
+    pair3 = FacingPair(place: "shaft III bearings", size: brg.b3_code, speed: duty.speed_iii, first: near3_radial, second: far3_radial, axial: slow.axial, hours: duty.load.life, shock: ball_load, enforce: false)
+    key_pinion1 = KeySeat(place: "bevel pinion", shaft_d: g.s1_pinion_d, hub: g.s1_pinion_l, setback: 0 mm, torque: duty.torque_i, given_length: cfg.keys.pinion1, enforce: false)
+    key_stub1 = KeySeat(place: "belt pulley", shaft_d: g.s1_stub_d, hub: g.s1_stub_l, setback: 0 mm, torque: duty.torque_i, given_length: cfg.keys.stub1, enforce: false)
+    key_bevel2 = KeySeat(place: "bevel wheel", shaft_d: g.s2_bevel_d, hub: g.s2_bevel_l, setback: 0 mm, torque: duty.torque_ii, given_length: cfg.keys.bevel2, enforce: false)
+    key_helical2 = KeySeat(place: "helical pinion", shaft_d: g.s2_hel_d, hub: g.s2_hel_l, setback: 0 mm, torque: duty.torque_ii, given_length: cfg.keys.helical2, enforce: false)
+    key_helical3 = KeySeat(place: "helical wheel", shaft_d: g.s3_hel_d, hub: g.s3_hel_l, setback: 0 mm, torque: duty.torque_iii, given_length: cfg.keys.helical3, enforce: false)
+    key_stub3 = KeySeat(place: "coupling", shaft_d: g.s3_stub_d, hub: g.s3_stub_l, setback: 0 mm, torque: duty.torque_iii, given_length: cfg.keys.stub3, enforce: false)
+    let t1 = kick * duty.torque_i
+    let t2 = kick * duty.torque_ii
+    let t3 = kick * duty.torque_iii
+    let belt_bend = duty.belt_radial * belt_arm / (1 rad)
+    let pull_bend = duty.coupling_radial * coupling_arm / (1 rad)
+    spot_pinion1 = ShaftSpot(place: "shaft I pinion seat", d: g.s1_pinion_d, wide: g.s1_sp1_d, key: true, moment: kick * beam_bend(beam1, g.s1_x_start + g.s1_pinion_l - near1), torque: t1, steel: shaft_steel, enforce: false)
+    spot_near1 = ShaftSpot(place: "shaft I inner bearing", d: g.s1_brg_d, wide: g.s1_mid_d, moment: kick * beam_bend(beam1, 0 mm), torque: t1, steel: shaft_steel, enforce: false)
+    spot_far1 = ShaftSpot(place: "shaft I outer bearing", d: g.s1_brg_d, wide: g.s1_mid_d, moment: kick * belt_bend, torque: t1, steel: shaft_steel, enforce: false)
+    spot_stub1 = ShaftSpot(place: "shaft I pulley seat", d: g.s1_stub_d, wide: g.s1_seal_d, key: true, moment: kick * duty.belt_radial * g.s1_stub_l / (2 * 1 rad), torque: t1, steel: shaft_steel, enforce: false)
+    spot_bevel2 = ShaftSpot(place: "shaft II bevel seat", d: g.s2_bevel_d, key: true, moment: kick * beam2.bend_first, torque: t2, steel: shaft_steel, enforce: false)
+    spot_step2 = ShaftSpot(place: "shaft II shoulder", d: g.s2_hel_d, wide: g.s2_sh_d, moment: kick * beam_bend(beam2, pinion_at - g.s2_hel_l / 2), torque: t2, steel: shaft_steel, enforce: false)
+    spot_helical2 = ShaftSpot(place: "shaft II pinion seat", d: g.s2_hel_d, key: true, moment: kick * beam2.bend_second, torque: t2, steel: shaft_steel, enforce: false)
+    spot_helical3 = ShaftSpot(place: "shaft III wheel seat", d: g.s3_hel_d, key: true, moment: kick * (beam3.bend_first + pull_bend * (beam3.a1 / span3)), torque: t3, steel: shaft_steel, enforce: false)
+    spot_far3 = ShaftSpot(place: "shaft III outer bearing", d: g.s3_brg_d, wide: g.s3_sp2_d, moment: kick * pull_bend, torque: t3, steel: shaft_steel, enforce: false)
+    spot_stub3 = ShaftSpot(place: "shaft III coupling seat", d: g.s3_stub_d, wide: g.s3_brg_d, key: true, moment: kick * duty.coupling_radial * g.s3_stub_l / (2 * 1 rad), torque: t3, steel: shaft_steel, enforce: false)
+
+    keys_ok = key_pinion1.ok && key_stub1.ok && key_bevel2.ok && key_helical2.ok && key_helical3.ok && key_stub3.ok
+    thin_ok = spot_pinion1.ok && spot_near1.ok && spot_stub1.ok && spot_helical2.ok && spot_stub3.ok
+    thick_ok = spot_far1.ok && spot_bevel2.ok && spot_step2.ok && spot_helical3.ok && spot_far3.ok
+    motor_ok = duty.motor_power_rated >= duty.req_motor_power
+    require !enforce || motor_ok, "the motor is too small for this drum"
+    require !enforce || known.bevel_flank || bevel.contact_ok per "ISO 10300-2:2014#6", "the bevel teeth pit before the wanted life"
+    require !enforce || bevel.root_ok per "ISO 10300-3:2014#6", "the bevel teeth break at the root before the wanted life"
+    require !enforce || known.helical_flank || helical.contact_ok per "ISO 6336-2:2006#5", "the helical teeth pit before the wanted life"
+    require !enforce || known.helical_root || helical.root_ok per "ISO 6336-3:2006#5", "the helical teeth break at the root before the wanted life"
+    require !enforce || known.inner_bearing || near1_life.ok per "ISO 281:2007#5", "the inner bearing of shaft I wears out before the wanted life"
+    require !enforce || far1_life.ok per "ISO 281:2007#5", "the outer bearing of shaft I wears out before the wanted life"
+    require !enforce || pair2.ok per "ISO 281:2007#5", "a bearing of shaft II wears out before the wanted life"
+    require !enforce || pair3.ok per "ISO 281:2007#5", "a bearing of shaft III wears out before the wanted life"
+    require !enforce || known.keys || keys_ok, "a key is crushed"
+    require !enforce || known.thin_spots || thin_ok, "shaft I at its pinion, inner bearing or pulley, shaft II at its pinion or shaft III at its coupling breaks by fatigue"
+    require !enforce || thick_ok, "a shaft breaks by fatigue at one of its thicker places"
+}

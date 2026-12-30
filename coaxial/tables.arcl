@@ -1,0 +1,34 @@
+use calc.print.{two}
+
+use specs.{CoaxialSpec}
+
+use std.paper.sheet.{Row, Split, Table}
+
+pub fn assembly_notes() -> List<Text> { [
+    "Wash all parts clean before assembly; paint interior oil-resistant red and exterior rust-inhibiting grey."
+    "Coat the horizontal split joint with a thin film of sealant or water glass; use no gasket on the split face."
+    "After assembly, all shafts must turn smoothly by hand without binding."
+    "Duty: one-way rotation with light shock load."
+    "Gears on shafts: H7/k6. Bearings on shafts: k6; in bores: H7. Caps in bores: H7/d11."
+    "Keys in shafts: N9/h9. Assembly mass: 240 kg."
+] }
+
+pub fn gear_detail_notes() -> List<Text> { [
+    "Inspect gear accuracy to TCVN 1067-84 grade 9-B."
+    "Heat treatment: quenched and tempered, hardness 192 to 240 HB."
+    "Unspecified tolerances: internal H14, external h14, others ±IT12/2."
+    "Keyway parallelism tolerance <= 0.022 mm."
+    "Keyway symmetry tolerance <= 0.086 mm."
+    "Unspecified fillets: R3."
+    "Outer hub face and inner rim wall draft angle: 5 deg."
+] }
+
+pub part TechData(spec: CoaxialSpec) {
+    about = "Power, speed and torque of every shaft, as worked out by CoaxialSpec"
+    header_row = [Split { split: ["Parameter", "Shaft"] }, "Motor", "Shaft I", "Shaft II", "Shaft III", "Driven"]
+    power_row = ["Power P, kW", two(spec.motor_power / (1 kW)), two(spec.shaft_i_power / (1 kW)), two(spec.shaft_ii_power / (1 kW)), two(spec.shaft_iii_power / (1 kW)), two(spec.shaft_iii_power / (1 kW))]
+    ratio_row = ["Ratio u", two(spec.belt_ratio), two(spec.fast_ratio), two(spec.slow_ratio), "1"]
+    speed_row = ["Speed n, rpm", two(spec.motor_speed / (1 rpm)), two(spec.shaft_i_speed / (1 rpm)), two(spec.shaft_ii_speed / (1 rpm)), two(spec.shaft_iii_speed / (1 rpm)), two(spec.shaft_iii_speed / (1 rpm))]
+    torque_row = ["Torque T, N·m", two(spec.motor_torque / (1 Nm)), two(spec.shaft_i_torque / (1 Nm)), two(spec.shaft_ii_torque / (1 Nm)), two(spec.shaft_iii_torque / (1 Nm)), two(spec.shaft_iii_torque / (1 Nm))]
+    table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [54, 22, 22, 22, 22, 22] mm, row: 9 mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row] }
+}

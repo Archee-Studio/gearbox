@@ -1,0 +1,92 @@
+use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
+
+use specs.{PositiveLen}
+
+use std.mcad.fasteners.bolt.{BoltSize, bolt, thread_size}
+
+use std.mcad.shape.{cylinder, extrude, revolve, tube}
+
+use std.paper.sheet.{Cad, Tolerances}
+
+pub part AngularBallBearingPart(item_name: Text, code_name: Text, corner: Length = 2.0 mm, contact: Angle = 26 deg) {
+    about = "Single-row angular contact ball bearing 46211 with rounded raceways and torus balls"
+    name = item_name
+    code = code_name
+    material = "CT3"
+    cad = Cad { carries: "end" }
+    let low = bearing_bore_d(code_name) / 2
+    let high = bearing_outer_d(code_name) / 2
+    let w = bearing_width(code_name)
+    let wall = high - low
+    let b = w / 2
+    let ball = 0.32 * wall
+    let mid = (low + high) / 2
+    let turn = acos(0.5625)
+    let tip = ball * tan(turn / 2)
+    let side = ball * sin(turn)
+    let ring = 0.32 * wall
+    let r_s = min(min(min(corner, ring * 0.4), b * 0.4), (mid - ball - low) * 0.4)
+    let r_in = min(min(corner * 0.5, ring * 0.25), (b - side) * 0.4)
+    let r_mid = min(min(corner * 0.5, (mid - ball - low) * 0.25), (w - (b - tip)) * 0.25)
+    inner = revolve(cad: Cad { dims: false, ring: "inner" }, outline: [[0 mm, low, r_s], [w, low, r_s], [w, mid - ball, r_mid], [b - tip, mid - ball, ball], [b - side, low + ring], [0 mm, low + ring, r_in]])
+    outer = revolve(cad: Cad { dims: false, ring: "outer" }, outline: [[0 mm, mid + ball, r_mid], [b + tip, mid + ball, ball], [b + side, high - ring], [w, high - ring, r_in], [w, high, r_s], [0 mm, high, r_s]])
+    balls = revolve(cad: Cad { hatch: false, dims: false, rolling: "ball", slope: contact }, outline: [[b - ball, mid - ball, ball], [b + ball, mid - ball, ball], [b + ball, mid + ball, ball], [b - ball, mid + ball, ball]])
+    join outer on inner
+    join balls on inner {
+        at = b - ball
+    }
+}
+
+pub part BomShim(item_name: Text, bore: PositiveLen, d: PositiveLen, thick: PositiveLen, pcd: PositiveLen, bolts: Count, bolt_d: PositiveLen, turn: Angle = 0 deg) {
+    about = "Adjusting shim pack under bearing cap"
+    name = item_name
+    material = "CT3"
+    require (d - bore) / 2 >= 2 mm, "shim ring radial width >= 2 mm"
+    ring = tube(d: d, bore: bore, length: thick)
+    holes = cut(cylinder(d: bolt_d, length: thick))
+    join holes on ring {
+        at = 0
+        across = pcd / 2
+        around = turn
+        count = bolts
+    }
+}
+
+pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "CT3") {
+    about = "Hexagon bolt or cap screw with explicit BOM entry"
+    name = item_name
+    code = "${size}x${length / (1 mm)}"
+    material = mat
+    table = thread_size(size: size)
+    head = table.head
+    body = bolt(size: size, length: length, metal: mat)
+}
+
+pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45", open: Text = "") {
+    about = "Parallel key with round ends; an open end is square and flush with the shaft end per TCVN 2261-77"
+    name = item_name
+    code = item_code
+    material = mat
+    cad = Cad { whole: true }
+    let r = width / 2
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
+    body = extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: height)
+}
+
+pub part BomKeyway(width: PositiveLen, depth: PositiveLen, length: PositiveLen, open: Text = "") {
+    about = "Shaft keyway pocket"
+    let r = width / 2
+    let near = if open == "start" { 0 mm } else { r }
+    let far = if open == "end" { 0 mm } else { r }
+    let depth_over = if width <= 6 mm { 0.1 mm } else { if width <= 32 mm { 0.2 mm } else { 0.3 mm } }
+    pocket = cut(extrude(outline: [[0 mm, -r, near], [length, -r, far], [length, r, far], [0 mm, r, near]], length: depth, cad: Cad { tolerances: Tolerances { height: [depth_over, 0 mm] } }))
+}
+
+pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: PositiveLen, length: PositiveLen) {
+    about = "Hub keyway slot along bore axis"
+    let y = width / 2
+    let z = bore / 2 + hub_depth
+    let depth_over = if width <= 6 mm { 0.1 mm } else { if width <= 32 mm { 0.2 mm } else { 0.3 mm } }
+    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, z], [y, z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.021 mm, -0.021 mm], height: [depth_over, 0 mm] } }))
+}

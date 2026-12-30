@@ -1,0 +1,113 @@
+use calc.bearings.{BearingLifeSum, FacingPair, bearing_bore_d, bearing_outer_d, bearing_width}
+
+use calc.duty.{steady_hours, steady_load}
+
+use calc.fatigue.{ShaftSpot}
+
+use calc.keys.{KeySeat}
+
+use calc.loads.{GearForce, LineBeam, beam_bend}
+
+use calc.steel.{Steel}
+
+use calc.teeth.{HelicalTeeth}
+
+use shafts.input.{InputShaftSolid}
+
+use shafts.mid.{MidShaftSolid}
+
+use shafts.out.{OutShaftSolid}
+
+use specs.{CoaxialSpec}
+
+use std.norms.iso.gears.{IsoGearGrade}
+
+pub part KnownFaults(fast_flank: Bool = false, slow_flank: Bool = false, slow_root: Bool = false, pulley_key: Bool = false) {
+    about = "Rules this gearbox is known to break; every other rule stops the build"
+}
+
+pub part CoaxialProof(spec: CoaxialSpec, known: KnownFaults = KnownFaults(), gear_steel: Steel = .C45, pinion_brinell: Ratio = 245, wheel_brinell: Ratio = 230, grade: IsoGearGrade = .Grade9, shaft_steel: Steel = .C45, enforce: Bool = true) {
+    about = "Teeth, bearings, keys and shafts of the coaxial gearbox, worked out from its power, speed and sizes"
+    let load = spec.load
+    let kick = load.shock
+    let hours = steady_hours(load, 6.6)
+    fast = HelicalTeeth(module: spec.module_n, z1: spec.z1, z2: spec.z2, helix: spec.helix_angle, width: spec.b2, torque: spec.shaft_i_torque, speed: spec.shaft_i_speed, hours: hours, shock: kick, grade: grade, steel: gear_steel, pinion_brinell: pinion_brinell, wheel_brinell: wheel_brinell, enforce: false)
+    slow = HelicalTeeth(module: spec.module_n, z1: spec.z3, z2: spec.z4, helix: spec.helix_angle, width: spec.b4, torque: spec.shaft_ii_torque, speed: spec.shaft_ii_speed, hours: hours, shock: kick, grade: grade, steel: gear_steel, pinion_brinell: pinion_brinell, wheel_brinell: wheel_brinell, enforce: false)
+    force1 = GearForce(torque: spec.shaft_i_torque, pitch_d: spec.d_pitch_1, helix: spec.helix_angle)
+    force2 = GearForce(torque: spec.shaft_ii_torque, pitch_d: spec.d_pitch_3, helix: spec.helix_angle)
+    let ball_load = kick * steady_load(load, 3)
+    let s1 = InputShaftSolid()
+    let s2 = MidShaftSolid()
+    let s3 = OutShaftSolid()
+    let w1 = bearing_width("307")
+    let near1 = 132 mm + w1 / 2
+    let pinion_face = s1.s0.length + s1.s1.length + s1.under_l.length + s1.s2.length
+    let far1 = pinion_face + s1.s3.length + s1.under_r.length + s1.s4.length - w1 / 2
+    let pinion1 = pinion_face + spec.b1 / 2
+    let span1 = far1 - near1
+    let belt_arm = near1 - s1.s0.length / 2
+    let tilt1 = 0.5 * force1.axial * spec.d_pitch_1 / (1 rad)
+    beam1 = LineBeam(span: span1, a1: pinion1 - near1, up1: force1.tangential, side1: force1.radial, turn1: tilt1)
+    let back1 = LineBeam(span: span1, a1: pinion1 - near1, up1: force1.tangential, side1: force1.radial, turn1: 0 Nm - tilt1)
+    near1_radial = max(beam1.near, back1.near) + spec.belt_radial * (span1 + belt_arm) / span1
+    far1_radial = max(beam1.far, back1.far) + spec.belt_radial * belt_arm / span1
+    near1_life = BearingLifeSum(place: "shaft I bearing by the pulley", size: "307", speed: spec.shaft_i_speed, radial: near1_radial, axial: force1.axial, hours: load.life, shock: ball_load, enforce: false)
+    far1_life = BearingLifeSum(place: "shaft I middle bearing", size: "307", speed: spec.shaft_i_speed, radial: far1_radial, axial: force1.axial, hours: load.life, shock: ball_load, enforce: false)
+    let reach2 = bearing_width("46211") / 2 + (bearing_bore_d("46211") + bearing_outer_d("46211")) / 4 * tan(26 deg)
+    let collar2 = s2.s0.length + s2.under_l.length + s2.s1.length
+    let end2 = collar2 + s2.s2.length + s2.s3.length + s2.under_r.length + s2.s4.length
+    let span2 = end2 - 2 * reach2
+    let wheel2 = collar2 - spec.hub2_len / 2 - reach2
+    let pinion3 = collar2 + s2.s2.length + spec.b3 / 2 - reach2
+    let tilt2 = 0.5 * force1.axial * spec.d_pitch_2 / (1 rad)
+    let tilt3 = 0.5 * force2.axial * spec.d_pitch_3 / (1 rad)
+    beam2 = LineBeam(span: span2, a1: wheel2, up1: force1.tangential, side1: force1.radial, turn1: tilt2, a2: pinion3, up2: 0 N - force2.tangential, side2: force2.radial, turn2: 0 Nm - tilt3)
+    let back2 = LineBeam(span: span2, a1: wheel2, up1: force1.tangential, side1: force1.radial, turn1: 0 Nm - tilt2, a2: pinion3, up2: 0 N - force2.tangential, side2: force2.radial, turn2: tilt3)
+    pair2 = FacingPair(place: "shaft II bearings", size: "46211", speed: spec.shaft_ii_speed, first: max(beam2.near, back2.near), second: max(beam2.far, back2.far), axial: abs(force2.axial - force1.axial), hours: load.life, shock: ball_load, enforce: false)
+    let w3 = bearing_width("217")
+    let near3 = 0.5 mm + w3 / 2
+    let seat3 = s3.s0.length + s3.s1.length + s3.s2.length + s3.s3.length + s3.s4.length
+    let span3 = seat3 + w3 / 2 - near3
+    let wheel4 = s3.s0.length + s3.s1.length + s3.s2.length - spec.hub4_len / 2 - near3
+    let coupling_arm = seat3 + s3.s5.length + spec.coupling_hub / 2 - near3 - span3
+    let tilt4 = 0.5 * force2.axial * spec.d_pitch_4 / (1 rad)
+    beam3 = LineBeam(span: span3, a1: wheel4, up1: force2.tangential, side1: force2.radial, turn1: tilt4)
+    let back3 = LineBeam(span: span3, a1: wheel4, up1: force2.tangential, side1: force2.radial, turn1: 0 Nm - tilt4)
+    near3_radial = max(beam3.near, back3.near) + spec.coupling_radial * coupling_arm / span3
+    far3_radial = max(beam3.far, back3.far) + spec.coupling_radial * (span3 + coupling_arm) / span3
+    near3_life = BearingLifeSum(place: "shaft III middle bearing", size: "217", speed: spec.shaft_iii_speed, radial: near3_radial, axial: force2.axial, hours: load.life, shock: ball_load, enforce: false)
+    far3_life = BearingLifeSum(place: "shaft III bearing by the coupling", size: "217", speed: spec.shaft_iii_speed, radial: far3_radial, axial: force2.axial, hours: load.life, shock: ball_load, enforce: false)
+    key_pulley = KeySeat(place: "belt pulley", shaft_d: s1.s0.d, hub: s1.s0.length, setback: 0 mm, torque: spec.shaft_i_torque, hub_material: "iron", given_width: s1.kw_in.width, given_length: s1.kw_in.length, enforce: false)
+    key_pinion1 = KeySeat(place: "fast pinion", shaft_d: s1.s3.d, hub: spec.b1, setback: 0 mm, torque: spec.shaft_i_torque, given_width: s1.kw_p1.width, given_length: s1.kw_p1.length, enforce: false)
+    key_wheel2 = KeySeat(place: "fast wheel", shaft_d: s2.s1.d, hub: spec.hub2_len, setback: 0 mm, torque: spec.shaft_ii_torque, given_width: s2.kw_w2.width, given_length: s2.kw_w2.length, enforce: false)
+    key_pinion3 = KeySeat(place: "slow pinion", shaft_d: s2.s3.d, hub: spec.b3, setback: 0 mm, torque: spec.shaft_ii_torque, given_width: s2.kw_p3.width, given_length: s2.kw_p3.length, enforce: false)
+    key_wheel4 = KeySeat(place: "slow wheel", shaft_d: s3.s2.d, hub: spec.hub4_len, setback: 0 mm, torque: spec.shaft_iii_torque, given_width: s3.kw_w4.width, given_length: s3.kw_w4.length, enforce: false)
+    key_coupling = KeySeat(place: "coupling", shaft_d: s3.s6.d, hub: spec.coupling_hub, setback: 0 mm, torque: spec.shaft_iii_torque, given_width: s3.kw_out.width, given_length: spec.coupling_key, enforce: false)
+    let t1 = kick * spec.shaft_i_torque
+    let t2 = kick * spec.shaft_ii_torque
+    let t3 = kick * spec.shaft_iii_torque
+    let belt_bend = spec.belt_radial * belt_arm / (1 rad)
+    let pull_bend = spec.coupling_radial * coupling_arm / (1 rad)
+    spot_pulley = ShaftSpot(place: "shaft I pulley seat", d: s1.s0.d, wide: s1.s1.d, key: true, moment: kick * spec.belt_radial * s1.s0.length / (2 * 1 rad), torque: t1, steel: shaft_steel, enforce: false)
+    spot_near1 = ShaftSpot(place: "shaft I bearing by the pulley", d: s1.s1.d, wide: s1.under_l.d, moment: kick * belt_bend, torque: t1, steel: shaft_steel, enforce: false)
+    spot_pinion1 = ShaftSpot(place: "shaft I pinion seat", d: s1.s3.d, wide: s1.s2.d, key: true, moment: kick * (max(beam1.bend_first, back1.bend_first) + belt_bend * ((far1 - pinion1) / span1)), torque: t1, steel: shaft_steel, enforce: false)
+    spot_wheel2 = ShaftSpot(place: "shaft II wheel seat", d: s2.s1.d, wide: s2.s2.d, key: true, moment: kick * max(beam2.bend_first, back2.bend_first), torque: t2, steel: shaft_steel, enforce: false)
+    spot_pinion3 = ShaftSpot(place: "shaft II pinion seat", d: s2.s3.d, wide: s2.s2.d, key: true, moment: kick * max(beam2.bend_second, back2.bend_second), torque: t2, steel: shaft_steel, enforce: false)
+    spot_wheel4 = ShaftSpot(place: "shaft III wheel seat", d: s3.s2.d, wide: s3.s3.d, key: true, moment: kick * (max(beam3.bend_first, back3.bend_first) + pull_bend * (wheel4 / span3)), torque: t3, steel: shaft_steel, enforce: false)
+    spot_far3 = ShaftSpot(place: "shaft III bearing by the coupling", d: s3.s5.d, wide: s3.s4.d, moment: kick * pull_bend, torque: t3, steel: shaft_steel, enforce: false)
+    spot_coupling = ShaftSpot(place: "shaft III coupling seat", d: s3.s6.d, wide: s3.s5.d, key: true, moment: kick * spec.coupling_radial * spec.coupling_hub / (2 * 1 rad), torque: t3, steel: shaft_steel, enforce: false)
+    motor_ok = spec.motor_power_rated >= spec.motor_power * steady_load(load, 2)
+    keys_ok = key_pinion1.ok && key_wheel2.ok && key_pinion3.ok && key_wheel4.ok && key_coupling.ok
+    shafts_ok = spot_pulley.ok && spot_near1.ok && spot_pinion1.ok && spot_wheel2.ok && spot_pinion3.ok && spot_wheel4.ok && spot_far3.ok && spot_coupling.ok
+    require !enforce || motor_ok, "the motor is too small for this conveyor"
+    require !enforce || known.fast_flank || fast.contact_ok per "ISO 6336-2:2006#5", "the fast teeth pit before the wanted life"
+    require !enforce || fast.root_ok per "ISO 6336-3:2006#5", "the fast teeth break at the root before the wanted life"
+    require !enforce || known.slow_flank || slow.contact_ok per "ISO 6336-2:2006#5", "the slow teeth pit before the wanted life"
+    require !enforce || known.slow_root || slow.root_ok per "ISO 6336-3:2006#5", "the slow teeth break at the root before the wanted life"
+    require !enforce || near1_life.ok && far1_life.ok per "ISO 281:2007#5", "a bearing of shaft I wears out before the wanted life"
+    require !enforce || pair2.ok per "ISO 281:2007#5", "a bearing of shaft II wears out before the wanted life"
+    require !enforce || near3_life.ok && far3_life.ok per "ISO 281:2007#5", "a bearing of shaft III wears out before the wanted life"
+    require !enforce || known.pulley_key || key_pulley.ok, "the key of the belt pulley is crushed"
+    require !enforce || keys_ok, "a key inside the gearbox or at the coupling is crushed"
+    require !enforce || shafts_ok, "a shaft breaks by fatigue"
+}

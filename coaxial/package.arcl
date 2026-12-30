@@ -1,0 +1,8 @@
+package {
+    name: "coaxial"
+    version: "0.1.0"
+    grants: []
+    deps: ["std"]
+    edition: "0.2.0"
+    description: "Two-stage coaxial helical gearbox matched 1:1 to the golden A0 assembly and A3 gear drawings"
+}

@@ -1,0 +1,199 @@
+use calc.steel.{Steel, flank_strength, root_strength}
+
+use std.norms.iso.gears.{IsoGearGrade, iso_1328_grade_factor, iso_1328_single_pitch_tol}
+
+pub fn steel_elastic_factor() -> Ratio per "ISO 6336-2:2006#7" { 189.8 }
+
+pub fn flank_life(cycles: Ratio) -> Ratio per "ISO 6336-2:2006#11" { if cycles <= 100_000 { 1.6 } else if cycles <= 50_000_000 { (50_000_000 / cycles) ^ 0.0756 } else { max(0.85, (50_000_000 / cycles) ^ 0.0307) } }
+
+pub fn root_life(cycles: Ratio) -> Ratio per "ISO 6336-3:2006#12" { if cycles <= 10_000 { 2.5 } else if cycles <= 3_000_000 { (3_000_000 / cycles) ^ 0.16 } else { max(0.85, (3_000_000 / cycles) ^ 0.02) } }
+
+pub fn milled_flank_factor() -> Ratio per "ISO 6336-2:2006#12" { 0.85 }
+
+pub fn speed_factor_k1(grade: IsoGearGrade, helical: Bool) -> Ratio per "ISO 6336-1:2006#6.5" {
+    let spur = match grade {
+        .Grade4 => 3.9
+        .Grade5 => 7.5
+        .Grade6 => 14.9
+        .Grade7 => 26.8
+        .Grade8 => 39.1
+        .Grade9 => 52.8
+        .Grade10 => 76.6
+    }
+    let slanted = match grade {
+        .Grade4 => 3.5
+        .Grade5 => 6.7
+        .Grade6 => 13.3
+        .Grade7 => 23.9
+        .Grade8 => 34.8
+        .Grade9 => 47.0
+        .Grade10 => 68.2
+    }
+    if helical { slanted } else { spur }
+}
+
+pub fn dynamic_factor(speed: Velocity, teeth: Ratio, u: Ratio, line_load: Ratio, grade: IsoGearGrade, helical: Bool) -> Ratio per "ISO 6336-1:2006#6.5" {
+    let run = speed / (1 m/s) * teeth / 100 * sqrt(u ^ 2 / (1 + u ^ 2))
+    let k3 = if run <= 0.2 { 2.0 } else { 2.071 - 0.357 * run }
+    let k2 = if helical { 0.0087 } else { 0.0193 }
+    1 + (speed_factor_k1(grade, helical) / max(line_load, 100) + k2) * run * k3
+}
+
+pub fn share_factor(contact: Ratio, overlap: Ratio, pitch_error: Ratio, line_load: Ratio, strength: Stress) -> Ratio per "ISO 6336-1:2006#8.3" {
+    let total = contact + overlap
+    let left = pitch_error * max(0, 1 - 160 / (strength / (1 MPa)))
+    let stiff = 20
+    let swing = stiff * left / line_load
+    max(1, if total <= 2 { total / 2 * (0.9 + 0.4 * swing) } else { 0.9 + 0.4 * sqrt(2 * (total - 1) / total) * swing })
+}
+
+pub fn contact_ratio_factor(contact: Ratio, overlap: Ratio) -> Ratio per "ISO 6336-2:2006#8" { if overlap < 1 { sqrt((4 - contact) / 3 * (1 - overlap) + overlap / contact) } else { sqrt(1 / contact) } }
+
+pub part ToothForm(teeth: Ratio, contact: Ratio, at_tip: Bool = false) per "ISO 6336-3:2006#6" {
+    about = "Tooth form and stress factors of a standard 20 degree rack tooth, all lengths in modules"
+    let a = 20 deg
+    let tip_round = 0.38
+    let g = tip_round - 1.25
+    let e = pi / 4 - 1.25 * tan(a) - (1 - sin(a)) * tip_round / cos(a)
+    let h = 2 / teeth * (pi / 2 - e) - pi / 3
+    let t1 = (2 * g / teeth * tan(30 deg) - h) * 1 rad
+    let t2 = (2 * g / teeth * tan(t1) - h) * 1 rad
+    let t3 = (2 * g / teeth * tan(t2) - h) * 1 rad
+    let t4 = (2 * g / teeth * tan(t3) - h) * 1 rad
+    let t5 = (2 * g / teeth * tan(t4) - h) * 1 rad
+    let t = (2 * g / teeth * tan(t5) - h) * 1 rad
+    let base = teeth * cos(a)
+    let tip = teeth + 2
+    let reach = sqrt((tip / 2) ^ 2 - (base / 2) ^ 2) - pi * cos(a) * (contact - 1)
+    let load_d = if at_tip { tip } else { 2 * sqrt(reach ^ 2 + (base / 2) ^ 2) }
+    let load_a = acos(base / load_d)
+    let half = pi / (2 * teeth) + (tan(a) - a / (1 rad)) - (tan(load_a) - load_a / (1 rad))
+    let push = load_a - half * 1 rad
+    root = teeth * sin(60 deg - t) + sqrt(3) * (g / cos(t) - tip_round)
+    round = tip_round + 2 * g ^ 2 / (cos(t) * (teeth * cos(t) ^ 2 - 2 * g))
+    arm = 0.5 * ((cos(half * 1 rad) - sin(half * 1 rad) * tan(push)) * load_d - teeth * cos(60 deg - t) - g / cos(t) + tip_round)
+    form = 6 * arm * cos(push) / (root ^ 2 * cos(a))
+    let slim = root / arm
+    notch = (1.2 + 0.13 * slim) * (root / (2 * round)) ^ (1 / (1.21 + 2.3 / slim)) per "ISO 6336-3:2006#7"
+    require teeth >= 17, "the form factor holds from 17 teeth up, without undercut"
+}
+
+pub part FlankLimit(steel: Steel, brinell: Ratio, cycles: Ratio, safety: Ratio) per "ISO 6336-2:2006#5" {
+    about = "Contact stress a milled tooth flank may carry for the wanted number of cycles"
+    strength = flank_strength(steel, brinell)
+    life = flank_life(cycles)
+    stress = strength * life * milled_flank_factor() / safety
+}
+
+pub part RootLimit(steel: Steel, brinell: Ratio, cycles: Ratio, safety: Ratio) per "ISO 6336-3:2006#5" {
+    about = "Bending stress a tooth root may carry for the wanted number of cycles, loaded from one side"
+    strength = root_strength(steel, brinell)
+    life = root_life(cycles)
+    stress = 2 * strength * life / safety
+}
+
+pub part HelicalTeeth(module: Length, z1: Count, z2: Count, helix: Angle, width: Length, torque: Torque, speed: AngularVelocity, hours: Ratio, shock: Ratio, grade: IsoGearGrade, steel: Steel, pinion_brinell: Ratio, wheel_brinell: Ratio, flank_safety: Ratio = 1.1, root_safety: Ratio = 1.4, enforce: Bool = true) per "ISO 6336-2:2006#5" {
+    about = "Contact and root stress of a helical pair from its torque, speed and sizes"
+    let beta = helix
+    let d1 = module * z1 / cos(beta)
+    let d2 = module * z2 / cos(beta)
+    let u = z2 / z1
+    let turn = atan(tan(20 deg) / cos(beta))
+    let base_helix = asin(sin(beta) * cos(20 deg))
+    let tip1 = sqrt(((d1 + 2 * module) / 2) ^ 2 - (d1 * cos(turn) / 2) ^ 2)
+    let tip2 = sqrt(((d2 + 2 * module) / 2) ^ 2 - (d2 * cos(turn) / 2) ^ 2)
+    contact_ratio = (tip1 + tip2 - (d1 + d2) / 2 * sin(turn)) / (pi * module / cos(beta) * cos(turn))
+    overlap = width * sin(beta) / (pi * module)
+    tangential = 2 * torque * (1 rad) / d1
+    pitch_speed = speed * d1 / (2 * 1 rad)
+    let soft = min(pinion_brinell, wheel_brinell)
+    let strength = flank_strength(steel, soft)
+    let line = shock * tangential / width / (1 N/mm)
+    dynamic = dynamic_factor(pitch_speed, z1, u, line, grade, true)
+    let mean = line * dynamic
+    let slope = (0.07 * sqrt(d2 / (1 mm)) + 0.45 * sqrt(width / (1 mm)) + 4) * iso_1328_grade_factor(grade)
+    let sag = 0.023 * mean * (width / d1) ^ 2
+    let tilt = (1.33 * sag + slope) * max(0, 1 - 320 / (strength / (1 MPa)))
+    let skew = 17 * tilt / (2 * mean)
+    face = if skew >= 1 { sqrt(4 * skew) } else { 1 + skew } per "ISO 6336-1:2006#7.5"
+    let pitch_error = iso_1328_single_pitch_tol(module, d2, grade) / (1 um) * cos(turn)
+    share = min(share_factor(contact_ratio, overlap, pitch_error, mean * face, strength), (contact_ratio + overlap) / (contact_ratio * contact_ratio_factor(contact_ratio, overlap) ^ 2))
+    let deep = width / (2.25 * module)
+    let face_root = face ^ (deep ^ 2 / (1 + deep + deep ^ 2)) per "ISO 6336-1:2006#7.6"
+    let share_root = min(share, (contact_ratio + overlap) / (0.25 * contact_ratio + 0.75))
+    load_factor = shock * dynamic * face * share
+    let zone = sqrt(2 * cos(base_helix) / (cos(turn) ^ 2 * tan(turn))) per "ISO 6336-2:2006#6"
+    contact_base = zone * steel_elastic_factor() * contact_ratio_factor(contact_ratio, overlap) / sqrt(cos(beta)) * sqrt(tangential / (d1 * width) * (u + 1) / u / (1 MPa)) * 1 MPa
+    contact = contact_base * sqrt(load_factor)
+    let turns = speed / (1 rpm) * 60 * hours
+    let pinion_flank = FlankLimit(steel: steel, brinell: pinion_brinell, cycles: turns, safety: flank_safety)
+    let wheel_flank = FlankLimit(steel: steel, brinell: wheel_brinell, cycles: turns / u, safety: flank_safety)
+    contact_limit = min(pinion_flank.stress, wheel_flank.stress)
+    let normal_ratio = contact_ratio / cos(base_helix) ^ 2
+    let form1 = ToothForm(teeth: z1 / (cos(base_helix) ^ 2 * cos(beta)), contact: normal_ratio)
+    let form2 = ToothForm(teeth: z2 / (cos(base_helix) ^ 2 * cos(beta)), contact: normal_ratio)
+    let lean = 1 - min(overlap, 1) * min(beta / (1 deg), 30) / 120 per "ISO 6336-3:2006#8"
+    let bend = tangential / (width * module) * lean * shock * dynamic * face_root * share_root
+    pinion_root = bend * form1.form * form1.notch
+    wheel_root = bend * form2.form * form2.notch
+    pinion_root_limit = RootLimit(steel: steel, brinell: pinion_brinell, cycles: turns, safety: root_safety).stress
+    wheel_root_limit = RootLimit(steel: steel, brinell: wheel_brinell, cycles: turns / u, safety: root_safety).stress
+    contact_ok = contact <= contact_limit
+    root_ok = pinion_root <= pinion_root_limit && wheel_root <= wheel_root_limit
+    require !enforce || contact_ok per "ISO 6336-2:2006#5", "the helical teeth pit before the wanted life"
+    require !enforce || root_ok per "ISO 6336-3:2006#5", "the helical teeth break at the root before the wanted life"
+}
+
+pub part BevelTeeth(module: Length, z1: Count, z2: Count, width: Length, torque: Torque, speed: AngularVelocity, hours: Ratio, shock: Ratio, grade: IsoGearGrade, steel: Steel, pinion_brinell: Ratio, wheel_brinell: Ratio, bearing_factor: Ratio = 1.25 per "ISO 10300-1:2014#8", flank_safety: Ratio = 1.1, root_safety: Ratio = 1.4, enforce: Bool = true) per "ISO 10300-2:2014#6" {
+    about = "Contact and root stress of a straight bevel pair at right angles, rated on its virtual cylindrical pair"
+    let u = z2 / z1
+    let cone1 = atan(z1 / z2)
+    let cone2 = 90 deg - cone1
+    let length = 0.5 * module * sqrt(z1 ^ 2 + z2 ^ 2)
+    let shrink = (length - width / 2) / length
+    let m = module * shrink
+    mean_d = m * z1
+    let v1 = mean_d / cos(cone1)
+    let v2 = m * z2 / cos(cone2)
+    let uv = u ^ 2
+    let zv1 = z1 / cos(cone1)
+    let zv2 = z2 / cos(cone2)
+    let base1 = v1 * cos(20 deg)
+    let base2 = v2 * cos(20 deg)
+    let tip1 = sqrt((v1 / 2 + m) ^ 2 - (base1 / 2) ^ 2)
+    let tip2 = sqrt((v2 / 2 + m) ^ 2 - (base2 / 2) ^ 2)
+    contact_ratio = (tip1 + tip2 - (v1 + v2) / 2 * sin(20 deg)) / (pi * m * cos(20 deg))
+    tangential = 2 * torque * (1 rad) / mean_d
+    pitch_speed = speed * mean_d / (2 * 1 rad)
+    let carried = 0.85 * width
+    let strength = flank_strength(steel, min(pinion_brinell, wheel_brinell))
+    let line = shock * tangential / carried / (1 N/mm)
+    dynamic = dynamic_factor(pitch_speed, z1, u, line, grade, false)
+    face = 1.5 * bearing_factor per "ISO 10300-1:2014#8"
+    let pitch_error = iso_1328_single_pitch_tol(m, m * z2, grade) / (1 um) * cos(20 deg)
+    share = min(share_factor(contact_ratio, 0, pitch_error, line * dynamic * face, strength), 1 / contact_ratio_factor(contact_ratio, 0) ^ 2)
+    let share_root = min(share, contact_ratio / (0.25 * contact_ratio + 0.75))
+    load_factor = shock * dynamic * face * share
+    let curve = sin(20 deg) * v1 * v2 / (2 * (v1 + v2))
+    let near = sqrt((2 * tip1 / base1) ^ 2) - 2 * pi / zv1
+    let far = sqrt((2 * tip2 / base2) ^ 2) - 2 * (contact_ratio - 1) * pi / zv2
+    let middle = tan(20 deg) / sqrt(near * far)
+    let bevel_factor = 0.85
+    contact_base = sqrt(tangential / cos(20 deg) / (carried * curve) / (1 MPa)) * middle * steel_elastic_factor() * bevel_factor * 1 MPa
+    contact = contact_base * sqrt(load_factor)
+    let turns = speed / (1 rpm) * 60 * hours
+    let pinion_flank = FlankLimit(steel: steel, brinell: pinion_brinell, cycles: turns, safety: flank_safety)
+    let wheel_flank = FlankLimit(steel: steel, brinell: wheel_brinell, cycles: turns / u, safety: flank_safety)
+    contact_limit = min(pinion_flank.stress, wheel_flank.stress)
+    let form1 = ToothForm(teeth: zv1, contact: contact_ratio, at_tip: true)
+    let form2 = ToothForm(teeth: zv2, contact: contact_ratio, at_tip: true)
+    let bend = tangential / (width * m) * (0.25 + 0.75 / contact_ratio) * shock * dynamic * face * share_root per "ISO 10300-3:2014#6"
+    pinion_root = bend * form1.form * form1.notch
+    wheel_root = bend * form2.form * form2.notch
+    pinion_root_limit = RootLimit(steel: steel, brinell: pinion_brinell, cycles: turns, safety: root_safety).stress
+    wheel_root_limit = RootLimit(steel: steel, brinell: wheel_brinell, cycles: turns / u, safety: root_safety).stress
+    contact_ok = contact <= contact_limit
+    root_ok = pinion_root <= pinion_root_limit && wheel_root <= wheel_root_limit
+    require !enforce || contact_ok per "ISO 10300-2:2014#6", "the bevel teeth pit before the wanted life"
+    require !enforce || root_ok per "ISO 10300-3:2014#6", "the bevel teeth break at the root before the wanted life"
+}

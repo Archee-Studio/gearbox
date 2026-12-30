@@ -1,0 +1,211 @@
+use casing.base.{CasingBase}
+
+use casing.fittings.{BreatherPlug, Dipstick, DipstickGasket, DrainGasket, DrainPlug, WindowCover, WindowGasket}
+
+use casing.lid.{CasingLid}
+
+use housing.{BevelHousing}
+
+use shafts.{ShaftIAssembly, ShaftIIAssembly, ShaftIIIAssembly}
+
+use specs.{GearboxSpec}
+
+use strength.{BevelProof, KnownFaults}
+
+use std.mcad.fasteners.bolt.{bolt, bolt_length_through, bolt_nut_size, bolt_washer_size}
+
+use std.mcad.fasteners.nut.{nut}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{slim_washer_thick, spring_washer}
+
+use std.paper.sheet.{Cad, Dim, Medium, Open, SheetOf, Style, Title}
+
+use tables.{BevelTechData, bevel_assembly_notes}
+
+pub part BevelHelicalReducer() {
+    about = "Two-stage 90-degree bevel and helical gearbox (De 14 PA 19) with all three shafts in Z = 0"
+    name = "Bevel-helical two-stage gearbox"
+    cfg = GearboxSpec()
+    proof = BevelProof(cfg: cfg, known: KnownFaults(bevel_flank: true, helical_flank: true, helical_root: true, inner_bearing: true, keys: true, thin_spots: true))
+    holds = BevelHousing(cfg: cfg)
+    let p = holds.plan
+    let xl = p.x_left
+    let half = p.body_half
+    let g = cfg.shafts
+    let apex = cfg.housing.apex_offset
+    base = CasingBase(p: p, metal: "GX15-32")
+    lid = CasingLid(p: p, metal: "GX15-32")
+    join lid.rim on base.rim.top {
+        centred = true
+    }
+    insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
+    insp_cover = WindowCover(lid: lid, metal: "GX15-32", bolt: p.lid_bolt, thick: 8 mm, boss: 8 mm, edge: 5 mm, soft: true)
+    breather = BreatherPlug(sealed: false)
+    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm, metal: "CT3")
+    join insp_gasket on lid.pad.top {
+        centred = true
+    }
+    join insp_cover.body on insp_gasket.body.top {
+        centred = true
+    }
+    join insp_bolt in insp_cover.body.top {
+        left = lid.window_bolt_at
+        front = lid.window_bolt_front
+        lift = insp_bolt.table.head
+    }
+    join breather.lower.foot on insp_cover.body.top {
+        centred = true
+    }
+    d_gasket = DrainGasket(p: p)
+    d_plug = DrainPlug(p: p)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d)
+    join d_gasket on base.drain_boss.start {
+        centred = true
+    }
+    join d_plug.flange on d_gasket.body.start {
+        centred = true
+    }
+    join dipstick.collar in base.stick.root.side1 {
+        at = 2 mm
+        across = -2 mm
+        lift = base.stick.long + dipstick.stand
+        flip = true
+    }
+    stick_gasket = DipstickGasket(stick: dipstick)
+    join stick_gasket.body in base.stick.root.side1 {
+        at = 2 mm
+        across = -2 mm
+        lift = base.stick.long + dipstick.seal
+        flip = true
+    }
+    let lug_x = [p.lug_x[0] - xl, p.lug_x[1] - xl, p.lug_x[2] - xl, p.lug_x[3] - xl]
+    let lug_y = [half - p.bolt_y, half + p.bolt_y]
+    let end_x = p.end.bolt_x - xl
+    let end_y = [half + apex - p.end.bolt_y, half + apex + p.end.bolt_y]
+    let rim_xl = p.rim_bolt_left - xl
+    let rim_yl = [half - p.rim_bolt_y, half, half + p.rim_bolt_y]
+    let rim_xr = p.rim_bolt_right - xl
+    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))), metal: "CT3")
+    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402", metal: "65Mn")
+    lug_nut = nut(size: bolt_nut_size(p.lug_bolt), metal: "CT3")
+    end_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))), metal: "CT3")
+    end_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402", metal: "65Mn")
+    end_nut = nut(size: bolt_nut_size(p.lug_bolt), metal: "CT3")
+    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))), metal: "CT3")
+    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402", metal: "65Mn")
+    rim_nut = nut(size: bolt_nut_size(p.rim_bolt), metal: "CT3")
+    rim_bolt_r = bolt(size: p.rim_bolt, length: rim_bolt.length, metal: "CT3")
+    rim_washer_r = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402", metal: "65Mn")
+    rim_nut_r = nut(size: bolt_nut_size(p.rim_bolt), metal: "CT3")
+    join lug_bolt in lid.rim.top {
+        from = base.walls
+        left = lug_x
+        front = lug_y
+        lift = lug_bolt.table.head + p.lug_height - p.rim_up
+    }
+    join lug_washer on base.rim.bottom {
+        from = base.walls
+        left = lug_x
+        front = lug_y
+        lift = p.lug_height - p.rim_down
+    }
+    join lug_nut on base.rim.bottom {
+        from = base.walls
+        left = lug_x
+        front = lug_y
+        lift = p.lug_height - p.rim_down + lug_washer.thick
+    }
+    join end_bolt in lid.rim.top {
+        from = base.walls
+        left = end_x
+        front = end_y
+        lift = end_bolt.table.head + p.lug_height - p.rim_up
+    }
+    join end_washer on base.rim.bottom {
+        from = base.walls
+        left = end_x
+        front = end_y
+        lift = p.lug_height - p.rim_down
+    }
+    join end_nut on base.rim.bottom {
+        from = base.walls
+        left = end_x
+        front = end_y
+        lift = p.lug_height - p.rim_down + end_washer.thick
+    }
+    join rim_bolt in lid.rim.top {
+        from = base.walls
+        left = rim_xl
+        front = rim_yl
+        lift = rim_bolt.table.head
+    }
+    join rim_washer on base.rim.bottom {
+        from = base.walls
+        left = rim_xl
+        front = rim_yl
+    }
+    join rim_nut on base.rim.bottom {
+        from = base.walls
+        left = rim_xl
+        front = rim_yl
+        lift = rim_washer.thick
+    }
+    join rim_bolt_r in lid.rim.top {
+        from = base.walls
+        left = rim_xr
+        front = lug_y
+        lift = rim_bolt_r.table.head
+    }
+    join rim_washer_r on base.rim.bottom {
+        from = base.walls
+        left = rim_xr
+        front = lug_y
+    }
+    join rim_nut_r on base.rim.bottom {
+        from = base.walls
+        left = rim_xr
+        front = lug_y
+        lift = rim_washer_r.thick
+    }
+    pin_l = taper_pin(d: p.pin_d, length: p.pin_length, metal: "C45")
+    pin_r = taper_pin(d: p.pin_d, length: p.pin_length, metal: "C45")
+    join pin_l in lid.rim.top {
+        from = base.walls
+        left = p.corner_at[0]
+        front = p.pin_front[0]
+        lift = p.pin_out
+    }
+    join pin_r in lid.rim.top {
+        from = base.walls
+        left = p.corner_at[1]
+        front = p.pin_front[1]
+        lift = p.pin_out
+    }
+    let start2 = g.s2_y_start + apex
+    let start3 = g.s3_y_start + apex
+    let bore_half = p.boss_face + 2 * p.w
+    shaft1 = ShaftIAssembly(cfg: cfg, end: holds.input, face: p.end.face - holds.axis - g.s1_x_start)
+    shaft2 = ShaftIIAssembly(cfg: cfg, seat: holds.seat2, low: p.boss_face + start2, high: p.boss_face - start2 - 253.5 mm, depth: p.boss_face - p.inner_half)
+    shaft3 = ShaftIIIAssembly(cfg: cfg, seat: holds.seat3, low: p.boss_face + start3, high: p.boss_face - start3 - 264.5 mm, depth: p.boss_face - p.inner_half)
+    join shaft2.shaft.s_brg1 on base.bore_b_back {
+        at = bore_half - start2 - g.s2_brg1_l
+        around = 180 deg
+        flip = true
+        overlap = [shaft1.pinion]
+    }
+    join shaft3.shaft.s_brg1 on base.bore_a_back {
+        at = bore_half - start3 - g.s3_brg1_l
+        around = 180 deg
+        flip = true
+        overlap = [shaft2.pinion]
+    }
+    join shaft1.shaft.s_pinion on base.end_bore {
+        at = holds.axis + g.s1_x_start - p.x_right + 2 * p.w
+        overlap = [shaft2.wheel]
+    }
+    tech = BevelTechData(cfg: cfg)
+    let windows = [Open { of: ["base.drain_boss", "dipstick"], view: "front" }, Open { of: "base.foot.slab", view: "front", at: 0 mm, outline: [[312, -16.99], [290.3, 14.61], [284, 25.71], [279.9, 34.51], [276.2, 45.21], [274.1, 56.81], [274, 66.81], [275.7, 76.91], [278.6, 85.01], [284.2, 94.91], [290.6, 103.01], [299.4, 111.71], [319.2, 126.61], [337.5, 137.81], [356.5, 148.51], [356.5, 108.11], [360.5, 106.51], [360.5, -16.99]] mm }, Open { of: ["insp_gasket", "insp_bolt", "lid.pad", "lid.pad_taps", "breather"], view: "front" }, Open { of: "base.rim", view: "front", at: 121 mm, outline: [[139.65, -57.75], [139.65, -34.35], [140.47, -32.65], [145.81, -27.12], [150.32, -20.91], [153.92, -14.13], [156.55, -6.92], [158.14, 0.59], [158.68, 8.25], [158.14, 15.91], [156.55, 23.42], [153.92, 30.63], [150.32, 37.41], [145.81, 43.62], [140.47, 49.15], [139.65, 50.85], [139.65, 66.25], [196.45, 66.25], [196.45, 38.25], [312.65, 38.25], [312.65, 28.25], [310.65, 23.75], [305.85, 14.75], [303.85, 7.05], [304.75, 0.55], [308.85, -8.25], [311.15, -12.75], [311.15, -27.75], [196.45, -27.75], [196.45, -57.75]] mm }, Open { of: "pin_l", view: "front" }, Open { of: "shaft1.key_stub", view: "front", at: 0 mm, slice: ["shaft1.shaft"], exclude: ["shaft1.key_stub"], outline: [[-20.3, 4], [-20.3, 0.5], [-20.5, -6.5], [-19.4, -8], [-16.8, -8.9], [-13.2, -8.9], [2.1, -6.3], [17.7, -7.1], [19.5, -7.3], [19.5, 6], [-20.3, 6]] mm }, Open { of: "base.foot.slab", view: "left", at: -232.5 mm, outline: [[-104.5, 40.11], [-96, 37.31], [-89.2, 34.71], [-84.1, 31.31], [-80.8, 27.11], [-79.3, 21.31], [-79.3, 15.11], [-80.8, 7.01], [-84.2, -3.49], [-87, -18.49], [-179.5, -18.49], [-179.5, 12.96], [-109.5, 12.96], [-107.6, 13.31], [-106, 14.41], [-104.9, 16.01], [-104.5, 18.01]] mm }, Open { of: "lid.eye_left_hole", view: "left" }, Open { of: "pin_l", view: "left" }, Open { of: "shaft3.key_stub", view: "left", at: 0 mm, slice: ["shaft3.shaft"], exclude: ["shaft3.key_stub"], outline: [[-57.3, -9], [-54.3, -9.4], [-34.3, -10], [9.7, -17.6], [22.7, -18.8], [32.2, -18.5], [40.7, -17], [48.7, -13.6], [55.2, -8.4], [59.4, -3.5], [60.8, -0.4], [61.1, 2.5], [61.1, 12], [-57.3, 12]] mm }, Open { of: "shaft2.pinion", view: "section_top", at: 0 mm, mode: "exterior", outline: [[57.3, -36.66], [56.4, -33.66], [52, -23.16], [49.1, -14.76], [47.2, -6.36], [46.7, -0.56], [47.3, 7.34], [48.9, 14.74], [51.6, 23.24], [55.8, 33.84], [57, 36.84], [85, 36.84], [85, -36.66]] mm }]
+    cad = Cad { mend: false, sheet: "A0", scale: 0.6667, standard: "TCVN", language: "en", style: Style { pitch: 6 mm, hatch: [2.2, 1.6] mm }, dims: [Dim { kind: "centres", label: "250", tolerance: [0.046, 0] mm, side: "below" }, Dim { label: "50 h6", side: "above" }, Dim { label: "25 h6", side: "right" }, Dim { kind: "feet", label: "270", tolerance: 0.5 mm }], views: ["front", "left", "section_top"], roughness: "Rz 40", general: "H8 / h8", limits: true, hidden: false, sheets: [SheetOf { of: "shaft2.wheel", accuracy: "8" }], medium: [Medium { kind: "oil", mode: "bath", high: p.oil_high, low: p.oil_low, views: ["front", "left"] }], open: windows, shafts: false, requirements: false, notes: bevel_assembly_notes(), tables: [tech.table], title: Title { project: "Mixer drum drive", name: "Bevel-helical two-stage gearbox", number: "DE14-PA19-00", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}

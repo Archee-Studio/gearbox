@@ -1,0 +1,331 @@
+use stage.drive.{Drive, ToothPair, WormPair}
+
+use calc.duty.{Duty}
+
+use stage.line.{MiddleLine, OutputLine, WormLine}
+
+use stage.loads.{MiddleLoads, OutputLoads, WormLoads}
+
+use stage.strength.{KnownFaults, ReducerStrength}
+
+use choices.{Choices}
+
+use golden.{BoughtConveyor}
+
+use housing.base.{HousingBase}
+
+use housing.fittings.{BreatherGasket, BreatherPlug, Dipstick, DrainGasket, DrainPlug, InspectionCover, InspectionGasket}
+
+use housing.hardware.{HousingHardware, JamNut}
+
+use housing.layout.{HousingLayout}
+
+use housing.lid.{HousingLid}
+
+use shafts.mid.{MidAssembly}
+
+use shafts.out.{OutAssembly}
+
+use shafts.worm.{WormAssembly}
+
+use sheet.tables.{TechData, assembly_notes}
+
+use std.mcad.fasteners.bolt.{bolt}
+
+use std.mcad.fasteners.nut.{nut}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{spring_washer}
+
+use std.paper.sheet.{Cad, Dim, Medium, Open, SheetOf, Style, Title}
+
+pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power = 0 kW, housing_area: Area = 1.7 m^2, known: KnownFaults = KnownFaults(), enforce_strength: Bool = true) {
+    about = "Two-stage worm and helical reducer built from a duty and designer choices, with full strength proof"
+    name = "Worm and helical gearbox"
+    drive = Drive(duty: duty, gears: choices.gears, losses: choices.losses, use_motor_power: use_motor_power)
+    worm_pair = WormPair(gears: choices.gears)
+    tooth_pair = ToothPair(ratio: drive.helical_ratio, gears: choices.gears)
+    worm_line = WormLine(pair: worm_pair, drive: drive, choices: choices)
+    middle_line = MiddleLine(tooth_pair: tooth_pair, worm_pair: worm_pair, drive: drive, choices: choices)
+    output_line = OutputLine(pair: tooth_pair, middle: middle_line, drive: drive, choices: choices)
+    worm_loads = WormLoads(pair: worm_pair, drive: drive, line: worm_line, duty: duty, choices: choices)
+    middle_loads = MiddleLoads(tooth_pair: tooth_pair, worm_pair: worm_pair, drive: drive, line: middle_line, duty: duty, choices: choices)
+    output_loads = OutputLoads(pair: tooth_pair, drive: drive, line: output_line, duty: duty, choices: choices)
+    proof = ReducerStrength(duty: duty, drive: drive, worm_pair: worm_pair, tooth_pair: tooth_pair, worm_line: worm_line, middle_line: middle_line, output_line: output_line, worm_loads: worm_loads, middle_loads: middle_loads, output_loads: output_loads, choices: choices, housing_area: housing_area, known: known, enforce: enforce_strength)
+    layout = HousingLayout(worm_pair: worm_pair, tooth_pair: tooth_pair, worm_line: worm_line, middle_line: middle_line, output_line: output_line, choices: choices, housing: choices.housing)
+    hw = HousingHardware(centre: tooth_pair.centre, worm_bearing_od: layout.worm_bore_d, mid_bearing_od: layout.boss2_bore, out_bearing_od: layout.boss3_bore, worm_seal_d: choices.worm_shaft.end_d + 10 mm, out_seal_d: choices.output_shaft.seat_d, choices: choices.hardware, foot_grip: layout.z_foot_top - layout.z_bot, lug_grip: layout.lug_z_top - layout.lug_z_bot, flange_grip: layout.base_rim_h + layout.lid_rim_h)
+    base = HousingBase(layout: layout, hw: hw)
+    lid = HousingLid(layout: layout, hw: hw)
+    join lid on base.rim.top {
+        left = 0
+        front = layout.flange_width / 2 - max(layout.boss_face, layout.inner_half + 6 * layout.wall)
+    }
+    require layout.oil_low < layout.oil_high, "oil bath band ordered"
+    require layout.body_width > 0 mm && layout.boss3_x > layout.boss2_x, "housing span valid"
+    let lug_x0 = layout.lug_bolt_x[0]
+    let lug_x1 = layout.lug_bolt_x[1]
+    let lug_x2 = layout.lug_bolt_x[2]
+    let lug_x3 = layout.lug_bolt_x[3]
+    let lug_off = layout.lug_bolt_back_off
+    b2_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b2_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b2f_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b2f_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3f_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3f_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    let lug_lift = b2_l.table.head + 0.1 mm
+    join b2_l in base.lug2_back.bottom {
+        from = base.walls
+        left = lug_x0
+        back = -lug_off
+        lift = lug_lift
+    }
+    join b2_r in base.lug2r_back.bottom {
+        from = base.walls
+        left = lug_x1
+        back = -lug_off
+        lift = lug_lift
+    }
+    join b3_l in base.lug3_back.bottom {
+        from = base.walls
+        left = lug_x2
+        back = -lug_off
+        lift = lug_lift
+    }
+    join b3_r in base.lug3r_back.bottom {
+        from = base.walls
+        left = lug_x3
+        back = -lug_off
+        lift = lug_lift
+    }
+    join b2f_l in base.lug2_front.bottom {
+        from = base.walls
+        left = lug_x0
+        front = -lug_off
+        lift = lug_lift
+    }
+    join b2f_r in base.lug2r_front.bottom {
+        from = base.walls
+        left = lug_x1
+        front = -lug_off
+        lift = lug_lift
+    }
+    join b3f_l in base.lug3_front.bottom {
+        from = base.walls
+        left = lug_x2
+        front = -lug_off
+        lift = lug_lift
+    }
+    join b3f_r in base.lug3r_front.bottom {
+        from = base.walls
+        left = lug_x3
+        front = -lug_off
+        lift = lug_lift
+    }
+    w2_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w2_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w2f_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w2f_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3f_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3f_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    join w2_l on lid.lug2_back.top {
+        from = base.walls
+        left = lug_x0
+        back = -lug_off
+        lift = 0.05 mm
+    }
+    join w2_r on lid.lug2r_back.top {
+        from = base.walls
+        left = lug_x1
+        back = -lug_off
+        lift = 0.05 mm
+    }
+    join w3_l on lid.lug3_back.top {
+        from = base.walls
+        left = lug_x2
+        back = -lug_off
+        lift = 0.05 mm
+    }
+    join w3_r on lid.lug3r_back.top {
+        from = base.walls
+        left = lug_x3
+        back = -lug_off
+        lift = 0.05 mm
+    }
+    join w2f_l on lid.lug2_front.top {
+        from = base.walls
+        left = lug_x0
+        front = -lug_off
+        lift = 0.05 mm
+    }
+    join w2f_r on lid.lug2r_front.top {
+        from = base.walls
+        left = lug_x1
+        front = -lug_off
+        lift = 0.05 mm
+    }
+    join w3f_l on lid.lug3_front.top {
+        from = base.walls
+        left = lug_x2
+        front = -lug_off
+        lift = 0.05 mm
+    }
+    join w3f_r on lid.lug3r_front.top {
+        from = base.walls
+        left = lug_x3
+        front = -lug_off
+        lift = 0.05 mm
+    }
+    n2_l = nut(size: hw.lug.size, metal: "S235")
+    n2_r = nut(size: hw.lug.size, metal: "S235")
+    n3_l = nut(size: hw.lug.size, metal: "S235")
+    n3_r = nut(size: hw.lug.size, metal: "S235")
+    n2f_l = nut(size: hw.lug.size, metal: "S235")
+    n2f_r = nut(size: hw.lug.size, metal: "S235")
+    n3f_l = nut(size: hw.lug.size, metal: "S235")
+    n3f_r = nut(size: hw.lug.size, metal: "S235")
+    join n2_l on w2_l.ring.end {
+        centred = true
+    }
+    join n2_r on w2_r.ring.end {
+        centred = true
+    }
+    join n3_l on w3_l.ring.end {
+        centred = true
+    }
+    join n3_r on w3_r.ring.end {
+        centred = true
+    }
+    join n2f_l on w2f_l.ring.end {
+        centred = true
+    }
+    join n2f_r on w2f_r.ring.end {
+        centred = true
+    }
+    join n3f_l on w3f_l.ring.end {
+        centred = true
+    }
+    join n3f_r on w3f_r.ring.end {
+        centred = true
+    }
+    end_b = bolt(size: hw.flange.size, length: hw.flange.length, metal: "S235")
+    end_w = spring_washer(size: hw.flange.size, metal: "65Mn")
+    end_n = nut(size: hw.flange.size, metal: "S235")
+    join end_b in lid.rim.top {
+        from = base.walls
+        left = layout.end_x
+        front = layout.end_y
+        lift = end_b.table.head
+    }
+    join end_w on base.rim.bottom {
+        from = base.walls
+        left = layout.end_x
+        front = layout.end_y
+    }
+    join end_n on base.rim.bottom {
+        from = base.walls
+        left = layout.end_x
+        front = layout.end_y
+        lift = 3.5 mm
+    }
+    pin_l = taper_pin(d: hw.pin.d, length: hw.pin.length, metal: "C45")
+    pin_r = taper_pin(d: hw.pin.d, length: hw.pin.length, metal: "C45")
+    join pin_l in lid.rim.top {
+        from = base.walls
+        left = layout.pin_l_x
+        front = layout.pin_l_y
+        lift = hw.pin.proud
+    }
+    join pin_r in lid.rim.top {
+        from = base.walls
+        left = layout.pin_r_x
+        front = layout.pin_r_y
+        lift = hw.pin.proud
+    }
+    jack_screw = bolt(size: hw.jack.size, length: hw.jack.length, metal: "S235")
+    jack_nut = JamNut(size: hw.jack.size, given_height: hw.jack_nut_height)
+    join jack_screw in lid.rim.top {
+        from = base.walls
+        left = layout.jack_x
+        front = layout.jack_y
+        lift = jack_screw.table.head + 23 mm
+    }
+    join jack_nut on lid.rim.top {
+        from = base.walls
+        left = layout.jack_x
+        front = layout.jack_y
+    }
+    gasket = InspectionGasket(opening_w: lid.win_w, opening_h: lid.win_h, margin_x: lid.win_mx, margin_y: lid.win_mz, bolt_hole_d: hw.window.hole_d, bolt_edge_x: lid.win_dx, bolt_edge_y: lid.win_dz)
+    cover = InspectionCover(opening_w: lid.win_w, opening_h: lid.win_h, margin_x: lid.win_mx, margin_y: lid.win_mz, bolt_hole_d: hw.window.hole_d, bolt_edge_x: lid.win_dx, bolt_edge_y: lid.win_dz)
+    win_bolt = bolt(size: hw.window.size, length: hw.window.length, metal: "S235")
+    let win_l = lid.win_w + 2 * lid.win_mx
+    let win_h = lid.win_h + 2 * lid.win_mz
+    join gasket on lid.win_pad.back {
+        centred = true
+    }
+    join cover on gasket.back {
+        centred = true
+    }
+    join win_bolt in cover.body.back {
+        left = [lid.win_dx, win_l - lid.win_dx]
+        bottom = [lid.win_dz, win_h - lid.win_dz]
+        lift = win_bolt.table.head
+    }
+    b_gasket = BreatherGasket()
+    breather = BreatherPlug()
+    d_gasket = DrainGasket()
+    d_plug = DrainPlug()
+    stick = Dipstick()
+    join b_gasket on lid.breather_boss.end {
+        centred = true
+    }
+    join breather.lower.collar on b_gasket.end {
+        centred = true
+    }
+    join d_gasket on base.drain_boss.end {
+        centred = true
+    }
+    join d_plug.flange on d_gasket.end {
+        centred = true
+    }
+    join stick.collar in base.stick_lug.side4 {
+        at = 19 mm
+        across = 24.98 mm
+        lift = 13.2 mm
+        flip = true
+    }
+    worm = WormAssembly(pair: worm_pair, line: worm_line, choices: choices, hw: hw, face: layout.lid_face, barrel_d: layout.worm_bore_d, post: layout.post_bore_x + layout.lid_x_left)
+    mid = MidAssembly(tooth_pair: tooth_pair, worm_pair: worm_pair, line: middle_line, choices: choices, hw: hw, face: layout.boss_face, inner_half: layout.inner_half)
+    out = OutAssembly(pair: tooth_pair, line: output_line, choices: choices, hw: hw, face: layout.boss_face, inner_half: layout.inner_half)
+    join mid.shaft.s_brg_neg on base.bore2 {
+        at = layout.mid_join_at
+        flip = true
+    }
+    join out.shaft.s_stub on base.bore3 {
+        at = layout.out_join_at
+        flip = true
+        overlap = [mid.pinion, out.gear]
+    }
+    join worm.shaft.s_stub on lid.worm_bore {
+        at = layout.worm_join_at
+        overlap = [worm.shaft, mid.wheel.rim]
+    }
+    tech = TechData(duty: duty, drive: drive, gears: choices.gears, tooth_pair: tooth_pair, reported: choices.sheet.reported)
+    let w_half_x = worm_line.end / 2
+    let w_cut_l = (worm_line.first - 42 mm) - w_half_x
+    let w_cut_r = (worm_line.end + 12 mm) - w_half_x
+    let w_cut_h = max(layout.worm_bore_d / 2 + 12 mm, worm_pair.worm_tip_d / 2 + 25 mm)
+    let sheet_open = if choices.sheet.open == [] { [Open { of: "worm.shaft", view: "front", at: [0 mm], exclude: ["mid.wheel"], outline: [[w_cut_l, -w_cut_h], [w_cut_r, -w_cut_h], [w_cut_r, w_cut_h], [w_cut_l, w_cut_h]] }] } else { choices.sheet.open }
+    cad = Cad { mend: false, sheet: choices.sheet.sheet, scale: choices.sheet.scale, standard: "TCVN", language: "en", style: Style { pitch: 6 mm }, dims: [Dim { kind: "centres", label: "315", tolerance: 0.09 mm, side: "below" }, Dim { kind: "centres", label: "250", tolerance: 0.075 mm }], views: choices.sheet.views, roughness: "Ra 6.3", general: "ISO 2768-mK", limits: true, hidden: false, sheets: [SheetOf { of: "mid.pinion", accuracy: "8" }, SheetOf { of: "mid.wheel.rim", accuracy: "8" }, SheetOf { of: "out.gear", accuracy: "8" }], medium: [Medium { kind: "oil", mode: "bath", high: layout.oil_high, low: layout.oil_low, views: ["front", "left"] }], open: sheet_open, shafts: false, requirements: false, notes: assembly_notes(choices.fits), tables: [tech.table], title: Title { project: "Chain conveyor drive", name: "Worm and helical gearbox", number: "ARCHEE-L01-00", drawn: "Archee", guided: "", organisation: "Archee Studio", quantity: 1, page: 1, pages: 1 } }
+}
+
+pub part Gearbox() {
+    about = "Top-level A0 paper assembly of the worm and helical gearbox that was bought"
+    conveyor = BoughtConveyor()
+    reducer = WormHelicalReducer(duty: conveyor.spec.duty, choices: conveyor.spec.all, use_motor_power: conveyor.spec.motor_power, housing_area: conveyor.plan.housing_area, known: conveyor.spec.known)
+}

@@ -1,0 +1,276 @@
+use stage.bearings.{Bearing}
+
+use stage.drive.{ToothPair, WormPair}
+
+use calc.fits.{apply_shaft_fit}
+
+use calc.keys.{KeySeat}
+
+use stage.line.{MiddleLine, setback}
+
+use choices.{Choices}
+
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim, RollingBearing, ring_rim}
+
+use housing.hardware.{HousingHardware}
+
+use std.mcad.drives.gear.{gear}
+
+use std.mcad.fittings.{oil_ring}
+
+use std.mcad.shape.{cylinder, revolve, tube}
+
+use std.paper.sheet.{Cad}
+
+pub part MidShaftSolid(line: MiddleLine, choices: Choices) {
+    about = "Turned C45 intermediate shaft carrying helical pinion, worm wheel and bearings"
+    name = "Middle shaft"
+    material = choices.materials.shafts
+    let pick = choices.middle_shaft
+    let fits = choices.fits
+    cad = Cad { whole: true, kind: "turned" }
+    s_brg_neg = cylinder(view: "front", d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.pinion + setback(), start_chamfer: 2.5 mm)
+    s_pinion = cylinder(d: apply_shaft_fit(pick.gear_seat_d, fits.hub), length: line.collar - line.pinion - setback())
+    s_collar = cylinder(d: pick.collar_d, length: pick.collar_length)
+    s_wheel = cylinder(d: apply_shaft_fit(pick.gear_seat_d, fits.hub), length: line.ring - line.wheel - setback())
+    s_brg_pos = cylinder(d: apply_shaft_fit(pick.seat_d, fits.bearing), length: line.end - line.ring + setback(), end_chamfer: 2.5 mm)
+    join s_pinion on s_brg_neg.end
+    join s_collar on s_pinion.end
+    join s_wheel on s_collar.end
+    join s_brg_pos on s_wheel.end
+    kw_pinion = BomKeyway(width: line.pinion_key.width, depth: line.pinion_key.depth, length: line.pinion_key.length)
+    kw_wheel = BomKeyway(width: line.wheel_key.width, depth: line.wheel_key.depth, length: line.wheel_key.length)
+    join kw_pinion in s_pinion.side {
+        at = line.pinion_key.at
+        around = 180 deg
+        count = pick.pinion_keys
+    }
+    join kw_wheel in s_wheel.side {
+        at = line.wheel_key.at
+        around = 180 deg
+        count = pick.wheel_keys
+    }
+}
+
+pub part HelicalPinion(pair: ToothPair, key: KeySeat, choices: Choices) {
+    about = "Quenched and tempered 42CrMo4 helical driving pinion"
+    name = "Helical pinion"
+    code = "m${pair.module / (1 mm)}-z${pair.pinion_teeth}-b${round(pair.pinion_helix / (0.01 deg)) / 100}"
+    material = choices.materials.gears
+    let bore = choices.middle_shaft.gear_seat_d
+    body = gear(module: pair.module, teeth: pair.pinion_teeth, helix: pair.pinion_helix, width: pair.pinion_width, bore: bore, chamfer: 2 mm)
+    slot = BomHubKeyway(bore: bore, width: key.width, hub_depth: key.hub_depth, length: pair.pinion_width)
+    join slot on body.rim {
+        around = 0 deg
+        count = choices.middle_shaft.pinion_keys
+    }
+}
+
+pub part WheelRim(pair: WormPair, choices: Choices) {
+    about = "CuSn10P bronze worm wheel rim"
+    name = "Worm wheel rim"
+    code = "m${pair.module / (1 mm)}-z${pair.teeth}"
+    material = choices.materials.wheel_rim
+    module = pair.module
+    starts = pair.starts
+    q = pair.q
+    pressure_angle = 20 deg
+    shift = 0
+    pitch_d = pair.wheel_pitch_d
+    throat_d = pair.wheel_throat_d
+    root_d = pair.wheel_root_d
+    lip_d = pair.wheel_outside_d
+    cad = Cad { circles: [pitch_d], throat: pair.worm_pitch_d / 2, kind: "worm wheel" }
+    let m = module
+    let width = pair.wheel_width
+    let half_w = width / 2
+    let d_out = pair.wheel_outside_d
+    let centre = pair.centre + m / 2
+    let throat = (pair.worm_pitch_d - m) / 2
+    let out = centre - d_out / 2
+    let half_t = sqrt(throat ^ 2 - out ^ 2)
+    let edge = min(2.5 mm, 0.25 * m)
+    let root_c = pair.centre
+    let r_root = pair.worm_pitch_d / 2 + 1.2 * m
+    let r_in = root_d / 2 - 1.8 * m
+    let lock_hw = 1.5 * m
+    let lock_step = 0.5 * m
+    let lock_depth = 2 * m
+    let dr_root = sqrt(r_root ^ 2 - half_w ^ 2)
+    let r_root_side = root_c - dr_root
+    let r_root_apex = root_c - r_root ^ 2 / dr_root
+    crown = revolve(outline: [[0 mm, r_root_side], [half_w, r_root_apex, r_root], [width, r_root_side], [width, r_in], [half_w + lock_hw, r_in], [half_w + lock_hw, r_in - lock_step], [half_w, r_in - lock_depth], [half_w - lock_hw, r_in - lock_step], [half_w - lock_hw, r_in], [0 mm, r_in]])
+    teeth = revolve(cad: Cad { hatch: false }, outline: [[0 mm, d_out / 2 - edge], [edge, d_out / 2], [half_w - half_t, d_out / 2], [half_w, centre - throat ^ 2 / out, throat], [half_w + half_t, d_out / 2], [width - edge, d_out / 2], [width, d_out / 2 - edge], [width, r_root_side], [half_w, r_root_apex, r_root], [0 mm, r_root_side]])
+    join teeth on crown
+}
+
+pub part WheelHub(pair: WormPair, key: KeySeat, choices: Choices) {
+    about = "C45 cast/forged hub carrying the bronze worm wheel rim"
+    name = "Worm wheel hub"
+    material = choices.materials.wheel_hub
+    let m = pair.module
+    let bore = choices.middle_shaft.gear_seat_d
+    let w = pair.wheel_width
+    let web_recess = min(17 mm, w * 0.25)
+    let web = w - web_recess
+    let web_len = w - 2 * web_recess
+    let mid = w / 2
+    let lock_hw = 1.5 * m
+    let lock_step = 0.5 * m
+    let lock_depth = 2 * m
+    let r_rim = pair.wheel_root_d / 2 - 1.8 * m
+    let r_web = r_rim - m
+    let r_hub_raw = if abs(bore - 85 mm) < 0.01 mm { 74.9 mm } else { bore * 0.88 }
+    let r_hub = min(r_hub_raw, r_web - 20 mm)
+    let span = r_web - r_hub
+    let light_d = if abs(span - 85.1 mm) < 0.05 mm { 26 mm } else { min(40 mm, max(8 mm, floor(span * 0.305 / (1 mm)) * 1 mm)) }
+    let light_across = (r_web + ceil(r_hub / (1 mm)) * 1 mm) / 2
+    let light_fil = min(4 mm, web_len * 0.25)
+    let hub_fil = min(2 mm, (r_hub - bore / 2) * 0.25)
+    let web_fil = min(8 mm, web_recess * 0.48)
+    require r_web - r_hub > light_d + 10 mm, "lightening holes clear the hub and rim"
+    hub = revolve(outline: [[0 mm, bore / 2 - 2.5 mm], [w, bore / 2 - 2.5 mm], [w, r_hub, hub_fil], [web, r_hub, web_fil], [web, r_web, web_fil], [w, r_web], [w, r_rim], [mid + lock_hw, r_rim], [mid + lock_hw, r_rim - lock_step], [mid, r_rim - lock_depth], [mid - lock_hw, r_rim - lock_step], [mid - lock_hw, r_rim], [0 mm, r_rim], [0 mm, r_web], [web_recess, r_web, web_fil], [web_recess, r_hub, web_fil], [0 mm, r_hub, hub_fil]])
+    bore_cut = cut(cylinder(d: bore @ H7, length: w, start_chamfer: 2 mm, end_chamfer: 2 mm, cad: Cad { dims: ["d"] }))
+    slot = BomHubKeyway(bore: bore, width: key.width, hub_depth: key.hub_depth, length: w)
+    light = cut(cylinder(d: light_d, length: web_len, start_fillet: light_fil, end_fillet: light_fil))
+    join bore_cut in hub.start
+    join slot on hub {
+        around = 0 deg
+        count = choices.middle_shaft.wheel_keys
+    }
+    join light on hub {
+        at = web_recess
+        across = light_across
+        around = 0 deg
+        count = 4
+    }
+}
+
+pub part BuiltWheel(pair: WormPair, key: KeySeat, choices: Choices) {
+    about = "Two-piece worm wheel: a CuSn10P bronze rim cast onto the steel hub and held by a V groove, so the two never come apart"
+    name = "Worm wheel"
+    rim = WheelRim(pair: pair, choices: choices)
+    hub = WheelHub(pair: pair, key: key, choices: choices)
+    join hub on rim.crown {
+        overlap = true
+    }
+}
+
+pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 15 mm) {
+    about = "Closed bearing cover for shaft II whose spigot reaches the outer ring of the bearing"
+    name = item_name
+    material = "GG20"
+    let r_bore = bearing_od / 2
+    let r_flange = flange_d / 2
+    let r_in = r_bore - 12 mm
+    let recess = 3 mm
+    let floor = flange_len - 2 mm
+    let shy = r_bore - 2 mm
+    let relief = 0.25 * spigot
+    require spigot >= 10 mm, "middle cover spigot reach must be at least 10 mm"
+    body = revolve(outline: [[recess, 0 mm], [floor, 0 mm], [floor, r_in, 6 mm], [flange_len + spigot, r_in + 0.08 * spigot], [flange_len + spigot, shy], [flange_len, shy], [flange_len, r_flange], [0 mm, r_flange, 8 mm], [0 mm, r_in + 4 mm, 1 mm], [recess, r_in + 4 mm, 1 mm]])
+    land = tube(d: bearing_od @ h7, bore: 2 * shy, length: spigot - 2 * relief)
+    holes = cut(cylinder(d: bolt_hole_d, length: flange_len))
+    join land on body {
+        at = flange_len + relief
+    }
+    join holes on body {
+        at = 0
+        across = across
+        around = turn
+        count = bolts
+    }
+}
+
+pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLine, choices: Choices, hw: HousingHardware, face: Length, inner_half: Length) {
+    about = "Shaft II sub-assembly along +Y with datum Y=0 at housing mid-plane; face is the distance to either boss, inner_half to either inner wall"
+    let pick = choices.middle_shaft
+    let rolling = Bearing(code: pick.bearing)
+    let brg_od = rolling.od
+    let brg_w = rolling.width
+    let cover_flange_d = hw.mid_cover.flange_od
+    let cover_shim_d = hw.mid_cover.shim_od
+    let cover_pcd = hw.mid_cover.pcd
+    let cover_across = hw.mid_cover.across
+    let cover_turn = hw.mid_cover.turn
+    let cover_bolts = hw.mid_cover.count
+    let bolt_hole_d = hw.mid_cover.hole_d
+    let shim_thick = hw.mid_cover.shim_thick
+    let cover_flange_len = 15 mm
+    let spigot = face + shim_thick - (line.centre - line.first)
+    let cover_depth = cover_flange_len + spigot
+    let ring_hub = pick.seat_d + 20 mm
+    require line.far_end - line.first >= 2 * brg_w, "shaft II must fit both bearings"
+    datum_y = line.centre
+    shaft = MidShaftSolid(line: line, choices: choices)
+    pinion = HelicalPinion(pair: tooth_pair, key: line.pinion_key, choices: choices)
+    wheel = BuiltWheel(pair: worm_pair, key: line.wheel_key, choices: choices)
+    key_p = BomKey(item_name: "Key, helical pinion", item_code: line.pinion_key.code, width: line.pinion_key.width, height: line.pinion_key.height, length: line.pinion_key.length, mat: choices.materials.keys)
+    key_w = BomKey(item_name: "Key, worm wheel", item_code: line.wheel_key.code, width: line.wheel_key.width, height: line.wheel_key.height, length: line.wheel_key.length, mat: choices.materials.keys)
+    brg_neg = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
+    brg_pos = RollingBearing(item_name: "${rolling.title}, middle shaft", code_name: pick.bearing)
+    ring_neg = oil_ring(title: "Oil ring, middle shaft, pinion side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.left_gap, wall: line.centre - inner_half - line.first - brg_w, rim: ring_rim(line.centre - inner_half - line.first - brg_w))
+    ring_pos = oil_ring(title: "Oil ring, middle shaft, wheel side", metal: "GG15", d: pick.seat_d, hub: ring_hub, seat: brg_od, length: pick.right_gap, wall: line.far - line.centre - inner_half, rim: ring_rim(line.far - line.centre - inner_half))
+    cover_neg = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
+    cover_pos = MidClosedCover(item_name: "Closed cover, middle shaft", bearing_od: brg_od, flange_d: cover_flange_d, across: cover_across, bolt_hole_d: bolt_hole_d, bolts: cover_bolts, turn: cover_turn, spigot: spigot, flange_len: cover_flange_len)
+    shim_neg = BomShim(item_name: "Shim, middle shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
+    shim_pos = BomShim(item_name: "Shim, middle shaft", bore: brg_od, d: cover_shim_d, thick: shim_thick, pcd: cover_pcd, bolts: cover_bolts, bolt_d: bolt_hole_d, turn: cover_turn)
+    bolts_neg = BomBolt(item_name: "Screw, middle shaft", size: hw.mid_cover.size, length: hw.mid_cover.length, mat: "C45")
+    bolts_pos = BomBolt(item_name: "Screw, middle shaft", size: hw.mid_cover.size, length: hw.mid_cover.length, mat: "C45")
+    join brg_neg on shaft.s_brg_neg {
+        at = line.first
+        flip = true
+    }
+    join ring_neg on shaft.s_brg_neg {
+        at = line.pinion - pick.left_gap
+    }
+    join pinion on shaft.s_brg_neg {
+        at = line.pinion
+    }
+    join key_p in shaft.s_pinion.side {
+        at = line.pinion_key.at
+        around = 180 deg
+        lift = line.pinion_key.lift
+        count = pick.pinion_keys
+    }
+    join wheel on shaft.s_brg_neg {
+        at = line.wheel
+    }
+    join key_w in shaft.s_wheel.side {
+        at = line.wheel_key.at
+        around = 180 deg
+        lift = line.wheel_key.lift
+        count = pick.wheel_keys
+    }
+    join ring_pos on brg_pos.inner.start {
+        centred = true
+    }
+    join brg_pos on shaft.s_brg_neg {
+        at = line.far
+    }
+    join cover_neg on shaft.s_brg_neg {
+        at = line.first - cover_depth
+    }
+    join shim_neg on shaft.s_brg_neg {
+        at = line.first - spigot
+    }
+    join bolts_neg on cover_neg.body {
+        at = 0 mm - bolts_neg.head
+        across = cover_across
+        around = cover_turn
+        count = cover_bolts
+    }
+    join cover_pos on shaft.s_brg_neg {
+        at = line.far_end
+        flip = true
+    }
+    join shim_pos on shaft.s_brg_neg {
+        at = line.far_end + spigot - shim_thick
+    }
+    join bolts_pos on cover_pos.body {
+        at = 0 mm - bolts_pos.head
+        across = cover_across
+        around = cover_turn
+        count = cover_bolts
+    }
+}

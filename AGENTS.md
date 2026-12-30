@@ -1,6 +1,6 @@
 # gearbox
 
-A two-stage worm and helical gearbox, written in Arc. It takes 10.45 kW at 1,460 rpm from a motor through a belt, and turns a conveyor at about 14 rpm.
+A repository of four two-stage gearbox topologies written in Arc (`worm/`, `coaxial/`, `bevel/`, `split/`). The worked worm and helical reducer in `worm/` takes 10.45 kW at 1,460 rpm from a motor through a belt, and turns a conveyor at about 14 rpm.
 
 We build the agents that build the machines that build the world, so that more people get to build and more places get the pump. Its part: show that a machine an agent designs can answer to the same tables as one a person designs, and say so in public when it doesn't.
 
@@ -8,9 +8,14 @@ We build the agents that build the machines that build the world, so that more p
 
 | Path | Holds |
 | --- | --- |
-| `design` | the gearbox, in Arc (`arcl 0.1.0`). `assembly.arcl` holds `WormHelicalReducer(duty, choices)` and `Gearbox()` |
-| `design/calc` | duty, drive, fits, bearings, keys, shaft line, loads, and strength invariants |
-| `design/verify.arcl` | tests and property checks for the 20,000 h spec, compact second duty, and regressions |
+| `worm` | the worm and helical gearbox, in Arc 0.2. `assembly.arcl` holds `WormHelicalReducer(duty, choices)` and `Gearbox()` |
+| `calc` | sums every gearbox uses: duty, fits, bearings, keys, steel limits, helical and bevel teeth, loads, shaft fatigue; `worm`, `bevel` and `coaxial` link to it |
+| `worm/stage` | what only the worm gearbox has: drive, shaft line, loads and strength of its two stages |
+| `worm/verify.arcl` | tests, some over generated input, for the 20,000 h spec, compact second duty, and regressions |
+| `casing` | one cast housing that sizes itself round its shafts, seats and oil; `bevel/casing` and `coaxial/casing` link to it. It can hold a bearing seat between two shafts on one line |
+| `coaxial` | two-stage coaxial helical reducer topology |
+| `bevel` | two-stage bevel and helical reducer topology; `strength.arcl` proves it from power, speed and sizes, and `KnownFaults` names what it breaks |
+| `split` | two-stage split-input helical reducer topology |
 | `docs/bearing.md` | the mistake in our first version, with the sums |
 | `docs/limits.md` | what is not checked, what is close to a limit, and the known faults |
 | `docs/release.md` | how a version goes out |
@@ -27,7 +32,7 @@ We build the agents that build the machines that build the world, so that more p
 
 ## Rules
 
-- Every load follows from `motor_power` in `design/plan.arcl`. Change a load or a rule, not the number at the end.
+- Every load follows from `motor_power` in `worm/plan.arcl`. Change a load or a rule, not the number at the end.
 - `just verify` must pass, with strength proven. A check that is in the way is a finding, not an obstacle.
 - Say what is not checked. This is a worked example, not an approved design.
 - No comments in code. The reason for something goes in `docs`.

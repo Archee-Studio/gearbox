@@ -1,0 +1,57 @@
+use casing.plan.{MiddleSeat}
+
+use std.mcad.shape.{extrude}
+
+use std.paper.sheet.{Cad}
+
+pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Length, r: Length, from: Length = 0 mm, to: Length = 0 mm, near_r: Length = r, far_r: Length = r, left_r: Length = r, right_r: Length = r, plain: Bool = false, dashed: List<Text> = ["front"]) require r > 0 mm && wide > 2 * r && long > 4 * r, "the room is larger than its corner rounds" {
+    about = "Room inside a cast housing: rounded corners in every view and a floor that falls from one end to the other; the deeps are measured down from the open top; from and to leave out what lies before or behind them, near_r and far_r are the rounds of the back and the front end, left_r and right_r those between the floor and the two end walls, plain shows no hidden line"
+    open = r + 1 mm
+    let fall = (right_deep - left_deep) / long
+    let at_from = -left_deep - fall * from
+    let at_to = -left_deep - fall * to
+    let whole = [[0 mm, open], [0 mm, -left_deep, left_r], [long, -right_deep, right_r], [long, open]]
+    let first = [[0 mm, open], [0 mm, -left_deep, left_r], [to, at_to], [to, open]]
+    let last = [[from, open], [from, at_from], [long, -right_deep, right_r], [long, open]]
+    let middle = [[from, open], [from, at_from], [to, at_to], [to, open]]
+    line = if from > 0 mm && to > 0 mm { middle } else if to > 0 mm { first } else if from > 0 mm { last } else { whole }
+    hollow = cut(extrude(view: "front", length: wide, start_round: near_r, end_round: far_r, cad: Cad { hidden: !plain && dashed != [], views: dashed }, outline: line))
+}
+
+pub part DrainTrough(long: Length, wide: Length, left_deep: Length, right_deep: Length, low: Length, reach: Length, r: Length, right: Bool = false, dashed: List<Text> = ["front"]) require reach > 0 mm && low > min(left_deep, right_deep), "the trough lies below the floor of the room" {
+    about = "Hollow in the floor of a cast room in front of its drain hole: level at the depth low for reach from the end wall, then up a round slope to the floor of the room, whose deeps are those of its two ends"
+    let deep = if right { right_deep } else { left_deep }
+    let slope = (if right { left_deep - right_deep } else { right_deep - left_deep }) / long
+    let drop = low - deep - slope * reach
+    let far = reach + 2 * drop
+    let bend = max(1.5 * drop, r + 0.1 mm)
+    reach_out = far + bend
+    let over = r + 1 mm
+    top_at = deep - over
+    let sx = if right { -1 } else { 1 }
+    hollow = cut(extrude(view: "front", length: wide, cad: Cad { hidden: dashed != [], views: dashed }, outline: [[0 mm, over - deep], [0 mm, -low], [sx * reach, -low, bend], [sx * far, -deep - slope * far, bend], [sx * reach_out, -deep - slope * reach_out], [sx * reach_out, over - deep]]))
+}
+
+pub part SeatCorner(seat: MiddleSeat, deep: Length, fall: Ratio, shoulder: Bool, right: Bool = false, back: Bool = false) require deep > 1 mm, "the room is deeper than its open top" {
+    about = "Room beside one corner of the middle bearing seat, down to the sloped floor: the corner is round and may stand back by the shoulder; deep is the floor at the side of the seat, from where it rises by fall to the right"
+    let step = if shoulder { seat.shoulder } else { 0 mm }
+    let from = if back { seat.shoulder_right } else { seat.shoulder_left }
+    r = seat.corner
+    toe = step + r + 0.1 mm
+    long = 2 mm + (if shoulder { from + step } else { r + 1 mm })
+    lap = 1 mm
+    let sx = if right { -1 } else { 1 }
+    let sy = if back { -1 } else { 1 }
+    let deep_in = deep - sx * fall * toe
+    let flat = min(deep, deep_in) - 0.3 mm
+    let end = sy * (long - 2 mm)
+    let plain = [[-lap * sx, -2 mm * sy], [toe * sx, -2 mm * sy], [toe * sx, 0 mm], [0 mm, 0 mm, r], [0 mm, end], [-lap * sx, end - sy * (r - 1.5 mm)]]
+    let stepped = [[-lap * sx, -2 mm * sy], [toe * sx, -2 mm * sy], [toe * sx, 0 mm], [step * sx, 0 mm, r], [step * sx, from * sy], [0 mm, end], [-lap * sx, end - sy * (r - 1.5 mm)]]
+    room = cut(extrude(view: "top", length: flat + 1 mm, outline: if shoulder { stepped } else { plain }))
+    sole = cut(extrude(view: "front", length: long, outline: [[-lap * sx, 0.1 mm - flat], [-lap * sx, -deep - sx * fall * lap], [toe * sx, -deep_in], [toe * sx, 0.1 mm - flat]]))
+    join sole on room {
+        left = 0 mm
+        front = 0 mm
+        top = flat + 0.9 mm
+    }
+}

@@ -1,0 +1,80 @@
+use std.mcad.shape.{cylinder, extrude, revolve}
+
+use std.paper.sheet.{Cad}
+
+pub part CastFoot(long: Length, wide: Length, high: Length, body: Length, wall: Length, bolt_d: Length, hole_d: Length, pad_rise: Length = 0 mm, sole_round: Length = 5 mm, corner: Length, bolt_at: List<Length>, bolt_y: Length) require wide > body + 2 * wall, "the foot reaches past the walls" {
+    about = "Foot of a cast housing under its two side walls: rounded corners and edges, and a machined face for each foundation bolt, raised or sunk by pad_rise"
+    let out = wide / 2
+    wall_round = 0.45 * wall
+    spot_d = 2.25 * bolt_d
+    let up = max(pad_rise, 0 mm)
+    let q = min(0.6 * up, 0.3 * wall)
+    let pad_reach = spot_d / 2 + (if up > 0.4 * wall { 1 mm } else { q })
+    edge_round = min(0.8 * wall, out - bolt_y - pad_reach)
+    let rows = [out - bolt_y, out + bolt_y]
+    require high >= bolt_d, "the foot is at least one bolt diameter thick"
+    require edge_round >= 2 mm, "the pad of the foot bolt stands clear of the rounded edge of the foot; make the foot wider or bring the bolts closer"
+    slab = extrude(view: "top", length: high, start_round: sole_round, outline: [[0 mm, 0 mm, corner], [long, 0 mm, corner], [long, wide, corner], [0 mm, wide, corner]])
+    let r = 0.9999 * edge_round
+    soft_front = cut(extrude(view: "left", length: long + 2 mm, outline: [[1 mm, 1 mm], [1 mm, -edge_round], [0 mm, -edge_round], [0 mm, 0 mm, r], [-edge_round, 0 mm], [-edge_round, 1 mm]]))
+    soft_back = cut(extrude(view: "left", length: long + 2 mm, outline: [[-1 mm, 1 mm], [-1 mm, -edge_round], [0 mm, -edge_round], [0 mm, 0 mm, r], [edge_round, 0 mm], [edge_round, 1 mm]]))
+    join soft_front on slab {
+        centred = true
+        front = -1 mm
+        top = -1 mm
+    }
+    join soft_back on slab {
+        centred = true
+        back = -1 mm
+        top = -1 mm
+    }
+    let steep = [[0 mm, 0 mm], [0 mm, spot_d / 2 + 1 mm], [1 mm, spot_d / 2], [1.2 mm + up, spot_d / 2 - up - 0.2 mm], [1.2 mm + up, 0 mm]]
+    let low = [[0 mm, 0 mm], [0 mm, spot_d / 2 + q], [1 mm, spot_d / 2 + q], [1 mm, spot_d / 2, q], [1.2 mm + up, spot_d / 2], [1.2 mm + up, 0 mm]]
+    let flush = [[0 mm, 0 mm], [0 mm, spot_d / 2], [0.5 mm, spot_d / 2], [0.5 mm, 0 mm]]
+    pads = revolve(view: "top", outline: if up > 0.4 * wall { steep } else if up > 0 mm { low } else { flush })
+    spots = cut(if abs(pad_rise) > 0.1 mm { cylinder(view: "top", d: if up > 0.4 * wall { spot_d - 2 * up } else { spot_d }, length: 8 mm) })
+    holes = cut(cylinder(view: "top", d: hole_d, length: high + 20 mm))
+    join pads on slab {
+        left = bolt_at
+        front = rows
+        bottom = if up > 0 mm { high - 1 mm } else { high + pad_rise - 2 mm }
+        round = 0 mm
+    }
+    join spots on slab {
+        left = bolt_at
+        front = rows
+        bottom = high + pad_rise
+    }
+    join holes on slab {
+        left = bolt_at
+        front = rows
+        bottom = -2 mm
+    }
+}
+
+pub part FootMouth(r: Length, corner: Length, high: Length, wide: Length, lean: Ratio, right: Bool = false, dashed: List<Text> = ["front"]) require high > corner && wide > 2 * corner, "the hollow under the foot is larger than its corner rounds" {
+    about = "Cast round along the open end of the hollow under a foot: up both sides, round the two corners and along the roof; high and wide are the size of the hollow there, corner the round between its side and its roof, lean how fast it narrows inwards"
+    let sx = if right { -1 } else { 1 }
+    let lap = 1 mm
+    long = 1.2 * r
+    let deep = long * lean
+    roof = cut(extrude(view: "front", length: wide - 2 * corner, cad: Cad { hidden: dashed != [], views: dashed }, outline: [[-lap * sx, long], [0 mm, long], [0 mm, 0 mm, r], [long * sx, -deep], [long * sx, -lap], [-lap * sx, -lap]]))
+    front_side = cut(extrude(view: "top", length: high - corner + lap, outline: [[-lap * sx, lap], [-lap * sx, -long], [0 mm, -long], [0 mm, 0 mm, r], [long * sx, deep], [long * sx, lap]]))
+    back_side = cut(extrude(view: "top", length: high - corner + lap, outline: [[-lap * sx, -lap], [-lap * sx, long], [0 mm, long], [0 mm, 0 mm, r], [long * sx, -deep], [long * sx, -lap]]))
+    turns = cut(revolve(view: "left", outline: [[lap * sx, 0 mm], [lap * sx, corner + long], [0 mm, corner + long], [0 mm, corner, r], [-long * sx, corner - deep], [-long * sx, 0 mm]]))
+    join front_side on roof {
+        left = 0 mm
+        front = -corner - long
+        bottom = -high
+    }
+    join back_side on roof {
+        left = 0 mm
+        front = wide - corner - lap
+        bottom = -high
+    }
+    join turns on roof {
+        left = 0 mm
+        front = [0 mm, wide - 2 * corner]
+        bottom = lap - corner
+    }
+}

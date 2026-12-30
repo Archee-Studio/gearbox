@@ -1,0 +1,236 @@
+use calc.bearings.{bearing_bore_d, bearing_outer_d, bearing_width}
+
+use casing.cap.{MiddleCap, SeatCap}
+
+use casing.plan.{MiddleSeat, Seat}
+
+use common.{BomBolt, BomHubKeyway, BomKey, BomKeyway, BomShim}
+
+use std.mcad.bearings.rolling.{ball_bearing}
+
+use std.mcad.fasteners.bolt.{stud}
+
+use std.mcad.fasteners.nut.{nut}
+
+use std.mcad.fasteners.pin.{taper_pin}
+
+use std.mcad.fasteners.washer.{spring_washer}
+
+use std.mcad.fittings.{oil_ring}
+
+use std.mcad.seals.seal.{lip_seal}
+
+use std.mcad.shape.{Teeth, cylinder, involute, revolve, tube}
+
+use std.paper.sheet.{Cad}
+
+pub part OutShaftSolid() {
+    about = "Turned C45 output shaft III coaxial with shaft I carrying slow wheel z4 and 217 bearings"
+    name = "Output shaft (shaft III)"
+    material = "C45"
+    cad = Cad { whole: true, kind: "turned" }
+    s0 = cylinder(view: "front", d: 85 mm @ k6, length: 28.5 mm, start_chamfer: 1.5 mm)
+    s1 = cylinder(d: 90 mm, length: 16 mm)
+    s2 = cylinder(d: 95 mm @ k6, length: 109 mm)
+    s3 = cylinder(d: 100 mm, length: 10 mm)
+    s4 = cylinder(d: 90 mm, length: 17 mm)
+    s5 = cylinder(d: 85 mm @ k6, length: 108 mm)
+    s6 = cylinder(d: 80 mm @ k6, length: 58.8 mm, end_chamfer: 1.5 mm)
+    join s1 on s0.end
+    join s2 on s1.end
+    join s3 on s2.end
+    join s4 on s3.end
+    join s5 on s4.end
+    join s6 on s5.end
+    kw_w4 = BomKeyway(width: 25 mm, depth: 9 mm, length: 100 mm)
+    kw_out = BomKeyway(width: 25 mm, depth: 9 mm, length: 55.8 mm, open: "end")
+    join kw_w4 in s2.side {
+        at = 4.5 mm
+    }
+    join kw_out in s6.side {
+        at = 3 mm
+    }
+}
+
+pub part SlowWheel() {
+    about = "Webbed slow driven helical wheel z4=132, m_n=3, b=90, hub 144x110, 4x50 holes on PCD 256.2"
+    name = "Slow helical wheel"
+    code = "m3-z132-b90"
+    material = "C45"
+    module = 3 mm
+    teeth = 132
+    helix = 8.109614 deg
+    pitch_d = 400 mm
+    tip_d = 406 mm
+    let root_d = 392.5 mm
+    let rim_w = 90 mm
+    let hub_l = 110 mm
+    let rim_x0 = (hub_l - rim_w) / 2
+    let rim_x1 = rim_x0 + rim_w
+    let web_t = 27 mm
+    let web_x0 = (hub_l - web_t) / 2
+    let web_x1 = web_x0 + web_t
+    let r_hub = 72 mm
+    let r_hub_web = r_hub + web_x0 * tan(5 deg)
+    let r_rim = 185.65 mm
+    let r_rim_web = r_rim - (rim_x1 - web_x1) * tan(5 deg)
+    let r_root = root_d / 2
+    cad = Cad { circles: [pitch_d], kind: "toothed" }
+    body = revolve(outline: [[0 mm, 0 mm], [hub_l, 0 mm], [hub_l, r_hub, 2.5 mm], [web_x1, r_hub_web, 3 mm], [web_x1, r_rim_web, 3 mm], [rim_x1, r_rim, 2 mm], [rim_x1, r_root], [rim_x0, r_root], [rim_x0, r_rim, 2 mm], [web_x0, r_rim_web, 3 mm], [web_x0, r_hub_web, 3 mm], [0 mm, r_hub, 2.5 mm]])
+    bore_cut = cut(cylinder(d: 95 mm @ H7, length: hub_l, start_chamfer: 2.5 mm, end_chamfer: 2.5 mm))
+    crown = tube(d: tip_d, bore: root_d, length: rim_w, start_chamfer: 1 mm, end_chamfer: 1 mm, cad: Cad { hatch: false, slant: helix }, mesh: Teeth { section: involute(3 mm, 132, 0, helix), count: 132, twist: 2 * rim_w * tan(helix) / pitch_d * 1 rad })
+    light = cut(cylinder(d: 50 mm, length: web_t, start_fillet: 2 mm, end_fillet: 2 mm))
+    slot = BomHubKeyway(bore: 95 mm, width: 25 mm, hub_depth: 5.4 mm, length: hub_l)
+    join bore_cut, slot in body.start
+    join crown on body {
+        at = rim_x0
+    }
+    join light on body {
+        at = web_x0
+        across = 128.1 mm
+        around = 0 deg
+        count = 4
+    }
+}
+
+pub part MiddleSleeve() {
+    about = "Stepped steel sleeve nesting bearing 307 inside the 150 H7 middle coaxial housing bore"
+    name = "Middle bearing sleeve"
+    material = "CT3"
+    body = revolve(view: "front", outline: [[0 mm, 40 mm], [35.1 mm, 40 mm], [35.1 mm, 29 mm], [43 mm, 29 mm], [43 mm, 75 mm], [5.6 mm, 75 mm], [5.6 mm, 91.5 mm], [0 mm, 91.5 mm]])
+}
+
+pub part ThrustRing() {
+    about = "Annular thrust spacer ring between middle sleeve and bearing 217 outer ring"
+    name = "Middle thrust ring"
+    material = "CT3"
+    body = tube(d: 149.8 mm, bore: 118 mm, length: 8 mm)
+}
+
+pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Length) {
+    about = "Shaft III sub-assembly along -Y from Y=-91.5 mm to Y=-438.8 mm; high is the distance from the outer bearing to the face of its boss, depth the length of its seat, middle the way from the inner bearing to the mouth of the middle seat"
+    shaft = OutShaftSolid()
+    w4 = SlowWheel()
+    brg_l = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"), corner: 3 mm)
+    brg_r = ball_bearing(title: "Ball bearing 217", number: "217", d: bearing_bore_d("217"), outside: bearing_outer_d("217"), width: bearing_width("217"), corner: 3 mm)
+    ring_l = oil_ring(title: "Oil ring, shaft III, inner", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 15 mm, wall: middle)
+    ring_r = oil_ring(title: "Oil ring, shaft III, outer", d: 90 mm, hub: 102 mm, seat: seat.bore, length: 17 mm, wall: depth - high - 28 mm)
+    key_w4 = BomKey(item_name: "Key, slow wheel", item_code: "25x14x100", width: 25 mm, height: 14 mm, length: 100 mm)
+    key_out = BomKey(item_name: "Key, output coupling", item_code: "25x14x140", width: 25 mm, height: 14 mm, length: 55.8 mm, open: "end")
+    let shim_t = 1 mm
+    let face = 208.5 mm + high
+    cap_iii = SeatCap(item_name: "Open cap, shaft III", seat: seat, metal: "GX 15-32", spigot: high + shim_t, shaft_d: 85 mm, seal_d: 120 mm, seal_w: 12 mm, seat_fit: .D11)
+    seal_iii = lip_seal(title: "Oil seal, shaft III", d: 85 mm, outside: 120 mm, width: 12 mm)
+    shim_iii = BomShim(item_name: "Shim, shaft III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    bolts_iii = BomBolt(item_name: "Screw, cap III", size: .M10, length: 30 mm)
+    join brg_l on shaft.s0 {
+        at = 0.5 mm
+    }
+    join ring_l on brg_l.inner.end {
+        centred = true
+    }
+    join w4 on shaft.s0 {
+        at = 43.5 mm
+    }
+    join key_w4 in shaft.s2.side {
+        at = 4.5 mm
+        lift = 5 mm
+    }
+    join ring_r on brg_r.inner.start {
+        centred = true
+    }
+    join brg_r on shaft.s0 {
+        at = 180.5 mm
+    }
+    join cap_iii on shaft.s0 {
+        at = 208.5 mm
+        flip = true
+    }
+    join shim_iii on shaft.s0 {
+        at = face
+    }
+    join seal_iii on shaft.s0 {
+        at = face + shim_t + cap_iii.thick - seat.dish - 12 mm
+        flip = true
+    }
+    join bolts_iii in cap_iii.body.start {
+        lift = bolts_iii.head
+        r = seat.pcd / 2
+        around = seat.turn
+        count = seat.bolts
+    }
+    join key_out in shaft.s6.side {
+        at = 3 mm
+        lift = 5 mm
+    }
+}
+
+pub part MiddleSupportAssembly(seat: MiddleSeat) {
+    about = "Bearing support between the two shafts on one line: sleeve, thrust ring, split cap, M16x65 studs and 8x60 pins"
+    sleeve = MiddleSleeve()
+    thrust = ThrustRing()
+    cap = MiddleCap(item_name: "Middle bearing cap", seat: seat, metal: "GX 15-32")
+    studs = stud(size: .M16, length: 65 mm, into: seat.stud_deep, metal: "CT3")
+    studs_far = stud(size: .M16, length: 65 mm, into: seat.stud_deep, metal: "CT3")
+    nuts = nut(size: .M16, metal: "CT3")
+    nuts_far = nut(size: .M16, metal: "CT3")
+    washers = spring_washer(size: .M16, metal: "65Mn")
+    washers_far = spring_washer(size: .M16, metal: "65Mn")
+    pins = taper_pin(d: seat.pin_d, length: seat.pin_length, metal: "C45")
+    pins_far = taper_pin(d: seat.pin_d, length: seat.pin_length, metal: "C45")
+    let bolts = [seat.half - seat.bolt_x, seat.half + seat.bolt_x]
+    join thrust on sleeve.body {
+        at = 43 mm
+    }
+    join cap.crown on sleeve.body {
+        at = 5.6 mm
+    }
+    let near = seat.width / 2 - seat.skew
+    let far = seat.width / 2 + seat.skew
+    let bolt_a = seat.half - seat.bolt_x
+    let bolt_b = seat.half + seat.bolt_x
+    join studs in cap.ears.top {
+        left = bolt_a
+        front = near
+        centred = true
+        lift = 65 mm - seat.ear - 0.2 mm
+    }
+    join studs_far in cap.ears.top {
+        left = bolt_b
+        front = far
+        centred = true
+        lift = 65 mm - seat.ear - 0.2 mm
+    }
+    join washers on cap.ears.top {
+        left = bolt_a
+        front = near
+        centred = true
+    }
+    join washers_far on cap.ears.top {
+        left = bolt_b
+        front = far
+        centred = true
+    }
+    join nuts on cap.ears.top {
+        left = bolt_a
+        front = near
+        centred = true
+        lift = 3.5 mm
+    }
+    join nuts_far on cap.ears.top {
+        left = bolt_b
+        front = far
+        centred = true
+        lift = 3.5 mm
+    }
+    join pins in cap.ears.top {
+        left = bolt_a
+        front = far
+        lift = seat.pin_out
+    }
+    join pins_far in cap.ears.top {
+        left = bolt_b
+        front = near
+        lift = seat.pin_out
+    }
+}
