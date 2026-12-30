@@ -4,7 +4,7 @@ use std.mcad.fasteners.bolt.{bolt_nominal_dia}
 
 use std.mcad.fasteners.hole.{hole}
 
-use std.mcad.shape.{block, cylinder, revolve, tube}
+use std.mcad.shape.{block, cylinder, extrude, revolve, tube}
 
 use std.paper.sheet.{Cad}
 
@@ -67,7 +67,12 @@ pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
     cad = Cad { kind: "cast" }
     crown = tube(view: "front", d: 2 * seat.crown_r, bore: seat.bore, length: seat.width)
     half_cut = cut(block(length: 3 * seat.crown_r, width: seat.width + 10 mm, height: 2 * seat.crown_r))
-    ears = block(length: 2 * seat.half, width: seat.width, height: seat.ear, round: 6 mm, corners: ["upright"])
+    let end = 2 * seat.half
+    let wide = seat.width
+    let cut_in = 0.1 * wide
+    ears = extrude(view: "top", length: seat.ear, outline: [[0 mm, wide, 6 mm], [0 mm, 0.25 * wide], [cut_in, 0.15 * wide], [cut_in, 0 mm, 5 mm], [end, 0 mm, 6 mm], [end, 0.75 * wide], [end - cut_in, 0.85 * wide], [end - cut_in, wide, 5 mm]])
+    tab_left = block(length: 0.06 * wide, width: 0.1 * wide, height: seat.ear)
+    tab_right = block(length: 0.06 * wide, width: 0.1 * wide, height: seat.ear)
     bore = cut(cylinder(view: "front", d: seat.bore, length: seat.width))
     holes = hole(d: seat.hole, depth: seat.ear + 2 mm)
     holes_far = hole(d: seat.hole, depth: seat.ear + 2 mm)
@@ -77,6 +82,16 @@ pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
     }
     join ears on crown {
         centred = true
+        bottom = seat.crown_r + 0.2 mm
+    }
+    join tab_left on crown {
+        left = seat.crown_r - seat.half - 0.06 * wide
+        front = 0.488 * wide
+        bottom = seat.crown_r + 0.2 mm
+    }
+    join tab_right on crown {
+        left = seat.crown_r + seat.half
+        front = 0.488 * wide
         bottom = seat.crown_r + 0.2 mm
     }
     join bore in crown.start {

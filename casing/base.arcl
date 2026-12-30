@@ -67,9 +67,10 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let seat_r = m.x + m.half
     let seat_f = m.y - m.width / 2
     let seat_b = m.y + m.width / 2
+    let shoulder = 0.1 * m.width
     let band_f = seat_f - 3 mm
     let band_b = seat_b + 3 mm
-    let rooms_line = [[in_l, band_f], [in_r, band_f], [in_r, web_f, 8 mm], [seat_r, web_f, 3 mm], [seat_r, seat_f, 6 mm], [seat_l, seat_f, 6 mm], [seat_l, web_f, 3 mm], [slot_r, web_f, 3 mm], [slot_r, web_b, 3 mm], [seat_l, web_b, 3 mm], [seat_l, seat_b, 6 mm], [seat_r, seat_b, 6 mm], [seat_r, web_b, 3 mm], [in_r, web_b, 8 mm], [in_r, band_b], [in_l, band_b], [in_l, web_b, 8 mm], [slot_l, web_b, 3 mm], [slot_l, web_f, 3 mm], [in_l, web_f, 8 mm]]
+    let rooms_line = [[in_l, band_f], [in_r, band_f], [in_r, web_f, 8 mm], [seat_r, web_f, 3 mm], [seat_r, seat_f, 6 mm], [seat_l + step, seat_f, 5 mm], [seat_l + step, seat_f + 0.15 * m.width], [seat_l, seat_f + 0.25 * m.width], [seat_l, web_f, 3 mm], [slot_r, web_f, 3 mm], [slot_r, web_b, 3 mm], [seat_l, web_b, 3 mm], [seat_l, seat_b, 6 mm], [seat_r - step, seat_b, 5 mm], [seat_r - step, seat_b - 0.15 * m.width], [seat_r, seat_b - 0.25 * m.width], [seat_r, web_b, 3 mm], [in_r, web_b, 8 mm], [in_r, band_b], [in_l, band_b], [in_l, web_b, 8 mm], [slot_l, web_b, 3 mm], [slot_l, web_f, 3 mm], [in_l, web_f, 8 mm]]
     let band = m.used
     rooms = cut(if band { extrude(view: "top", length: 1 mm - p.foot_top, cad: Cad { hidden: true, views: p.dashed }, outline: rooms_line) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join rooms on walls {
