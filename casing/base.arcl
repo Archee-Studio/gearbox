@@ -225,6 +225,19 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         back = face
         top = 0 mm
     }
+    let web_h = 0.8 * min(a.boss_r, if c.used { c.boss_r } else { 10 mm })
+    web_l = if c.used { block(length: c.x - a.x, width: p.boss_reach, height: web_h) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) }
+    web_r = if c.used { block(length: b.x - c.x, width: p.boss_reach, height: web_h) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) }
+    join web_l on walls {
+        left = a.x - xl
+        front = face
+        top = 0 mm
+    }
+    join web_r on walls {
+        left = (if c.used { c.x } else { a.x }) - xl
+        front = face
+        top = 0 mm
+    }
     let lug_x = 2 * lug
     let lug_a_wide = p.lug_x[1] - p.lug_x[0] + 2 * p.lug_half
     let lug_b_wide = p.lug_x[3] - p.lug_x[2] + 2 * p.lug_half
