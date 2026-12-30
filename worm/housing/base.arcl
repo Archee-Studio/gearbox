@@ -78,7 +78,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     wall_round = fillet(r: 0.9 * r_wall, edges: ["walls.start walls.side1", "walls.end walls.side1", "walls.start walls.side4", "walls.end walls.side4"])
     let room_r = 0.6 * w
     let room_open = room_r + 1 mm
-    room = cut(extrude(view: "front", length: iw, start_round: room_r, end_round: room_r, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, room_open], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z, room_r], [gully_x0, core_sump_z, r_c25], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z, room_r], [core_right_x, room_open]]))
+    room = cut(extrude(view: "front", length: iw, start_round: room_r, end_round: room_r, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[x_left + w, room_open], [x_left + w, core_bend_z, r_wall], [core_left_x, core_sump_z, room_r], [gully_x0, core_sump_z, r_c25], [gully_x1, core_drain_z, r_c25], [core_right_x, core_drain_z], [core_right_x, room_open]]))
     join room on walls {
         left = w
         front = w
@@ -110,19 +110,16 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     }
     let recess_h = z_recess - z_bot
     let side_len = x_right - gully_x0
-    let strip = 0.4 * foot_len
+    let tub_r = 0.35 * w
+    let tub_in = gully_half - tub_r - 0.1 mm
+    let tub_z = recess_h - 0.5 * w
     let recess_line = [[-recess_half, 0 mm], [recess_half, 0 mm], [recess_half, recess_h, 0.6 * w], [-recess_half, recess_h, 0.6 * w]]
-    foot_recess = cut(extrude(view: "left", length: strip + w, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: recess_line))
-    foot_recess_right = cut(extrude(view: "left", length: gully_x0 - foot_x_left - strip - w, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: recess_line))
-    recess_front = cut(extrude(view: "left", length: side_len, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[gully_half, 0 mm], [recess_half, 0 mm], [recess_half, recess_h, 0.6 * w], [gully_half, recess_h]]))
-    recess_back = cut(extrude(view: "left", length: side_len, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[-recess_half, 0 mm], [-gully_half, 0 mm], [-gully_half, recess_h], [-recess_half, recess_h, 0.6 * w]]))
+    foot_recess = cut(extrude(view: "left", length: gully_x0 - foot_x_left + w, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: recess_line))
+    recess_front = cut(extrude(view: "left", length: side_len, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[tub_in, 0 mm], [recess_half, 0 mm], [recess_half, recess_h, 0.6 * w], [gully_half, recess_h], [gully_half, tub_z, tub_r], [tub_in, tub_z]]))
+    recess_back = cut(extrude(view: "left", length: side_len, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[-recess_half, 0 mm], [-tub_in, 0 mm], [-tub_in, tub_z], [-gully_half, tub_z, tub_r], [-gully_half, recess_h], [-recess_half, recess_h, 0.6 * w]]))
     gully_under = cut(extrude(view: "front", length: 2 * gully_half, cad: Cad { hidden: true, views: ["front"], dims: false }, outline: [[gully_x0, z_bot], [gully_x0, z_recess], [gully_x1, z_recess - 0.5 * w, r_c25], [x_right, z_recess - 0.5 * w], [x_right, z_bot]]))
     join foot_recess in sole.bottom {
         left = -w
-        centred = true
-    }
-    join foot_recess_right in sole.bottom {
-        left = strip + w
         centred = true
     }
     join recess_front on sole {
