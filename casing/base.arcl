@@ -101,12 +101,12 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let fall = (p.floor_right - p.floor_left) / (p.length - 2 * w)
     let roof_left = p.floor_left - w - fall * w - p.ground
     let roof_right = p.floor_right - w + fall * w - p.ground
-    let sink = 0.25 * w
+    let sink = p.drain_dip
     let drain_at = p.drain_z - p.ground - sink
     let sump = drain_at - plug_d / 2
     let land = if p.drain_foot > 0 mm { 3.8 * w } else { 3 * w }
     land_width = if p.drain_foot > 0 mm { p.drain_foot } else { 4.2 * w }
-    let well_width = 2.6 * w
+    let well_width = p.inner_width
     let axis_y = half + p.axis_y
     let near_long = axis_y - land_width / 2 - w
     let far_long = p.body_width - w - axis_y - land_width / 2
@@ -139,12 +139,16 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     }
     let tall = sink + 4 * w * abs(fall) + 0.3 mm
     let well_long = land - w
-    let well_left = [[0 mm, 0 mm], [0 mm, tall], [well_long + tall, tall], [well_long, 0 mm]]
-    let well_right = [[0 mm, tall], [tall, 0 mm], [well_long + tall, 0 mm], [well_long + tall, tall]]
+    let run = 2 * tall
+    let bend = 1.5 * tall
+    let cap = tall + 2 * w
+    let well_total = well_long + run + tall
+    let well_left = [[0 mm, 0 mm], [0 mm, cap], [well_total, cap], [well_total, tall], [well_long + run, tall, bend], [well_long, 0 mm, bend]]
+    let well_right = [[well_total, 0 mm], [well_total, cap], [0 mm, cap], [0 mm, tall], [well_total - well_long - run, tall, bend], [well_total - well_long, 0 mm, bend]]
     well = cut(extrude(view: "front", length: well_width, cad: Cad { hidden: true, views: p.dashed }, outline: if p.drain_right { well_right } else { well_left }))
     join well on walls {
-        left = if p.drain_right { p.length - w - well_long - tall } else { w }
-        front = axis_y - well_width / 2
+        left = if p.drain_right { p.length - w - well_total } else { w }
+        front = w
         bottom = sump
     }
     let dip_to = seat_l - in_l - 1 mm
