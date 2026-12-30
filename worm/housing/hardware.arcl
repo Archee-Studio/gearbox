@@ -134,15 +134,15 @@ pub part SealSpec(shaft_d: Length, given_od: Length = 0 mm, given_width: Length 
     require outer_d > bore, "seal outer_d must exceed bore"
 }
 
-pub part PinSpec(flange_bolt_d: Length, grip: Length = 35 mm, given_d: Length = 0 mm, given_len: Length = 0 mm, given_hole_d: Length = 0 mm) {
-    about = "Housing locating taper pin (1:50)"
+pub part PinSpec(flange_bolt_d: Length, grip: Length = 35 mm, given_d: Length = 0 mm, given_len: Length = 0 mm) {
+    about = "Housing locating taper pin (1:50); its thick end stands proud of the lid"
     d = or_len(given_d, taper_pin_d(flange_bolt_d))
     length = or_len(given_len, standard_bolt_len(max(grip, 3 * d)))
     thick_d = taper_pin_large_dia(d, length)
-    hole_d = or_len(given_hole_d, d)
+    proud = 1 mm
 }
 
-pub part HardwareChoices(foundation_d: Length = 0 mm, foot_hole_d: Length = 0 mm, foot_hole_depth: Length = 0 mm, spotface_d: Length = 0 mm, spotface_depth: Length = 0 mm, lug_d: Length = 0 mm, lug_len: Length = 0 mm, lug_hole_depth: Length = 0 mm, flange_d: Length = 0 mm, flange_len: Length = 0 mm, flange_depth_base: Length = 0 mm, flange_depth_lid: Length = 0 mm, pin_d: Length = 0 mm, pin_len: Length = 0 mm, pin_hole_d: Length = 0 mm, pin_depth_base: Length = 0 mm, pin_depth_lid: Length = 0 mm, jack_d: Length = 0 mm, jack_len: Length = 0 mm, jack_nut_h: Length = 0 mm, win_d: Length = 0 mm, win_len: Length = 0 mm, win_tap: Length = 0 mm, win_drill: Length = 0 mm, worm_d: Length = 0 mm, worm_n: Count = 0, worm_pcd: Length = 0 mm, worm_od: Length = 0 mm, worm_len: Length = 0 mm, worm_tap: Length = 0 mm, worm_shim: Length = 0 mm, worm_cart_shim: Length = 0 mm, mid_d: Length = 0 mm, mid_n: Count = 0, mid_pcd: Length = 0 mm, mid_od: Length = 0 mm, mid_len: Length = 0 mm, mid_tap: Length = 0 mm, mid_shim: Length = 0 mm, out_d: Length = 0 mm, out_n: Count = 0, out_pcd: Length = 0 mm, out_od: Length = 0 mm, out_shim_od: Length = 0 mm, out_len: Length = 0 mm, out_tap: Length = 0 mm, out_shim: Length = 0 mm, worm_seal_od: Length = 0 mm, worm_seal_w: Length = 0 mm, out_seal_od: Length = 0 mm, out_seal_w: Length = 0 mm) {
+pub part HardwareChoices(foundation_d: Length = 0 mm, foot_hole_d: Length = 0 mm, foot_hole_depth: Length = 0 mm, spotface_d: Length = 0 mm, spotface_depth: Length = 0 mm, lug_d: Length = 0 mm, lug_len: Length = 0 mm, lug_hole_depth: Length = 0 mm, flange_d: Length = 0 mm, flange_len: Length = 0 mm, flange_depth_base: Length = 0 mm, flange_depth_lid: Length = 0 mm, pin_d: Length = 0 mm, pin_len: Length = 0 mm, pin_depth_base: Length = 0 mm, jack_d: Length = 0 mm, jack_len: Length = 0 mm, jack_nut_h: Length = 0 mm, win_d: Length = 0 mm, win_len: Length = 0 mm, win_tap: Length = 0 mm, win_drill: Length = 0 mm, worm_d: Length = 0 mm, worm_n: Count = 0, worm_pcd: Length = 0 mm, worm_od: Length = 0 mm, worm_len: Length = 0 mm, worm_tap: Length = 0 mm, worm_shim: Length = 0 mm, worm_cart_shim: Length = 0 mm, mid_d: Length = 0 mm, mid_n: Count = 0, mid_pcd: Length = 0 mm, mid_od: Length = 0 mm, mid_len: Length = 0 mm, mid_tap: Length = 0 mm, mid_shim: Length = 0 mm, out_d: Length = 0 mm, out_n: Count = 0, out_pcd: Length = 0 mm, out_od: Length = 0 mm, out_shim_od: Length = 0 mm, out_len: Length = 0 mm, out_tap: Length = 0 mm, out_shim: Length = 0 mm, worm_seal_od: Length = 0 mm, worm_seal_w: Length = 0 mm, out_seal_od: Length = 0 mm, out_seal_w: Length = 0 mm) {
     about = "Optional housing hardware overrides; zero selects standard sizing rules"
 }
 
@@ -164,9 +164,8 @@ pub part HousingHardware(centre: Length, worm_bearing_od: Length, mid_bearing_od
     flange = FastenerSpec(size: d3_s, length: or_len(c.flange_len, bolt_stack_len(d3_s, flange_grip)))
     flange_hole_depth_base = or_len(c.flange_depth_base, 22 mm)
     flange_hole_depth_lid = or_len(c.flange_depth_lid, 20 mm)
-    pin = PinSpec(flange_bolt_d: d3_d, grip: flange_grip, given_d: c.pin_d, given_len: c.pin_len, given_hole_d: c.pin_hole_d)
+    pin = PinSpec(flange_bolt_d: d3_d, grip: flange_grip, given_d: c.pin_d, given_len: c.pin_len)
     pin_hole_depth_base = or_len(c.pin_depth_base, 22 mm)
-    pin_hole_depth_lid = or_len(c.pin_depth_lid, 20 mm)
     let j_s = if c.jack_d > 0 mm { bolt_of_d(c.jack_d) } else { d3_s }
     jack = FastenerSpec(size: j_s, length: or_len(c.jack_len, standard_bolt_len(2 * bolt_nominal_dia(j_s) + 5 mm)))
     jack_nut_height = or_len(c.jack_nut_h, nut_height_jam(bolt_nut_size(j_s)))

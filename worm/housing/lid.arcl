@@ -4,6 +4,8 @@ use housing.layout.{HousingLayout}
 
 use std.mcad.fasteners.hole.{hole, tapped_hole}
 
+use std.mcad.fasteners.pin.{taper_pin_hole}
+
 use std.mcad.shape.{Arc, block, cylinder, extrude, fillet, revolve}
 
 use std.paper.sheet.{Cad, Thread}
@@ -459,8 +461,8 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     }
     lug_holes = hole(d: hw.lug.hole_d, depth: hw.lug_hole_depth)
     end_holes = hole(d: hw.flange.hole_d, depth: hw.flange_hole_depth_lid)
-    pin_hole_l = hole(d: hw.pin.hole_d, depth: hw.pin_hole_depth_lid)
-    pin_hole_r = hole(d: hw.pin.hole_d, depth: hw.pin_hole_depth_lid)
+    pin_hole_l = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: lh, sunk: hw.pin.proud)
+    pin_hole_r = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: lh, sunk: hw.pin.proud)
     jack_hole = cut(cylinder(d: hw.jack.d, length: hw.flange_hole_depth_lid, cad: Cad { thread: Thread { size: "${hw.jack.size}", pitch: hw.jack.pitch } }))
     join lug_holes in rim.bottom {
         from = walls
@@ -472,12 +474,12 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
         left = [layout.end_x[0] + xs, layout.end_x[1] + xs]
         front = layout.end_y
     }
-    join pin_hole_l in rim.bottom {
+    join pin_hole_l in rim.top {
         from = walls
         left = layout.pin_l_x + xs
         front = layout.pin_l_y
     }
-    join pin_hole_r in rim.bottom {
+    join pin_hole_r in rim.top {
         from = walls
         left = layout.pin_r_x + xs
         front = layout.pin_r_y

@@ -147,11 +147,13 @@ pub part WheelHub(pair: WormPair, key: KeySeat, choices: Choices) {
 }
 
 pub part BuiltWheel(pair: WormPair, key: KeySeat, choices: Choices) {
-    about = "Two-piece worm wheel: CuSn10P bronze rim shrunk onto steel hub"
+    about = "Two-piece worm wheel: a CuSn10P bronze rim cast onto the steel hub and held by a V groove, so the two never come apart"
     name = "Worm wheel"
     rim = WheelRim(pair: pair, choices: choices)
     hub = WheelHub(pair: pair, key: key, choices: choices)
-    join hub on rim.crown
+    join hub on rim.crown {
+        overlap = true
+    }
 }
 
 pub part MidClosedCover(item_name: Text, bearing_od: Length, flange_d: Length, across: Length, bolt_hole_d: Length, bolts: Count, turn: Angle, spigot: Length, flange_len: Length = 15 mm) {

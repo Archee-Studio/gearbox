@@ -90,6 +90,7 @@ test "doubling motor power breaks belts, worm, gears, bearings and shafts" {
     require !r.proof.gears.ok, "helical gears pit at 2x motor_power"
     require !r.proof.coupling.ok, "coupling overloaded at 2x motor_power"
     require !r.proof.all_keys_ok, "keys crush at 2x motor_power"
+    require !r.proof.twist_ok && !r.output_line.twist_ok, "the end of the output shaft is too thin at 2x motor_power"
     require !r.proof.all_shafts_ok, "shaft fatigue drops below 1.5 at 2x motor_power"
     require !r.worm_loads.fixed_life.ok, "worm thrust bearing fails 20,000 h at 2x motor_power"
 }

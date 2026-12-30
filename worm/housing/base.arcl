@@ -4,6 +4,8 @@ use housing.layout.{HousingLayout}
 
 use std.mcad.fasteners.hole.{hole, tapped_hole}
 
+use std.mcad.fasteners.pin.{taper_pin_hole}
+
 use std.mcad.shape.{Arc, block, cylinder, extrude, fillet}
 
 use std.paper.sheet.{Cad, Thread}
@@ -346,8 +348,8 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
     }
     lug_holes = hole(d: hw.lug.hole_d, depth: hw.lug_hole_depth)
     end_holes = hole(d: hw.flange.hole_d, depth: hw.flange_hole_depth_base)
-    pin_hole_l = hole(d: hw.pin.hole_d, depth: hw.pin_hole_depth_base)
-    pin_hole_r = hole(d: hw.pin.hole_d, depth: hw.pin_hole_depth_base)
+    pin_hole_l = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: hw.pin_hole_depth_base, sunk: hw.pin.proud + layout.lid_rim_h)
+    pin_hole_r = taper_pin_hole(d: hw.pin.d, length: hw.pin.length, depth: hw.pin_hole_depth_base, sunk: hw.pin.proud + layout.lid_rim_h)
     join lug_holes in rim.top {
         from = walls
         left = layout.lug_bolt_x

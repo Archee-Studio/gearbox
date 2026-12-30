@@ -162,7 +162,8 @@ pub part ReducerStrength(duty: Duty, drive: Drive, worm_pair: WormPair, tooth_pa
     all_shafts_ok = worm_shaft_ok && middle_shaft_ok && output_shaft_ok
     all_keys_ok = worm_line.key.ok && middle_line.pinion_key.ok && middle_line.wheel_key.ok && output_line.gear_key.ok && output_line.end_key.ok
     all_bearings_ok = worm_loads.fixed_life.ok && worm_loads.far_life.ok && middle_loads.life.ok && output_loads.life.ok
-    ok = belt.ok && worm.ok && oil.ok && gears.ok && coupling.ok && all_shafts_ok && all_keys_ok && all_bearings_ok
+    twist_ok = worm_line.twist_ok && middle_line.twist_ok && output_line.twist_ok
+    ok = belt.ok && worm.ok && oil.ok && gears.ok && coupling.ok && twist_ok && all_shafts_ok && all_keys_ok && all_bearings_ok
     require !enforce || known.belt || belt.ok, "the belts slip, run too fast or grip too little of the small pulley"
     require !enforce || worm.ok, "the bronze worm wheel wears, pits or breaks before the wanted life"
     require !enforce || oil.ok, "the oil runs hotter than its limit"
@@ -175,6 +176,9 @@ pub part ReducerStrength(duty: Duty, drive: Drive, worm_pair: WormPair, tooth_pa
     require !enforce || known.far_bearing || worm_loads.far_life.ok per "ISO 281:2007#5", "the far bearing of shaft I wears out before the wanted life"
     require !enforce || known.middle_bearings || middle_loads.life.ok per "ISO 281:2007#5", "a bearing of shaft II wears out before the wanted life"
     require !enforce || known.output_bearings || output_loads.life.ok per "ISO 281:2007#5", "a bearing of shaft III wears out before the wanted life"
+    require !enforce || worm_line.twist_ok, "the end of the worm shaft is too thin for its torque"
+    require !enforce || middle_line.twist_ok, "the middle shaft is too thin for its torque"
+    require !enforce || output_line.twist_ok, "the end of the output shaft is too thin for its torque"
     require !enforce || known.keys || all_keys_ok, "a key is crushed"
     require !enforce || known.worm_shaft || worm_shaft_ok, "shaft I breaks by fatigue"
     require !enforce || known.middle_shaft || middle_shaft_ok, "shaft II breaks by fatigue"
