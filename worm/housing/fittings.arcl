@@ -108,7 +108,16 @@ pub part DrainPlug(thread_d: Length = 20 mm, pitch: Length = 1.5 mm, thread_len:
     undercut = cylinder(d: thread_d - 2.5 mm, length: 2.5 mm, view: "right")
     flange = cylinder(d: flange_d, length: flange_len, view: "right")
     head = extrude(view: "right", length: head_len, outline: hex(hex_af), cad: Cad { hex: hex_af })
-    join body, undercut, flange, head
+    join undercut on body.end {
+        centred = true
+    }
+    join flange on undercut.end {
+        centred = true
+    }
+    join head on flange.end {
+        centred = true
+        angle = 30 deg
+    }
 }
 
 pub part DrainGasket(thread_d: Length = 20 mm, od: Length = 30 mm, thick: Length = 2.6 mm) {
