@@ -1,35 +1,49 @@
+use casing.boss.{SeatBoss}
+
 use std.mcad.shape.{extrude}
 
-pub part CastRib(t: Length, high: Length, deep: Length, tip: Length = 0 mm, r: Length = 4 mm, down: Bool = false, back: Bool = false, square: Bool = false, early: Length = 0 mm, lean: Angle = 0 deg) require t > 0 mm && high > 2 * r && (down || deep > tip), "a rib is higher than its two rounds, and the one on a lid grows towards the boss" {
-    about = "Cast rib between a boss and a wall: it runs into both with a round, and its edge slopes from deep at the boss to tip at the far end; down puts the boss on top; square leaves out the round at the boss, early lets the edge reach a wall that much before the end of the round; lean is the draft of the boss: the rib runs on into its narrower face"
+pub part CastRib(boss: SeatBoss, t: Length, end: Length, tip: Length = 0 mm, r: Length = 4 mm, down: Bool = false, back: Bool = false, square: Bool = false) require t > 0 mm && end > boss.r + 3 * r, "a rib is higher than its two rounds" {
+    about = "Cast rib between a boss and the wall: its edge runs in one straight line from the outer corner of the boss to the far end, which is end away from the axis and tip deep; it runs into both with a round, and the round at the boss leans with it; down puts the boss on top, square leaves out the round at the boss"
     let h = t / 2
+    let reach = boss.reach
     let s = h + r + 0.05 mm
-    let e = 2 mm
-    wide = max(deep, tip)
-    let far = wide + 2 * e
+    let foot = sqrt(boss.r * boss.r - s * s)
+    let foot_face = sqrt(boss.face * boss.face - s * s)
+    let lean = atan((foot - foot_face) / reach)
+    let lap = 1 mm
+    let inside = min(foot_face, sqrt(boss.face * boss.face - h * h)) - lap
+    let corner = (if tip > reach { boss.r } else { boss.face }) - inside
+    let past = end - inside
+    wide = max(reach, tip)
+    let far = wide + 4 * lap
     let m = if back { -1 } else { 1 }
-    let blend = 20 mm
-    let run = blend * tan(atan2((deep - tip) / (1 mm), high / (1 mm)) / 2)
-    let seat = high + e
-    let leans = lean > 0 deg
-    lap = e + wide * tan(lean)
-    let past = high + lap
-    let top = high - run - early
-    let both = [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, high, r], [-s, high], [-s, seat], [s, seat], [s, high], [h, high, r], [h, 0 mm, r], [s, 0 mm], [s, -e]]
-    let lean_down = [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, high, r], [-s, high], [-h, past], [h, past], [s, high], [h, high, r], [h, 0 mm, r], [s, 0 mm], [s, -e]]
-    let lean_up = [[-h, -lap], [-s, 0 mm], [-h, 0 mm, r], [-h, high, r], [-s, high], [-s, seat], [s, seat], [s, high], [h, high, r], [h, 0 mm, r], [s, 0 mm], [h, -lap]]
-    let upper = [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, past], [h, past], [h, 0 mm, r], [s, 0 mm], [s, -e]]
-    let lower = [[-h, -lap], [-h, high, r], [-s, high], [-s, seat], [s, seat], [s, high], [h, high, r], [h, -lap]]
-    flares = extrude(view: "front", length: wide + 1 mm, outline: if !square && leans { if down { lean_down } else { lean_up } } else if !square { both } else if down { upper } else { lower })
-    let bite = 1 mm - lap
-    let near = deep - (deep - tip) * bite / high
-    let lid_wall = [[m * far, high + 30 mm], [m * 0 mm, high + 30 mm], [m * 0 mm, top, blend], [m * near, bite], [m * far, bite]]
-    let lid_ledge = [[m * far, high + 2 * e], [m * tip, high + 2 * e], [m * tip, high], [m * near, bite], [m * far, bite]]
-    let to_foot = [[m * far, high - bite], [m * near, high - bite], [m * tip, 0 mm], [m * far, 0 mm]]
-    edge = cut(extrude(view: "left", length: 2 * s + 2 mm, outline: if down { to_foot } else if tip > 0 mm { lid_ledge } else { lid_wall }))
+    half = s
+    from = if down { 0 mm - end - 2 * lap } else { inside }
+    let upper = [[-h, 0 mm], [-h, past, r], [-s, past], [-s, past + 2 * lap], [s, past + 2 * lap], [s, past], [h, past, r], [h, 0 mm]]
+    let lower = [[-s, -2 * lap], [-s, 0 mm], [-h, 0 mm, r], [-h, past], [h, past], [h, 0 mm, r], [s, 0 mm], [s, -2 * lap]]
+    flares = extrude(view: "front", length: wide + lap, outline: if down { lower } else { upper })
+    let sn = sin(lean)
+    let cs = cos(lean)
+    let long = reach / cs + lap
+    let rise = [[-s, -2 * lap], [-s, 0 mm], [-h, 0 mm, r], [-h, 2 * r], [h, 2 * r], [h, 0 mm, r], [s, 0 mm], [s, -2 * lap]]
+    let hang = [[-s, 2 * lap], [-s, 0 mm], [-h, 0 mm, r], [-h, -2 * r], [h, -2 * r], [h, 0 mm, r], [s, 0 mm], [s, 2 * lap]]
+    let sunk = 0.08 * r
+    root = if !square { extrude(view: "front", length: long, outline: if down { hang } else { rise }) }
+    let out = if back { lap - lap * cs - 2 * lap * sn } else { wide - reach - 2 * r * sn }
+    join root on flares {
+        centred = true
+        front = out
+        bottom = if down { past + inside - foot + sunk + 2 * lap - lap * sn - 2 * r * cs } else { foot - inside - sunk - (long - lap) * sn - 2 * lap * cs }
+        tilt = if back == down { lean } else { -lean }
+    }
+    let blend = r
+    let run = blend * tan(atan2(reach / (1 mm), (past - corner) / (1 mm)) / 2)
+    let to_wall = [[m * far, past + 30 mm], [0 mm, past + 30 mm], [0 mm, past - run, blend], [m * reach, corner], [m * reach, -lap], [m * far, -lap]]
+    let to_foot = [[m * far, past + lap], [m * reach, past + lap], [m * reach, past - corner], [m * tip, 0 mm], [m * far, 0 mm]]
+    edge = cut(extrude(view: "left", length: 2 * s + 2 mm, outline: if down { to_foot } else { to_wall }))
     join edge on flares {
         centred = true
-        front = if back { 1 mm + min(tip, near) } else { wide - far }
-        bottom = if down { e } else { 1 mm }
+        front = if back { lap + (if down { min(tip, reach) } else { 0 mm }) } else { wide - far }
+        bottom = if down { 2 * lap } else { -lap }
     }
 }
