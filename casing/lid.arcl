@@ -296,13 +296,11 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         left = eye_out_l - x0
         centred = true
         top = 0 mm
-        round = 0 mm
     }
     join eye_right on walls {
         left = if p.round_roof { p.last.x - x0 } else { p.right_top - p.roof_run - x0 }
         centred = true
         top = 0 mm
-        round = 0 mm
     }
     join eye_left_hole in eye_left.front {
         from = walls
