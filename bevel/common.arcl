@@ -67,7 +67,7 @@ pub part BomHubKeyway(bore: PositiveLen, width: PositiveLen, hub_depth: Positive
     about = "Hub keyway slot along the bore axis"
     let y = width / 2
     let z = bore / 2 + hub_depth
-    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, -z], [y, -z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.02 mm, -0.02 mm], height: [0.2 mm, 0 mm] } }))
+    pocket = cut(extrude(outline: [[y, 0 mm], [-y, 0 mm], [-y, z], [y, z]], length: length, cad: Cad { tolerances: Tolerances { width: [0.02 mm, -0.02 mm], height: [0.2 mm, 0 mm] } }))
 }
 
 pub part AngularBearingPart(item_name: Text, code_name: Text, d: PositiveLen, od: PositiveLen, w: PositiveLen, contact: Angle = 25 deg, corner: Length = 1.5 mm) {

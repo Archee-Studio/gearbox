@@ -2,7 +2,7 @@ use casing.boss.{BoltLug, SeatBoss}
 
 use casing.eye.{EyeFoot}
 
-use casing.plan.{CasingPlan}
+use casing.plan.{CasingPlan, end_boss_line}
 
 use casing.rib.{CastRib}
 
@@ -226,7 +226,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dra
         bottom = 0 mm
     }
     let end_half = e.side / 2
-    end_boss = if e.used { block(length: e.face - xr + 1 mm, width: e.side, height: end_half) }
+    end_boss = if e.used { extrude(view: "top", length: end_half, outline: end_boss_line(e, xr - 1 mm, p.lug_bolt)) }
     end_lugs = if e.used { block(length: lug_wide, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height - p.rim_up, round: 4 mm, corners: ["left top", "right top"]) }
     end_bore = cut(if e.used { cylinder(view: "right", d: e.bore @ H7, length: e.face - xr + 3 * w) })
     join end_boss on walls {

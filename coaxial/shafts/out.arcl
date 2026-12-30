@@ -188,8 +188,8 @@ pub part MiddleSupportAssembly(seat: MiddleSeat) {
     nuts_far = nut(size: .M16, metal: "CT3")
     washers = spring_washer(size: .M16, metal: "65Mn")
     washers_far = spring_washer(size: .M16, metal: "65Mn")
-    pins = taper_pin(d: 8 mm, length: 60 mm, metal: "C45")
-    pins_far = taper_pin(d: 8 mm, length: 60 mm, metal: "C45")
+    pins = taper_pin(d: seat.pin_d, length: seat.pin_length, metal: "C45")
+    pins_far = taper_pin(d: seat.pin_d, length: seat.pin_length, metal: "C45")
     let bolts = [seat.half - seat.bolt_x, seat.half + seat.bolt_x]
     join thrust on sleeve.body {
         at = 43 mm
@@ -238,11 +238,11 @@ pub part MiddleSupportAssembly(seat: MiddleSeat) {
     join pins in cap.ears.top {
         left = bolt_a
         front = far
-        lift = 2 mm
+        lift = seat.pin_out
     }
     join pins_far in cap.ears.top {
         left = bolt_b
         front = near
-        lift = 2 mm
+        lift = seat.pin_out
     }
 }

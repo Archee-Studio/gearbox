@@ -79,6 +79,8 @@ pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
     bore = cut(cylinder(view: "front", d: seat.bore, length: seat.width))
     holes = hole(d: seat.hole, depth: seat.ear + 2 mm)
     holes_far = hole(d: seat.hole, depth: seat.ear + 2 mm)
+    pin_holes = cut(revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, seat.pin_split], [seat.ear, seat.pin_head], [seat.ear, 0 mm]]))
+    pin_holes_far = cut(revolve(view: "top", outline: [[0 mm, 0 mm], [0 mm, seat.pin_split], [seat.ear, seat.pin_head], [seat.ear, 0 mm]]))
     join half_cut on crown {
         centred = true
         bottom = 0.2 mm - seat.crown_r
@@ -108,6 +110,16 @@ pub part MiddleCap(item_name: Text, seat: MiddleSeat, metal: Text) {
     join holes_far in ears.top {
         left = seat.half + seat.bolt_x
         front = seat.width / 2 + seat.skew
+        centred = true
+    }
+    join pin_holes in ears.top {
+        left = seat.half - seat.bolt_x
+        front = seat.width / 2 + seat.skew
+        centred = true
+    }
+    join pin_holes_far in ears.top {
+        left = seat.half + seat.bolt_x
+        front = seat.width / 2 - seat.skew
         centred = true
     }
 }

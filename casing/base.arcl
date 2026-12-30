@@ -2,7 +2,7 @@ use casing.boss.{BoltLug, SeatBoss}
 
 use casing.foot.{CastFoot}
 
-use casing.plan.{CasingPlan}
+use casing.plan.{CasingPlan, end_boss_line}
 
 use casing.rib.{CastRib}
 
@@ -400,7 +400,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         top = 0 mm
     }
     let end_half = e.side / 2
-    end_boss = if e.used { block(length: e.face - xr + 1 mm, width: e.side, height: end_half) }
+    end_boss = if e.used { extrude(view: "top", length: end_half, outline: end_boss_line(e, xr - 1 mm, p.lug_bolt)) }
     end_lugs = if e.used { block(length: lug_x, width: 2 * (e.bolt_y + 0.9 * p.lug_d), height: p.lug_height - p.rim_down, round: 4 mm, corners: ["left bottom", "right bottom"]) }
     end_rib = if e.used { extrude(view: "front", length: p.eye_width, outline: [[xr - 1 mm, 2 mm - end_half], [xr - 1 mm, -end_half - 0.7 * (e.face - xr)], [e.face, -end_half], [e.face, 2 mm - end_half]]) }
     end_bore = cut(if e.used { cylinder(view: "right", d: e.bore @ H7, length: e.face - xr + 3 * w) })
@@ -459,6 +459,19 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         left = if m.used { m.x + m.bolt_x - xl } else { mid }
         back = half - m.y - m.skew
         top = if m.used { stud_thread } else { 2 * w }
+    }
+    let pin_line = [[0 mm, 0 mm], [0 mm, 0.35 * m.pin_d], [0.15 * m.pin_d, m.pin_d / 2 + 0.03 mm], [m.pin_foot, m.pin_split], [m.pin_foot, 0 mm]]
+    middle_pins = cut(if m.used { revolve(view: "top", outline: pin_line) })
+    middle_pins_far = cut(if m.used { revolve(view: "top", outline: pin_line) })
+    join middle_pins on walls {
+        left = m.x - m.bolt_x - xl
+        back = half - m.y - m.skew
+        top = 0 mm
+    }
+    join middle_pins_far on walls {
+        left = m.x + m.bolt_x - xl
+        back = half - m.y + m.skew
+        top = 0 mm
     }
     bore_c = cut(if c.used { cylinder(view: "front", d: c.bore @ H7, length: bore_len) })
     join bore_c on walls {

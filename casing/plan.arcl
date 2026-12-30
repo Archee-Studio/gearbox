@@ -24,6 +24,15 @@ pub part EndSeat(face: Length, y: Length, bore: Length, side: Length, bolt_x: Le
     about = "One bearing cartridge through the right end wall, on a square boss"
 }
 
+pub fn end_boss_line(e: EndSeat, wall: Length, bolt: BoltSize) -> List<List<Length>> {
+    let half = e.side / 2
+    let slim = e.bolt_y - bolt_across_flats(bolt) / 2 - 0.5 mm
+    let run = e.face - e.bolt_x - 0.6 * bolt_across_flats(bolt)
+    let turn = atan((half - slim) / (run / 2))
+    let bow = 0.98 * run / 2 / tan(turn / 2)
+    if slim < half { [[wall, -slim], [e.face - run / 2, -slim, bow], [e.face, -half], [e.face, half], [e.face - run / 2, slim, bow], [wall, slim]] } else { [[wall, -half], [e.face, -half], [e.face, half], [wall, half]] }
+}
+
 pub fn no_end_seat() -> EndSeat { EndSeat(face: 0 mm, y: 0 mm, bore: 1 mm, side: 2 mm, bolt_x: 0 mm, bolt_y: 0 mm, cap_bolt: 0 mm, used: false) }
 
 pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: Length = 0 mm, bolt: BoltSize = .M16, skew: Length = 0 mm, used: Bool = true) require bore > 0 mm && width > 0 mm, "a middle seat needs a bore and a width" {
@@ -43,6 +52,12 @@ pub part MiddleSeat(x: Length, y: Length, bore: Length, width: Length, shaft_d: 
     shoulder_right = 0.175 * width
     tab = 0.06 * width
     tab_half = 0.05 * width
+    pin_d = 8 mm
+    pin_length = 60 mm
+    pin_out = 2 mm
+    pin_foot = pin_length - pin_out - ear - 0.2 mm
+    pin_split = pin_d / 2 + pin_foot / 100 + 0.02 mm
+    pin_head = pin_split + ear / 100
     notch = if shaft_d > 0 mm { shaft_d + 20 mm } else { 4 mm }
 }
 
