@@ -53,7 +53,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     wall_thickness = w
     floor_thickness = min(w, foot_z - p.floor_drop)
     require wall_thickness >= 8 mm && floor_thickness >= 7.999 mm, "walls and floor are at least 8 mm"
-    walls = extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, 5 mm], [xr, p.ground, 5 mm], [xr, 0 mm]])
+    walls = extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]])
     let m = p.middle
     let in_l = xl + w
     let in_r = xr - w
@@ -110,6 +110,10 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let open = soft + 1 mm
     let tub = if grounded { soft } else { 0 mm }
     let bend = soft + 0.1 mm
+    let tub_long = p.length + open
+    let tub_out = p.tub_round + 0.1 mm
+    let far_line = [[0 mm, -1 mm], [0 mm, roof_low, soft], [far_long, roof_low, tub], [far_long, lift, p.tub_round], [far_long + tub_out, lift], [far_long + tub_out, -1 mm]]
+    let near_line = [[-tub_out, -1 mm], [-tub_out, lift], [0 mm, lift, p.tub_round], [0 mm, roof_low, tub], [near_long, roof_low, soft], [near_long, -1 mm]]
     let past = p.length + open
     let lip = roof_low
     let lip_far = w + 2 * (roof_left - lip)
@@ -117,22 +121,22 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let stood = if p.drain_right { [[-open, -open], [-open, roof_left], [p.length - land - slant, step, bend], [p.length - land, -open]] } else { [[land, -open], [land + slant, step, bend], [past, roof_right], [past, -open]] }
     let under_line = if grounded { stood } else { hung }
     under = cut(extrude(view: "front", length: p.inner_width, start_round: soft, end_round: soft, cad: Cad { hidden: true, views: p.dashed }, outline: under_line))
-    under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, tub], [near_long, 0 mm]]))
-    under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, tub], [far_long, roof_low, soft], [far_long, 0 mm]]))
+    under_near = cut(extrude(view: "left", length: tub_long, cad: Cad { hidden: true, views: p.dashed }, outline: near_line))
+    under_far = cut(extrude(view: "left", length: tub_long, cad: Cad { hidden: true, views: p.dashed }, outline: far_line))
     join under on walls {
         left = if grounded && !p.drain_right { land } else { -open }
         centred = true
         bottom = -open
     }
     join under_near on walls {
-        left = if p.drain_right { p.length - land - slant } else { 0 mm }
+        left = if p.drain_right { p.length - tub_long } else { 0 mm }
         front = w
-        bottom = 0 mm
+        bottom = -1 mm
     }
     join under_far on walls {
-        left = if p.drain_right { p.length - land - slant } else { 0 mm }
-        front = axis_y + land_width / 2
-        bottom = 0 mm
+        left = if p.drain_right { p.length - tub_long } else { 0 mm }
+        front = axis_y + land_width / 2 - tub_out
+        bottom = -1 mm
     }
     let to_seat = seat_l - in_l
     let past_seat = seat_r - in_l

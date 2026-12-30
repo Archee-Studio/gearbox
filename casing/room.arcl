@@ -14,14 +14,14 @@ pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Len
     let far = if low_right { near - 2 * drop } else { near + 2 * drop }
     let bend = max(1.5 * drop, r + 0.1 mm)
     let full = [[0 mm, open], [0 mm, -left_deep, r], [long, -right_deep, r], [long, open]]
-    let left_low = [[0 mm, open], [0 mm, -low, r], [near, -low, bend], [far, -left_deep - fall * far, bend], [long, -right_deep, r], [long, open]]
-    let right_low = [[0 mm, open], [0 mm, -left_deep, r], [far, -left_deep - fall * far, bend], [near, -low, bend], [long, -low, r], [long, open]]
+    let left_low = [[0 mm, open], [0 mm, -low], [near, -low, bend], [far, -left_deep - fall * far, bend], [long, -right_deep, r], [long, open]]
+    let right_low = [[0 mm, open], [0 mm, -left_deep, r], [far, -left_deep - fall * far, bend], [near, -low, bend], [long, -low], [long, open]]
     let at_from = -left_deep - fall * from
     let at_to = -left_deep - fall * to
     let first = [[0 mm, open], [0 mm, -left_deep, r], [to, at_to], [to, open]]
-    let first_low = [[0 mm, open], [0 mm, -low, r], [near, -low, bend], [far, -left_deep - fall * far, bend], [to, at_to], [to, open]]
+    let first_low = [[0 mm, open], [0 mm, -low], [near, -low, bend], [far, -left_deep - fall * far, bend], [to, at_to], [to, open]]
     let last = [[from, open], [from, at_from], [long, -right_deep, r], [long, open]]
-    let last_low = [[from, open], [from, at_from], [far, -left_deep - fall * far, bend], [near, -low, bend], [long, -low, r], [long, open]]
+    let last_low = [[from, open], [from, at_from], [far, -left_deep - fall * far, bend], [near, -low, bend], [long, -low], [long, open]]
     let middle = [[from, open], [from, at_from], [to, at_to], [to, open]]
     let whole = if low <= 0 mm { full } else if low_right { right_low } else { left_low }
     let before = if low <= 0 mm || low_right { first } else { first_low }
