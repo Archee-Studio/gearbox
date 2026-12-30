@@ -38,7 +38,7 @@ pub fn clearance_hole_d(size: BoltSize) -> Length require result > bolt_nominal_
     .M10 => 11 mm
     .M12 => 13.5 mm
     .M14 => 15.5 mm
-    .M16 => 20 mm
+    .M16 => 19 mm
     .M18 => 20 mm
     .M20 => 21 mm
     .M22 => 24 mm
