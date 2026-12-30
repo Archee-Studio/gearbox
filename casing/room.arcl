@@ -2,8 +2,17 @@ use std.mcad.shape.{extrude}
 
 use std.paper.sheet.{Cad}
 
-pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Length, r: Length, dashed: List<Text> = ["front"]) require r > 0 mm && wide > 2 * r && long > 4 * r, "the room is larger than its corner rounds" {
-    about = "Room inside a cast housing: rounded corners in every view and a floor that falls from one end to the other; the deeps are measured down from the open top"
+pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Length, r: Length, low: Length = 0 mm, low_long: Length = 0 mm, low_right: Bool = false, dashed: List<Text> = ["front"]) require r > 0 mm && wide > 2 * r && long > 4 * r, "the room is larger than its corner rounds" {
+    about = "Room inside a cast housing: rounded corners in every view and a floor that falls from one end to the other, with a hollow of depth low at one end for the drain; the deeps are measured down from the open top"
     open = r + 1 mm
-    hollow = cut(extrude(view: "front", length: wide, start_round: r, end_round: r, cad: Cad { hidden: true, views: dashed }, outline: [[0 mm, open], [0 mm, -left_deep, r], [long, -right_deep, r], [long, open]]))
+    let fall = (right_deep - left_deep) / long
+    let near = if low_right { long - low_long } else { low_long }
+    let level = left_deep + fall * near
+    let drop = max(low - level, 0 mm)
+    let far = if low_right { near - 2 * drop } else { near + 2 * drop }
+    let bend = max(1.5 * drop, r + 0.1 mm)
+    let plain = [[0 mm, open], [0 mm, -left_deep, r], [long, -right_deep, r], [long, open]]
+    let left_low = [[0 mm, open], [0 mm, -low, r], [near, -low, bend], [far, -left_deep - fall * far, bend], [long, -right_deep, r], [long, open]]
+    let right_low = [[0 mm, open], [0 mm, -left_deep, r], [far, -left_deep - fall * far, bend], [near, -low, bend], [long, -low, r], [long, open]]
+    hollow = cut(extrude(view: "front", length: wide, start_round: r, end_round: r, cad: Cad { hidden: true, views: dashed }, outline: if low <= 0 mm { plain } else if low_right { right_low } else { left_low }))
 }
