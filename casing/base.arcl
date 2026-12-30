@@ -134,7 +134,23 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         centred = true
         bottom = -below
     }
-    let mouth = FootMouth(r: soft, corner: corner + grow, high: high_roof, wide: p.inner_width + 2 * mouth_grow, lean: abs(fall), right: !p.drain_right, dashed: p.dashed)
+    let narrow_half = wide_start / 2 - (p.length + open) * abs(fall)
+    let strip = max(1 mm, p.under_width / 2 - narrow_half + corner + 4 mm)
+    let strip_edge = p.body_half - p.under_width / 2
+    under_front = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: corner, end_round: corner, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-open, 0 mm], [p.length + open, 0 mm], [p.length + open, roof_right + open], [-open, roof_left + open]]) })
+    under_back = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: corner, end_round: corner, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-open, 0 mm], [p.length + open, 0 mm], [p.length + open, roof_right + open], [-open, roof_left + open]]) })
+    join under_front on walls {
+        left = -open
+        front = strip_edge
+        bottom = -open
+    }
+    join under_back on walls {
+        left = -open
+        back = strip_edge
+        bottom = -open
+    }
+    let mouth_wide = if p.under_width > 0 mm { p.under_width } else { p.inner_width + 2 * mouth_grow }
+    let mouth = FootMouth(r: soft, corner: corner + grow, high: high_roof, wide: mouth_wide, lean: abs(fall), right: !p.drain_right, dashed: p.dashed)
     join mouth.roof on walls {
         left = if p.drain_right { -1 mm } else { p.length - mouth.long }
         centred = true
