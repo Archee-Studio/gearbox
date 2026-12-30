@@ -26,6 +26,7 @@ pub part BevelPinion(bevel: BevelStageSpec) {
     about = "Straight bevel pinion z1=32, m_e=4, delta1=17.74 deg, Re=209.99 mm, C45 250 HB"
     name = "Bevel pinion"
     code = "me4-z32-d128"
+    note = "Quenched, tempered"
     material = "C45"
     module = bevel.module_outer
     teeth = bevel.teeth_pinion
@@ -90,6 +91,7 @@ pub part HelicalPinion(helical: HelicalStageSpec) {
     about = "Helical pinion z3=54, m_n=2.5, beta=17.254 deg, b=67.5 mm, C45 250 HB"
     name = "Helical pinion"
     code = "mn2.5-z54-b17.25"
+    note = "Quenched, tempered"
     material = "C45"
     let bore = 45 mm
     body = gear(module: helical.module_n, teeth: helical.teeth_pinion, helix: helical.helix, width: helical.width_pinion, bore: bore, chamfer: 1.5 mm)

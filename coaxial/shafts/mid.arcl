@@ -107,8 +107,8 @@ pub part ShaftIIAssembly(seat: Seat, low: Length, high: Length, depth: Length) {
     let face_r = 371 mm + high
     cap_l = SeatCap(item_name: "Blind cap, shaft II, rear", seat: seat, metal: "GX 15-32", spigot: low + shim_t, seat_fit: .D11)
     cap_r = SeatCap(item_name: "Blind cap, shaft II", seat: seat, metal: "GX 15-32", spigot: high + shim_t, seat_fit: .D11)
-    shim_l = BomShim(item_name: "Shim, shaft II", item_code: "SHIM-II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
-    shim_r = BomShim(item_name: "Shim, shaft II", item_code: "SHIM-II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    shim_l = BomShim(item_name: "Shim, shaft II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    shim_r = BomShim(item_name: "Shim, shaft II", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_l = BomBolt(item_name: "Screw, cap II", size: .M10, length: 30 mm)
     bolts_r = BomBolt(item_name: "Screw, cap II", size: .M10, length: 30 mm)
     join cap_l on shaft.s0 {

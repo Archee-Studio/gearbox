@@ -68,14 +68,14 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
     let lug_x2 = layout.lug_bolt_x[2]
     let lug_x3 = layout.lug_bolt_x[3]
     let lug_off = layout.lug_bolt_back_off
-    b2_l = bolt(size: hw.lug.size, length: hw.lug.length)
-    b2_r = bolt(size: hw.lug.size, length: hw.lug.length)
-    b3_l = bolt(size: hw.lug.size, length: hw.lug.length)
-    b3_r = bolt(size: hw.lug.size, length: hw.lug.length)
-    b2f_l = bolt(size: hw.lug.size, length: hw.lug.length)
-    b2f_r = bolt(size: hw.lug.size, length: hw.lug.length)
-    b3f_l = bolt(size: hw.lug.size, length: hw.lug.length)
-    b3f_r = bolt(size: hw.lug.size, length: hw.lug.length)
+    b2_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b2_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b2f_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b2f_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3f_l = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
+    b3f_r = bolt(size: hw.lug.size, length: hw.lug.length, metal: "S235")
     let lug_lift = b2_l.table.head + 0.1 mm
     join b2_l in lid.lug2_back.top {
         from = base.walls
@@ -125,14 +125,14 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = -lug_off
         lift = lug_lift
     }
-    w2_l = spring_washer(size: hw.lug.size)
-    w2_r = spring_washer(size: hw.lug.size)
-    w3_l = spring_washer(size: hw.lug.size)
-    w3_r = spring_washer(size: hw.lug.size)
-    w2f_l = spring_washer(size: hw.lug.size)
-    w2f_r = spring_washer(size: hw.lug.size)
-    w3f_l = spring_washer(size: hw.lug.size)
-    w3f_r = spring_washer(size: hw.lug.size)
+    w2_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w2_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w2f_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w2f_r = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3f_l = spring_washer(size: hw.lug.size, metal: "65Mn")
+    w3f_r = spring_washer(size: hw.lug.size, metal: "65Mn")
     join w2_l on base.lug2_back.bottom {
         from = base.walls
         left = lug_x0
@@ -181,14 +181,14 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = -lug_off
         lift = 0.05 mm
     }
-    n2_l = nut(size: hw.lug.size)
-    n2_r = nut(size: hw.lug.size)
-    n3_l = nut(size: hw.lug.size)
-    n3_r = nut(size: hw.lug.size)
-    n2f_l = nut(size: hw.lug.size)
-    n2f_r = nut(size: hw.lug.size)
-    n3f_l = nut(size: hw.lug.size)
-    n3f_r = nut(size: hw.lug.size)
+    n2_l = nut(size: hw.lug.size, metal: "S235")
+    n2_r = nut(size: hw.lug.size, metal: "S235")
+    n3_l = nut(size: hw.lug.size, metal: "S235")
+    n3_r = nut(size: hw.lug.size, metal: "S235")
+    n2f_l = nut(size: hw.lug.size, metal: "S235")
+    n2f_r = nut(size: hw.lug.size, metal: "S235")
+    n3f_l = nut(size: hw.lug.size, metal: "S235")
+    n3f_r = nut(size: hw.lug.size, metal: "S235")
     join n2_l on w2_l.ring.end {
         centred = true
     }
@@ -213,9 +213,9 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
     join n3f_r on w3f_r.ring.end {
         centred = true
     }
-    end_b = bolt(size: hw.flange.size, length: hw.flange.length)
-    end_w = spring_washer(size: hw.flange.size)
-    end_n = nut(size: hw.flange.size)
+    end_b = bolt(size: hw.flange.size, length: hw.flange.length, metal: "S235")
+    end_w = spring_washer(size: hw.flange.size, metal: "65Mn")
+    end_n = nut(size: hw.flange.size, metal: "S235")
     join end_b in lid.rim.top {
         from = base.walls
         left = layout.end_x
@@ -233,8 +233,8 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = layout.end_y
         lift = 3.5 mm
     }
-    pin_l = taper_pin(d: hw.pin.d, length: hw.pin.length)
-    pin_r = taper_pin(d: hw.pin.d, length: hw.pin.length)
+    pin_l = taper_pin(d: hw.pin.d, length: hw.pin.length, metal: "C45")
+    pin_r = taper_pin(d: hw.pin.d, length: hw.pin.length, metal: "C45")
     join pin_l in lid.rim.top {
         from = base.walls
         left = layout.pin_l_x
@@ -247,7 +247,7 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = layout.pin_r_y
         lift = 1 mm
     }
-    jack_screw = bolt(size: hw.jack.size, length: hw.jack.length)
+    jack_screw = bolt(size: hw.jack.size, length: hw.jack.length, metal: "S235")
     jack_nut = JamNut(size: hw.jack.size, given_height: hw.jack_nut_height)
     join jack_screw in lid.rim.top {
         from = base.walls
@@ -262,7 +262,7 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
     }
     gasket = InspectionGasket(opening_w: lid.win_w, opening_h: lid.win_h, margin_x: lid.win_mx, margin_y: lid.win_mz, bolt_hole_d: hw.window.hole_d, bolt_edge_x: lid.win_dx, bolt_edge_y: lid.win_dz)
     cover = InspectionCover(opening_w: lid.win_w, opening_h: lid.win_h, margin_x: lid.win_mx, margin_y: lid.win_mz, bolt_hole_d: hw.window.hole_d, bolt_edge_x: lid.win_dx, bolt_edge_y: lid.win_dz)
-    win_bolt = bolt(size: hw.window.size, length: hw.window.length)
+    win_bolt = bolt(size: hw.window.size, length: hw.window.length, metal: "S235")
     let win_l = lid.win_w + 2 * lid.win_mx
     let win_h = lid.win_h + 2 * lid.win_mz
     join gasket on lid.win_pad.back {

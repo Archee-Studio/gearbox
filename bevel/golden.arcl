@@ -43,7 +43,7 @@ pub part BevelHelicalReducer() {
     insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
     insp_cover = WindowCover(lid: lid, metal: "GX15-32", bolt: p.lid_bolt, boss: 8 mm, edge: 5 mm, soft: true)
     breather = BreatherPlug()
-    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm)
+    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm, metal: "CT3")
     join insp_gasket on lid.pad.top {
         centred = true
     }
@@ -87,18 +87,18 @@ pub part BevelHelicalReducer() {
     let rim_xl = p.rim_bolt_left - xl
     let rim_yl = [half - p.rim_bolt_y, half, half + p.rim_bolt_y]
     let rim_xr = p.rim_bolt_right - xl
-    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))))
-    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402")
-    lug_nut = nut(size: bolt_nut_size(p.lug_bolt))
-    end_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))))
-    end_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402")
-    end_nut = nut(size: bolt_nut_size(p.lug_bolt))
-    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))))
-    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
-    rim_nut = nut(size: bolt_nut_size(p.rim_bolt))
-    rim_bolt_r = bolt(size: p.rim_bolt, length: rim_bolt.length)
-    rim_washer_r = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
-    rim_nut_r = nut(size: bolt_nut_size(p.rim_bolt))
+    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))), metal: "CT3")
+    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402", metal: "65Mn")
+    lug_nut = nut(size: bolt_nut_size(p.lug_bolt), metal: "CT3")
+    end_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))), metal: "CT3")
+    end_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402", metal: "65Mn")
+    end_nut = nut(size: bolt_nut_size(p.lug_bolt), metal: "CT3")
+    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))), metal: "CT3")
+    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402", metal: "65Mn")
+    rim_nut = nut(size: bolt_nut_size(p.rim_bolt), metal: "CT3")
+    rim_bolt_r = bolt(size: p.rim_bolt, length: rim_bolt.length, metal: "CT3")
+    rim_washer_r = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402", metal: "65Mn")
+    rim_nut_r = nut(size: bolt_nut_size(p.rim_bolt), metal: "CT3")
     join lug_bolt in lid.rim.top {
         from = base.walls
         left = lug_x
@@ -169,8 +169,8 @@ pub part BevelHelicalReducer() {
         front = lug_y
         lift = rim_washer_r.thick
     }
-    pin_l = taper_pin(d: p.pin_d, length: p.pin_length)
-    pin_r = taper_pin(d: p.pin_d, length: p.pin_length)
+    pin_l = taper_pin(d: p.pin_d, length: p.pin_length, metal: "C45")
+    pin_r = taper_pin(d: p.pin_d, length: p.pin_length, metal: "C45")
     join pin_l in lid.rim.top {
         from = base.walls
         left = p.corner_at[0]

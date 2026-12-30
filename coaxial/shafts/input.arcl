@@ -70,7 +70,7 @@ pub part ShaftIAssembly(seat: Seat, low: Length, depth: Length, middle: Length) 
     let face = 132 mm - low
     cap_i = SeatCap(item_name: "Open cap, shaft I", seat: seat, metal: "GX 15-32", spigot: low + shim_t, shaft_d: 35 mm, seal_d: 65 mm, seal_w: 12 mm, seat_fit: .D11)
     seal_i = lip_seal(title: "Oil seal, shaft I", d: 35 mm, outside: 65 mm, width: 12 mm)
-    shim_i = BomShim(item_name: "Shim, shaft I", item_code: "SHIM-I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    shim_i = BomShim(item_name: "Shim, shaft I", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_i = BomBolt(item_name: "Screw, cap I", size: .M10, length: 30 mm)
     join key_in in shaft.s0.side {
         at = 0 mm

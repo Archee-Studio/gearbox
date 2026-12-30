@@ -39,7 +39,7 @@ pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text
     material = mat
     table = thread_size(size: size)
     head = table.head
-    body = bolt(size: size, length: length)
+    body = bolt(size: size, length: length, metal: mat)
 }
 
 pub part BomKey(item_name: Text, item_code: Text, width: PositiveLen, height: PositiveLen, length: PositiveLen, mat: Text = "C45", open: Text = "") {

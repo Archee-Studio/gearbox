@@ -34,7 +34,7 @@ pub part TechData(duty: Duty, drive: Drive, gears: GearChoices, tooth_pair: Toot
     about = "Technical data table for the A0 assembly sheet"
     header_row = [Split { split: ["Quantity", "Shaft"] }, "Motor", "Input", "Middle", "Output"]
     power_row = ["Power P, kW", or_text(reported.power_motor, fmt_num(drive.motor_power / (1 kW), 2)), or_text(reported.power_i, fmt_num(drive.worm_power / (1 kW), 2)), or_text(reported.power_ii, fmt_num(drive.middle_power / (1 kW), 2)), or_text(reported.power_iii, fmt_num(drive.output_power / (1 kW), 2))]
-    ratio_row = ["Ratio u", fmt_num(gears.belt_ratio, 2), fmt_num(gears.worm_ratio, 2), fmt_num(tooth_pair.gives, 2), "1"]
+    ratio_row = ["Ratio u", fmt_num(gears.belt_ratio, 2), fmt_num(gears.worm_ratio, 2), fmt_num(tooth_pair.gives, 2)]
     speed_row = ["Speed n, rpm", fmt_num(gears.motor_speed / (1 rpm), 1), fmt_num(drive.worm_speed / (1 rpm), 1), fmt_num(drive.wheel_speed / (1 rpm), 2), fmt_num(drive.output_speed / (1 rpm), 2)]
     torque_row = ["Torque T, N·m", or_text(reported.torque_motor, fmt_num((drive.motor_power / gears.motor_speed) / (1 Nm), 1)), or_text(reported.torque_i, fmt_num(drive.worm_torque / (1 Nm), 1)), or_text(reported.torque_ii, fmt_num(drive.middle_torque / (1 Nm), 1)), or_text(reported.torque_iii, fmt_num(drive.output_torque / (1 Nm), 1))]
     table = Table { title: "TECHNICAL DATA", place: "beside title", widths: [48, 26, 26, 26, 26] mm, rows: [header_row, power_row, ratio_row, speed_row, torque_row] }

@@ -24,6 +24,7 @@ pub part WormShaftSolid(pair: WormPair, line: WormLine, choices: Choices) {
     about = "Turned 40Cr worm shaft with stepped bearing seats, ground thread and keyway"
     name = "Worm shaft"
     code = "m${pair.module / (1 mm)}-z${pair.starts}-q${pair.q}"
+    module = pair.module
     material = choices.materials.worm_shaft
     let pick = choices.worm_shaft
     let fits = choices.fits

@@ -70,28 +70,28 @@ pub part CirclipPart(item_name: Text, d: PositiveLen, od: PositiveLen, thick: Po
     body = tube(d: od, bore: d, length: thick)
 }
 
-pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "C45") {
+pub part BomBolt(item_name: Text, size: BoltSize, length: PositiveLen, mat: Text = "CT3") {
     about = "Hexagon bolt with explicit BOM name"
     name = item_name
     code = "${size}"
     material = mat
     table = thread_size(size: size)
     head = table.head
-    body = bolt(size: size, length: length)
+    body = bolt(size: size, length: length, metal: mat)
 }
 
-pub part BomNut(item_name: Text, size: NutSize, mat: Text = "C45") {
+pub part BomNut(item_name: Text, size: NutSize, mat: Text = "CT3") {
     about = "Hexagon nut with explicit BOM name"
     name = item_name
     code = "${size}"
     material = mat
-    body = nut(size: size)
+    body = nut(size: size, metal: mat)
 }
 
-pub part BomWasher(item_name: Text, size: WasherSize, mat: Text = "C45") {
+pub part BomWasher(item_name: Text, size: WasherSize, mat: Text = "65Mn") {
     about = "Spring lock washer with explicit BOM name"
     name = item_name
     code = "${size}"
     material = mat
-    body = spring_washer(size: size)
+    body = spring_washer(size: size, metal: mat)
 }

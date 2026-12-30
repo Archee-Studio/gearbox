@@ -94,7 +94,6 @@ pub part SlowWheel() {
 pub part MiddleSleeve() {
     about = "Stepped steel sleeve nesting bearing 307 inside the 150 H7 middle coaxial housing bore"
     name = "Middle bearing sleeve"
-    code = "SLV-150x80"
     material = "CT3"
     body = revolve(view: "front", outline: [[0 mm, 40 mm], [35.1 mm, 40 mm], [35.1 mm, 29 mm], [43 mm, 29 mm], [43 mm, 75 mm], [5.6 mm, 75 mm], [5.6 mm, 91.5 mm], [0 mm, 91.5 mm]])
 }
@@ -102,7 +101,6 @@ pub part MiddleSleeve() {
 pub part ThrustRing() {
     about = "Annular thrust spacer ring between middle sleeve and bearing 217 outer ring"
     name = "Middle thrust ring"
-    code = "THR-150x118x8"
     material = "CT3"
     body = tube(d: 149.8 mm, bore: 118 mm, length: 8 mm)
 }
@@ -121,7 +119,7 @@ pub part ShaftIIIAssembly(seat: Seat, high: Length, depth: Length, middle: Lengt
     let face = 208.5 mm + high
     cap_iii = SeatCap(item_name: "Open cap, shaft III", seat: seat, metal: "GX 15-32", spigot: high + shim_t, shaft_d: 85 mm, seal_d: 120 mm, seal_w: 12 mm, seat_fit: .D11)
     seal_iii = lip_seal(title: "Oil seal, shaft III", d: 85 mm, outside: 120 mm, width: 12 mm)
-    shim_iii = BomShim(item_name: "Shim, shaft III", item_code: "SHIM-III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
+    shim_iii = BomShim(item_name: "Shim, shaft III", bore: seat.bore, d: seat.cap, thick: shim_t, pcd: seat.pcd, bolts: seat.bolts, bolt_d: 11 mm, turn: seat.turn)
     bolts_iii = BomBolt(item_name: "Screw, cap III", size: .M10, length: 30 mm)
     join brg_l on shaft.s0 {
         at = 0.5 mm
@@ -181,12 +179,12 @@ pub part MiddleSupportAssembly(seat: MiddleSeat) {
     cap = MiddleCap(item_name: "Middle bearing cap", seat: seat, metal: "GX 15-32")
     studs = SupportStud()
     studs_far = SupportStud()
-    nuts = nut(size: .M16)
-    nuts_far = nut(size: .M16)
-    washers = spring_washer(size: .M16)
-    washers_far = spring_washer(size: .M16)
-    pins = taper_pin(d: 8 mm, length: 60 mm)
-    pins_far = taper_pin(d: 8 mm, length: 60 mm)
+    nuts = nut(size: .M16, metal: "CT3")
+    nuts_far = nut(size: .M16, metal: "CT3")
+    washers = spring_washer(size: .M16, metal: "65Mn")
+    washers_far = spring_washer(size: .M16, metal: "65Mn")
+    pins = taper_pin(d: 8 mm, length: 60 mm, metal: "C45")
+    pins_far = taper_pin(d: 8 mm, length: 60 mm, metal: "C45")
     let bolts = [seat.half - seat.bolt_x, seat.half + seat.bolt_x]
     join thrust on sleeve.body {
         at = 43 mm

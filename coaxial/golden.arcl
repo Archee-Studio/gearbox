@@ -46,7 +46,7 @@ pub part CoaxialReducer() {
     insp_gasket = WindowGasket(lid: lid, bolt: p.lid_bolt)
     insp_cover = WindowCover(lid: lid, metal: "GX 15-32", bolt: p.lid_bolt, thick: 6 mm, edge: 1.5 mm)
     breather = BreatherPlug(plain: true)
-    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm)
+    insp_bolt = bolt(size: p.lid_bolt, length: 25 mm, metal: "CT3")
     join insp_gasket on lid.pad.top {
         centred = true
     }
@@ -86,15 +86,15 @@ pub part CoaxialReducer() {
     let lug_x = [p.lug_x[0] - xl, p.lug_x[1] - xl, p.lug_x[2] - xl, p.lug_x[3] - xl]
     let lug_y = [half - p.bolt_y, half + p.bolt_y]
     let rim_yl = p.rim_front
-    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))))
-    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402")
-    lug_nut = nut(size: bolt_nut_size(p.lug_bolt))
-    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))))
-    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
-    rim_nut = nut(size: bolt_nut_size(p.rim_bolt))
-    rim_bolt_r = bolt(size: p.rim_bolt, length: rim_bolt.length)
-    rim_washer_r = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402")
-    rim_nut_r = nut(size: bolt_nut_size(p.rim_bolt))
+    lug_bolt = bolt(size: p.lug_bolt, length: bolt_length_through(p.lug_bolt, 2 * p.lug_height, slim_washer_thick(bolt_washer_size(p.lug_bolt))), metal: "CT3")
+    lug_washer = spring_washer(size: bolt_washer_size(p.lug_bolt), standard: "GOST 6402", metal: "65Mn")
+    lug_nut = nut(size: bolt_nut_size(p.lug_bolt), metal: "CT3")
+    rim_bolt = bolt(size: p.rim_bolt, length: bolt_length_through(p.rim_bolt, p.rim_up + p.rim_down, slim_washer_thick(bolt_washer_size(p.rim_bolt))), metal: "CT3")
+    rim_washer = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402", metal: "65Mn")
+    rim_nut = nut(size: bolt_nut_size(p.rim_bolt), metal: "CT3")
+    rim_bolt_r = bolt(size: p.rim_bolt, length: rim_bolt.length, metal: "CT3")
+    rim_washer_r = spring_washer(size: bolt_washer_size(p.rim_bolt), standard: "GOST 6402", metal: "65Mn")
+    rim_nut_r = nut(size: bolt_nut_size(p.rim_bolt), metal: "CT3")
     join lug_bolt in lid.rim.top {
         from = base.walls
         left = lug_x
@@ -147,8 +147,8 @@ pub part CoaxialReducer() {
         front = lug_y
         lift = rim_washer_r.thick
     }
-    pin_l = taper_pin(d: p.pin_d, length: p.pin_length)
-    pin_r = taper_pin(d: p.pin_d, length: p.pin_length)
+    pin_l = taper_pin(d: p.pin_d, length: p.pin_length, metal: "C45")
+    pin_r = taper_pin(d: p.pin_d, length: p.pin_length, metal: "C45")
     join pin_l in lid.rim.top {
         from = base.walls
         left = p.corner_at[0]
@@ -161,8 +161,8 @@ pub part CoaxialReducer() {
         front = p.pin_front[1]
         lift = p.pin_out
     }
-    jack_l = bolt(size: p.jack, length: p.jack_length, full: true, title: "Jack screw")
-    jack_r = bolt(size: p.jack, length: p.jack_length, full: true, title: "Jack screw")
+    jack_l = bolt(size: p.jack, length: p.jack_length, full: true, title: "Jack screw", metal: "CT3")
+    jack_r = bolt(size: p.jack, length: p.jack_length, full: true, title: "Jack screw", metal: "CT3")
     join jack_l in lid.rim.top {
         from = base.walls
         left = p.corner_at[0]
