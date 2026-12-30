@@ -159,15 +159,19 @@ pub part DrainGasket(p: CasingPlan) {
 }
 
 pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg, thread_d: Length = 12 mm, tip: Length = 20 mm, ringed: Bool = false) require seat > high && high > low, "the seat is above the highest oil level and that is above the lowest" {
-    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane; a thick thread carries a flat knob with a raised top, a thin one a waisted neck and a knob with a low point, inside a slanted ring when ringed"
+    about = "Dipstick tilted from the vertical; its knurled band ends on the highest and the lowest oil level, all heights are measured up from one plane; a thick thread carries a flat knob with a raised top, a thin one a waisted neck and a knob with a low round button, inside a slanted ring when ringed"
     name = "Dipstick"
     material = "CT3"
     cad = Cad { whole: true }
     let cs = cos(tilt)
     let flat = thread_d >= 16 mm
     let rod_d = if flat { 5 mm } else { 6 mm }
-    let screw = if flat { 14 mm } else { 9 mm }
+    let screw = if flat { 6 mm } else { 9 mm }
     let knob_r = if flat { 15 mm } else { 9 mm }
+    let button = if ringed { 2 mm } else { 2.5 mm }
+    let dome = if ringed { 0.66 } else { 0.5 } * button
+    let crown = (dome * dome + button * button) / (2 * button)
+    let crown_r = 0.999 * (dome * dome + button * button) / (2 * dome)
     band = (high - low) / cs
     rod = (seat - high) / cs - screw - 2 mm
     seal = if flat { 2 mm } else { 1.2 mm }
@@ -180,9 +184,9 @@ pub part Dipstick(high: Length, low: Length, seat: Length, tilt: Angle = 30 deg,
     stem_top = cylinder(d: rod_d, length: rod, view: "top")
     neck = cylinder(d: thread_d, length: screw, view: "top", start_chamfer: 1 mm, cad: Cad { thread: Thread { size: "M${thread_d / (1 mm)}", pitch: 1.5 mm } })
     relief = cylinder(d: thread_d - 2 mm, length: 2 mm + seal, view: "top")
-    collar = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [2 mm, 0 mm], [2 mm, knob_r], [0 mm, knob_r]] } else { [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8 mm], [10 mm, 6 mm, 3 mm], [4 mm, 6 mm, 3 mm], [2 mm, 9 mm], [0 mm, 9 mm]] })
-    knob = cylinder(d: 2 * knob_r, length: 5 mm, view: "top", cad: Cad { knurl: "diamond" })
-    nib = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [0 mm, knob_r], [2 mm, knob_r - 2 mm], [2 mm, 8 mm], [4 mm, 6 mm], [4 mm, 0 mm]] } else if ringed { [[0 mm, 0 mm], [0 mm, knob_r], [0.8 mm, 0.72 * knob_r], [0.8 mm, 2 mm], [1.4 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, 2.5 mm], [0.8 mm, 0 mm]] })
+    collar = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [2 mm, 0 mm], [2 mm, knob_r], [0.35 mm, knob_r - 0.1 mm, 1.5 mm], [0 mm, knob_r - 1.8 mm]] } else { [[0 mm, 0 mm], [12 mm, 0 mm], [12 mm, 8 mm], [10 mm, 6 mm, 3 mm], [4 mm, 6 mm, 3 mm], [2 mm, 9 mm], [0 mm, 9 mm]] })
+    knob = cylinder(d: 2 * knob_r, length: if flat { 9 mm } else { 5 mm }, view: "top", cad: Cad { knurl: "diamond" })
+    nib = revolve(view: "top", outline: if flat { [[0 mm, 0 mm], [0 mm, knob_r], [1.65 mm, knob_r - 0.1 mm, 1.6 mm], [2 mm, knob_r - 2.6 mm], [2 mm, 8 mm], [4 mm, 6 mm], [4 mm, 0 mm]] } else if ringed { [[0 mm, 0 mm], [0 mm, knob_r], [0.3 mm, 0.72 * knob_r], [0.3 mm, button], [dome + 0.3 mm, crown, crown_r], [dome + 0.3 mm, 0 mm]] } else { [[0 mm, 0 mm], [0 mm, button], [dome, crown, crown_r], [dome, 0 mm]] })
     join nib on knob.end {
         centred = true
     }
