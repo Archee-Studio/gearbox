@@ -11,7 +11,7 @@ pub part BoltLug(wide: Length, deep: Length, high: Length, wall: Length, draft: 
     r = 0.4 * wall
     let narrow = high * tan(draft)
     let long = deep + narrow + 0.2 * wall
-    let corner = narrow + 2.6 * r
+    let corner = if draft > 0 deg { narrow + 2.6 * r } else { 0 mm }
     require narrow + 0.2 * wall < wall, "the lug stays outside the room"
     let front_line = [[0 mm, 0 mm, corner], [wide, 0 mm, corner], [wide, long], [0 mm, long]]
     let back_line = [[0 mm, 0 mm], [wide, 0 mm], [wide, long, corner], [0 mm, long, corner]]
