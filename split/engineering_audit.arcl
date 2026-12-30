@@ -1,22 +1,23 @@
 use specs.{SplitSpec, bearing_bore_d, bearing_outer_d}
 use std.core.safety.{check_life_margin, check_margin, check_stress_margin, check_temp_margin}
 use std.norms.iso.bearings.{bearing_modified_life_hours, iso_walther_viscosity_cst}
-use std.norms.iso.fasteners.{flange_joint_vdi2230, iso_898_yield_stress}
-use std.norms.iso.fits.{
-    interference_fit_din7190,
-    iso_hole_lower_dev,
-    iso_hole_upper_dev,
-    iso_shaft_lower_dev,
-    iso_shaft_upper_dev,
-}
-use std.norms.iso.gears.{gear_bending_stress, gear_pitting_stress, rate_cylindrical_stage}
-use std.norms.iso.shafts_splines.{
+use std.norms.iso.din7190.{interference_fit_din7190}
+use std.norms.iso.din743.{
     din_743_keyway_kf_b,
     din_743_keyway_kf_t,
     din_743_neuber_kf,
     shaft_fatigue_din743,
 }
+use std.norms.iso.fasteners.{iso_898_yield_stress}
+use std.norms.iso.fits.{
+    iso_hole_lower_dev,
+    iso_hole_upper_dev,
+    iso_shaft_lower_dev,
+    iso_shaft_upper_dev,
+}
+use std.norms.iso.gears_6336.{gear_bending_stress, gear_pitting_stress, rate_cylindrical_stage}
 use std.norms.iso.thermal.{dowson_higginson_ehl, iso_14179_housing_area, iso_14179_thermal_balance}
+use std.norms.iso.vdi2230.{flange_joint_vdi2230}
 
 test "1. ISO 6336-2/-3 pitting and bending ratings on SplitSpec" {
     let s = SplitSpec()

@@ -1,25 +1,29 @@
 use specs.{SplitSpec}
-use std.cam.process.{
-    ProcessOp,
-    Workpiece,
-    base_tangent_span_wk,
+use std.cam.casting.{
     campbell_gate_velocity_ok,
     casting_stock_check,
     chvorinov_riser_modulus_ok,
+    line_bore_ready,
+    pattern_dimension,
+    pattern_shrink_scale,
+}
+use std.cam.metrology.{
+    base_tangent_span_wk,
     iso_1328_g7_f_alpha,
     iso_1328_g7_f_beta,
     iso_1328_g7_fpt,
-    kienzle_cutting_force,
-    line_bore_ready,
     optimal_span_teeth,
     over_pin_mdk,
-    pattern_dimension,
-    pattern_shrink_scale,
+    span_fits_face,
+    span_min_face_width,
+}
+use std.cam.process.{
+    ProcessOp,
+    Workpiece,
+    kienzle_cutting_force,
     pre_grind_stock_ok,
     process_order_ok,
     shop_wall_ok,
-    span_fits_face,
-    span_min_face_width,
     stock_encloses_part,
     turning_deflection_ok,
     turning_shaft_deflection,

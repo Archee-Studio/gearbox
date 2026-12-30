@@ -1,19 +1,19 @@
 use specs.{SplitSpec}
 use std.core.safety.{check_margin, check_stress_margin}
 use std.mcad.tolerance.{axial_stackup_wc_rss, differential_thermal_growth, iso286_fit_clearance}
+use std.norms.iso.din743.{
+    din_743_keyway_kf_b,
+    din_743_keyway_kf_t,
+    din_743_neuber_kf,
+    shaft_fatigue_din743,
+}
 use std.norms.iso.fits.{
     iso_hole_lower_dev,
     iso_hole_upper_dev,
     iso_shaft_lower_dev,
     iso_shaft_upper_dev,
 }
-use std.norms.iso.gears.{gear_bending_stress, gear_pitting_stress}
-use std.norms.iso.shafts_splines.{
-    din_743_keyway_kf_b,
-    din_743_keyway_kf_t,
-    din_743_neuber_kf,
-    shaft_fatigue_din743,
-}
+use std.norms.iso.gears_6336.{gear_bending_stress, gear_pitting_stress}
 
 test "1. Shaft II axial tolerance stackup cold (20 C) and hot (85 C)" {
     let s = SplitSpec()
