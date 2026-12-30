@@ -127,7 +127,6 @@ pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 
     seal = if sealed { BreatherSeal() }
     join seal.body in lower.foot.start {
         centred = true
-        lift = -1.2 mm
     }
     filter = BreatherFilter()
     cap = BreatherCap(plain: plain, holes: holes, vent_at: vent_at)

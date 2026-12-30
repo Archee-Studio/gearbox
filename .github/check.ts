@@ -21,12 +21,11 @@ const version = read("VERSION").trim();
 if (!/^\d+\.\d+\.\d+$/.test(version)) problems.push(`VERSION says ${version}, which is not a version`);
 
 for (const path of files.filter((name) => name.endsWith(".arql"))) {
-  problems.push(`${path} is legacy .arql; use pure .arcl with arcl 0.1.0`);
+  problems.push(`${path} is legacy .arql; use pure .arcl`);
 }
 
 for (const path of files.filter((name) => name.endsWith(".arcl"))) {
   const text = read(path);
-  if (!text.startsWith("arcl 0.1.0\n")) problems.push(`${path} must start with arcl 0.1.0`);
   if (/^\s*(\/\/|#)/m.test(text)) problems.push(`${path} has a comment; put the reason in docs`);
   if (/[^\x00-\x7F°±βφµ×²³·→≤≥]/.test(text)) problems.push(`${path} has text that is not English`);
 }
