@@ -359,37 +359,37 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     let rib_c_back = CastRib(t: rib_t, square: p.rib_square, high: high_c_back, deep: deep_c_back, tip: p.rib_foot, down: true, back: true)
     join rib_a.flares on walls {
         left = a.x - rib_half - xl
-        front = -deep_a
+        front = -rib_a.wide
         bottom = foot_z - 2 mm
         round = 0 mm
     }
     join rib_a_back.flares on walls {
         left = a.x - rib_half - xl
-        back = -deep_a_back
+        back = -rib_a_back.wide
         bottom = foot_z - 2 mm
         round = 0 mm
     }
     join rib_b.flares on walls {
         left = b.x - rib_half - xl
-        front = -deep_b
+        front = -rib_b.wide
         bottom = foot_z - 2 mm
         round = 0 mm
     }
     join rib_b_back.flares on walls {
         left = b.x - rib_half - xl
-        back = -deep_b_back
+        back = -rib_b_back.wide
         bottom = foot_z - 2 mm
         round = 0 mm
     }
     join rib_c.flares on walls {
         left = third_x - rib_half - xl
-        front = -deep_c
+        front = -rib_c.wide
         bottom = foot_z - 2 mm
         round = 0 mm
     }
     join rib_c_back.flares on walls {
         left = third_x - rib_half - xl
-        back = -deep_c_back
+        back = -rib_c_back.wide
         bottom = foot_z - 2 mm
         round = 0 mm
     }
