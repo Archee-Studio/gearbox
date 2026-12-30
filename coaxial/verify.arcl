@@ -34,8 +34,8 @@ test "the housing clears the wheels, holds the oil and keeps the sizes of the fi
 }
 
 test "a larger output bearing takes its boss, cap and bolts along" {
-    let p = CoaxialHousing(duty: CoaxialSpec()).plan
-    let small = p.b
+    let bore = CoaxialHousing(duty: CoaxialSpec()).plan.b.bore
+    let small = Seat(x: 0 mm, bore: bore, bolt: .M10, bolts: 6)
     let large = Seat(x: small.x, bore: small.bore + 20 mm, bolt: .M10, bolts: 6)
     require abs(large.boss_r - small.boss_r - 10 mm) < 0.01 mm && abs(large.pcd - small.pcd - 20 mm) < 0.01 mm, "boss and bolt circle follow the bore"
 }
