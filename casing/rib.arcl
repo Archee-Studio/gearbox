@@ -1,7 +1,7 @@
 use std.mcad.shape.{extrude}
 
-pub part CastRib(t: Length, high: Length, deep: Length, tip: Length = 0 mm, r: Length = 4 mm, down: Bool = false, back: Bool = false) require t > 0 mm && high > 2 * r && deep > tip, "a rib is higher than its two rounds and grows towards the boss" {
-    about = "Cast rib between a boss and a wall: it runs into both with a round, and its edge slopes from deep at the boss to tip at the far end; down puts the boss on top"
+pub part CastRib(t: Length, high: Length, deep: Length, tip: Length = 0 mm, r: Length = 4 mm, down: Bool = false, back: Bool = false, square: Bool = false) require t > 0 mm && high > 2 * r && deep > tip, "a rib is higher than its two rounds and grows towards the boss" {
+    about = "Cast rib between a boss and a wall: it runs into both with a round, and its edge slopes from deep at the boss to tip at the far end; down puts the boss on top; square leaves out the round at the boss"
     let h = t / 2
     let s = h + r + 0.05 mm
     let e = 2 mm
@@ -9,7 +9,11 @@ pub part CastRib(t: Length, high: Length, deep: Length, tip: Length = 0 mm, r: L
     let m = if back { -1 } else { 1 }
     let blend = 20 mm
     let run = blend * tan(atan2((deep - tip) / (1 mm), high / (1 mm)) / 2)
-    flares = extrude(view: "front", length: deep + 1 mm, outline: [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, high, r], [-s, high], [-s, high + e], [s, high + e], [s, high], [h, high, r], [h, 0 mm, r], [s, 0 mm], [s, -e]])
+    let seat = high + e
+    let both = [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, high, r], [-s, high], [-s, seat], [s, seat], [s, high], [h, high, r], [h, 0 mm, r], [s, 0 mm], [s, -e]]
+    let upper = [[-s, -e], [-s, 0 mm], [-h, 0 mm, r], [-h, seat], [h, seat], [h, 0 mm, r], [s, 0 mm], [s, -e]]
+    let lower = [[-h, -e], [-h, high, r], [-s, high], [-s, seat], [s, seat], [s, high], [h, high, r], [h, -e]]
+    flares = extrude(view: "front", length: deep + 1 mm, outline: if !square { both } else if down { upper } else { lower })
     let bite = -1 mm
     let near = deep - (deep - tip) * bite / high
     let lid_wall = [[m * far, high + 30 mm], [m * 0 mm, high + 30 mm], [m * 0 mm, high - run, blend], [m * near, bite], [m * far, bite]]
