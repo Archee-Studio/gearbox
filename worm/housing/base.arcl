@@ -106,6 +106,7 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         left = foot_left
         centred = true
         bottom = z_bot - z_recess
+        round = w
     }
     foot_corners = fillet(r: foot_round, edges: ["foot.start foot.front", "foot.start foot.back", "foot.end foot.front", "foot.end foot.back"])
     foot_bot_round = fillet(r: 0.4 * w, edges: ["foot.front foot.bottom", "foot.back foot.bottom"])
@@ -152,18 +153,6 @@ pub part HousingBase(layout: HousingLayout, hw: HousingHardware) {
         from = walls
         left = layout.foot_bolt_x
         front = layout.foot_bolt_y
-    }
-    foot_fil_f = extrude(view: "left", length: foot_len, outline: [[my, 0 mm], [my + w, 0 mm], Arc { at: [my + w, w], r: w, hollow: true }, [my, w]])
-    foot_fil_b = extrude(view: "left", length: foot_len, outline: [[-my - w, 0 mm], [-my, 0 mm], [-my, w], Arc { at: [-my - w, w], r: w, hollow: true }])
-    join foot_fil_f on walls {
-        left = foot_left
-        front = -w
-        bottom = foot_top_drop
-    }
-    join foot_fil_b on walls {
-        left = foot_left
-        back = -w
-        bottom = foot_top_drop
     }
     rim = block(length: layout.flange_x_right - layout.flange_x_left, width: layout.flange_width, height: rim_h, round: min(40 mm, 4 * w), corners: ["upright"])
     join rim on walls {
