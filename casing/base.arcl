@@ -71,7 +71,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let band_b = seat_b + 3 mm
     let rooms_line = [[in_l, band_f], [in_r, band_f], [in_r, web_f, 8 mm], [seat_r, web_f, 3 mm], [seat_r, seat_f, 6 mm], [seat_l, seat_f, 6 mm], [seat_l, web_f, 3 mm], [slot_r, web_f, 3 mm], [slot_r, web_b, 3 mm], [seat_l, web_b, 3 mm], [seat_l, seat_b, 6 mm], [seat_r, seat_b, 6 mm], [seat_r, web_b, 3 mm], [in_r, web_b, 8 mm], [in_r, band_b], [in_l, band_b], [in_l, web_b, 8 mm], [slot_l, web_b, 3 mm], [slot_l, web_f, 3 mm], [in_l, web_f, 8 mm]]
     let band = m.used
-    rooms = cut(if band { extrude(view: "top", length: 1 mm - p.foot_top, cad: Cad { hidden: true }, outline: rooms_line) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    rooms = cut(if band { extrude(view: "top", length: 1 mm - p.foot_top, cad: Cad { hidden: true, views: p.dashed }, outline: rooms_line) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join rooms on walls {
         left = if band { w } else { mid }
         back = if band { half - band_b } else { half }
@@ -79,8 +79,8 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     }
     let front_wide = if band { seat_f + p.inner_half - 1 mm } else { p.inner_width }
     let back_wide = if band { p.inner_half - seat_b - 1 mm } else { p.inner_width / 2 }
-    let room = CastRoom(long: p.length - 2 * w, wide: front_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: 0.8 * w)
-    let room_back = CastRoom(long: if band { p.length - 2 * w } else { p.length / 2 }, wide: back_wide, left_deep: if band { -p.floor_left } else { 4 * w }, right_deep: if band { -p.floor_right } else { 4 * w }, r: 0.8 * w)
+    let room = CastRoom(long: p.length - 2 * w, wide: front_wide, left_deep: -p.floor_left, right_deep: -p.floor_right, r: 0.8 * w, dashed: p.dashed)
+    let room_back = CastRoom(long: if band { p.length - 2 * w } else { p.length / 2 }, wide: back_wide, left_deep: if band { -p.floor_left } else { 4 * w }, right_deep: if band { -p.floor_right } else { 4 * w }, r: 0.8 * w, dashed: p.dashed)
     join room.hollow on walls {
         left = w
         back = if band { p.body_width - w - front_wide } else { w }
@@ -118,9 +118,9 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let stood = if p.drain_right { [[0 mm, 0 mm], [0 mm, roof_left], [p.length - land - slant, step, 0.3 * w], [p.length - land, 0 mm]] } else { [[land, 0 mm], [land + slant, step, 0.3 * w], [p.length, roof_right], [p.length, 0 mm]] }
     let under_line = if grounded { stood } else { hung }
     let soft = min(0.5 * w, 0.8 * roof_low)
-    under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: under_line))
-    under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, soft], [near_long, 0 mm]]))
-    under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [far_long, roof_low, soft], [far_long, 0 mm]]))
+    under = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true, views: p.dashed }, outline: under_line))
+    under_near = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [near_long, roof_low, soft], [near_long, 0 mm]]))
+    under_far = cut(extrude(view: "left", length: land + slant, cad: Cad { hidden: true, views: p.dashed }, outline: [[0 mm, 0 mm], [0 mm, roof_low, soft], [far_long, roof_low, soft], [far_long, 0 mm]]))
     join under on walls {
         left = if grounded && !p.drain_right { land } else { 0 mm }
         centred = true
@@ -140,7 +140,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let well_long = land - w
     let well_left = [[0 mm, 0 mm], [0 mm, tall], [well_long + tall, tall], [well_long, 0 mm]]
     let well_right = [[0 mm, tall], [tall, 0 mm], [well_long + tall, 0 mm], [well_long + tall, tall]]
-    well = cut(extrude(view: "front", length: well_width, cad: Cad { hidden: true }, outline: if p.drain_right { well_right } else { well_left }))
+    well = cut(extrude(view: "front", length: well_width, cad: Cad { hidden: true, views: p.dashed }, outline: if p.drain_right { well_right } else { well_left }))
     join well on walls {
         left = if p.drain_right { p.length - w - well_long - tall } else { w }
         front = axis_y - well_width / 2
@@ -151,8 +151,8 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
     let dip_back = band_b - web_b + 0.8 * w
     let dip = [[0 mm, 1 mm], [0 mm, p.floor_left - p.foot_top], [dip_to, min(fall * dip_to + p.floor_left - p.foot_top, 0 mm)], [dip_to, 1 mm]]
     let sunk = band && !p.drain_right
-    dip_near = cut(if sunk { extrude(view: "front", length: dip_front, cad: Cad { hidden: true }, outline: dip) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
-    dip_far = cut(if sunk { extrude(view: "front", length: dip_back, cad: Cad { hidden: true }, outline: dip) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    dip_near = cut(if sunk { extrude(view: "front", length: dip_front, cad: Cad { hidden: true, views: p.dashed }, outline: dip) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    dip_far = cut(if sunk { extrude(view: "front", length: dip_back, cad: Cad { hidden: true, views: p.dashed }, outline: dip) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join dip_near on walls {
         left = if sunk { w } else { mid }
         front = if sunk { half + web_f - dip_front } else { hide_y }

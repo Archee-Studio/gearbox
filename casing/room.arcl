@@ -2,8 +2,8 @@ use std.mcad.shape.{extrude}
 
 use std.paper.sheet.{Cad}
 
-pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Length, r: Length) require r > 0 mm && wide > 2 * r && long > 4 * r, "the room is larger than its corner rounds" {
+pub part CastRoom(long: Length, wide: Length, left_deep: Length, right_deep: Length, r: Length, dashed: List<Text> = ["front"]) require r > 0 mm && wide > 2 * r && long > 4 * r, "the room is larger than its corner rounds" {
     about = "Room inside a cast housing: rounded corners in every view and a floor that falls from one end to the other; the deeps are measured down from the open top"
     open = r + 1 mm
-    hollow = cut(extrude(view: "front", length: wide, start_round: r, end_round: r, cad: Cad { hidden: true }, outline: [[0 mm, open], [0 mm, -left_deep, r], [long, -right_deep, r], [long, open]]))
+    hollow = cut(extrude(view: "front", length: wide, start_round: r, end_round: r, cad: Cad { hidden: true, views: dashed }, outline: [[0 mm, open], [0 mm, -left_deep, r], [long, -right_deep, r], [long, open]]))
 }

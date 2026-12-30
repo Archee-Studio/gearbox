@@ -68,7 +68,7 @@ pub part CasingLid(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_lea
         bottom = if round { 0 mm } else { 2 * w }
     }
     let room_line = if p.round_roof { [[p.first.x - zt + w, -1 mm], [p.last.x + zt - w, -1 mm], Arc { at: [p.last.x, 0 mm], r: zt - w, round: 0 mm }, [p.last.x, zt - w], [p.first.x, zt - w], Arc { at: [p.first.x, 0 mm], r: zt - w, round: 0 mm }] } else { [[xl + w, -1 mm], [xr - w, -1 mm], [xr - w, p.in_right_knee, 8 mm], [p.in_right_top, zt - w, 30 mm], [p.in_left_top, zt - w, 30 mm], [xl + w, p.in_left_knee, 35 mm]] }
-    room = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true }, outline: room_line))
+    room = cut(extrude(view: "front", length: p.inner_width, cad: Cad { hidden: true, views: p.dashed }, outline: room_line))
     join room on walls {
         left = w + dx
         centred = true
