@@ -106,7 +106,7 @@ pub part HelicalWheel(helical: HelicalStageSpec) {
     material = "C45"
     module = helical.module_n
     teeth = helical.teeth_wheel
-    helix = helical.helix
+    helix = -helical.helix
     pressure_angle = helical.pressure_angle_n
     shift = 0
     pitch_d = helical.d_w4
