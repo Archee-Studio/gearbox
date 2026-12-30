@@ -156,7 +156,7 @@ pub part KeySpec() {
     bevel2 = 56 mm
     helical2 = 56 mm
     helical3 = 50 mm
-    stub3 = 125 mm
+    stub3 = 110 mm
 }
 
 pub part ShaftLineSpec() {

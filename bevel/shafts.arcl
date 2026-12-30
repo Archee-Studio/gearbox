@@ -429,7 +429,7 @@ pub part ShaftIIISolid() {
         at = 6 mm
     }
     join kw_stub in s_stub.side {
-        at = 25 mm
+        at = 40 mm
     }
 }
 
@@ -505,7 +505,7 @@ pub part ShaftIIIAssembly(cfg: GearboxSpec, seat: Seat, low: Length, high: Lengt
         count = seat.bolts
     }
     join key_stub in shaft.s_stub.side {
-        at = 25 mm
+        at = 40 mm
         lift = 3.5 mm
     }
 }
