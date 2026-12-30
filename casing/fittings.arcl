@@ -85,11 +85,6 @@ pub part BreatherFilter() {
     name = "Breather filter"
     material = "Brass gauze"
     body = cylinder(d: 23.8 mm, length: 1 mm)
-    mesh = cut(cylinder(d: 1.4 mm, length: 1 mm))
-    join mesh in body.start {
-        across = [2 mm, 4.5 mm, 7 mm, 9.5 mm]
-        around = [0, 90, 180, 270] deg
-    }
 }
 
 pub part BreatherCap(plain: Bool = false) {
@@ -113,7 +108,7 @@ pub part BreatherCap(plain: Bool = false) {
     }
 }
 
-pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false) {
+pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false, spin: Angle = 0 deg) {
     about = "Breather: stem, filter and vented cap"
     name = "Breather"
     material = "CT3"
@@ -125,7 +120,7 @@ pub part BreatherPlug(turn: Angle = 0 deg, plain: Bool = false) {
     }
     join cap.head on lower.foot.end {
         centred = true
-        angle = -turn
+        angle = spin - turn
         lift = 18 mm
     }
 }
