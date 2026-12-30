@@ -4,13 +4,13 @@ pub part Wheel(x: Length, r: Length) require r > 0 mm, "a wheel needs a tip radi
     about = "The largest gear at one end of the housing: its axis along the housing and its tip radius"
 }
 
-pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, cap_edge: Length = 0 mm, cap_thick: Length = 0 mm, cap_web: Length = 0 mm, dish: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
-    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore; cap_edge is the chamfer of the cap, 0 for a cast round, cap_thick its flange, cap_web the metal in its middle and dish the depth of its cast face inside the bolts"
+pub part Seat(x: Length, bore: Length, bolt: BoltSize = .M10, bolts: Count = 6, cap_d: Length = 0 mm, cap_edge: Length = 0 mm, cap_thick: Length = 0 mm, cap_web: Length = 0 mm, dish: Length = 0 mm, pcd_d: Length = 0 mm, used: Bool = true) require bore > 0 mm && bolts >= 4, "a seat needs a bore and at least four bolts" {
+    about = "One bearing seat through both side walls; the cap, its bolts and the boss follow from the bore; cap_edge is the chamfer of the cap, 0 for a cast round, cap_thick its flange, cap_web the metal in its middle and dish the depth of its cast face inside the bolts, pcd_d the diameter of the bolt circle when it is not halfway between bore and cap"
     let d = bolt_nominal_dia(bolt)
     turn = if bolts == 4 { 45 deg } else { 30 deg }
     cap = if cap_d > 0 mm { cap_d } else { bore + 4.5 * d }
     boss_r = cap / 2
-    pcd = (bore + cap) / 2
+    pcd = if pcd_d > 0 mm { pcd_d } else { (bore + cap) / 2 }
     tap_x = pcd / 2 * cos(turn)
     tap_z = pcd / 2 * sin(turn)
     tap_mid_x = if bolts == 4 { tap_x } else { 0 mm }
