@@ -63,7 +63,7 @@ pub part CoaxialReducer() {
     }
     d_gasket = DrainGasket(p: p)
     d_plug = DrainPlug(p: p)
-    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d)
+    dipstick = Dipstick(high: p.oil_high, low: p.oil_low, seat: p.stick_z, tilt: p.stick_tilt, thread_d: p.stick_d, ringed: true)
     join d_gasket on base.drain_boss.start {
         centred = true
     }
