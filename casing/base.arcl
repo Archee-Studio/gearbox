@@ -383,6 +383,19 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_le
         front = if c.used { deep_y - 2 * w } else { hide_y }
         top = if c.used { 0 mm } else { 2 * w }
     }
+    let grooved = c.used && c.groove_d > 0 mm
+    groove_c = cut(if c.groove_d > 0 mm { cylinder(view: "front", d: c.groove_d, length: c.groove_w) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    join groove_c on walls {
+        left = if grooved { c.x - xl } else { mid }
+        front = if grooved { w - c.groove_at - c.groove_w } else { hide_y }
+        top = if grooved { 0 mm } else { 2 * w }
+    }
+    groove_c_back = cut(if c.groove_d > 0 mm { cylinder(view: "front", d: c.groove_d, length: c.groove_w) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
+    join groove_c_back on walls {
+        left = if grooved { c.x - xl } else { mid }
+        front = if grooved { deep_y - w + c.groove_at } else { hide_y }
+        top = if grooved { 0 mm } else { 2 * w }
+    }
     taps_c = cut(if c.used { cylinder(view: "front", d: 10 mm, length: 24 mm, cad: tap) } else { block(length: 4 mm, width: 4 mm, height: 4 mm) })
     join taps_c on walls {
         left = if c.used { [c.x - c.tap_x - xl, c.x + c.tap_x - xl] } else { mid }
