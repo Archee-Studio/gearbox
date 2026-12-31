@@ -316,12 +316,12 @@ pub part HousingLid(layout: HousingLayout, hw: HousingHardware) {
     let sx0 = round((a + c_dx(rr, zs - rcz)) / (0.01 mm)) * 0.01 mm
     let sx1 = round((a + c_dx(rr, zs + w - rcz)) / (0.01 mm)) * 0.01 mm
     let sx2 = round((a + c_dx(rr, bz - rcz)) / (0.01 mm)) * 0.01 mm
-    shelf_front = extrude(view: "front", length: 1.2 * w, outline: [[br, zs], [sx0, zs], [sx1, zs + w], [sx2, bz], [br, bz]])
+    shelf_front = extrude(view: "front", length: 0.5 * w, outline: [[br, zs], [sx0, zs], [sx1, zs + w], [sx2, bz], [br, bz]])
     rib_top3 = extrude(view: "front", length: 2 * w, outline: [[a - 0.5 * w, rt3b], [a + 0.5 * w, rt3b], [a + 0.5 * w, bz - rt3r], Arc { at: [a + 1.5 * w, bz - rt3r], r: rt3r, hollow: true }, [a + 1.5 * w, bz], [a - 1.5 * w, bz], Arc { at: [a - 1.5 * w, bz - rt3r], r: rt3r, hollow: true }, [a - 0.5 * w, bz - rt3r]])
     join shelf_front on walls {
         left = br - xl
         bottom = zs
-        front = -1.2 * w
+        front = -0.5 * w
         round = 0 mm
     }
     join rib_top3 on walls {
