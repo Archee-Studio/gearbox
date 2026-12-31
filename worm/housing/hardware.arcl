@@ -139,7 +139,7 @@ pub part PinSpec(flange_bolt_d: Length, grip: Length = 35 mm, given_d: Length = 
     d = or_len(given_d, taper_pin_d(flange_bolt_d))
     length = or_len(given_len, standard_bolt_len(max(grip, 3 * d)))
     thick_d = taper_pin_large_dia(d, length)
-    proud = 1 mm
+    proud = max(1 mm, (length - grip) / 2)
 }
 
 pub part HardwareChoices(foundation_d: Length = 0 mm, foot_hole_d: Length = 0 mm, foot_hole_depth: Length = 0 mm, spotface_d: Length = 0 mm, spotface_depth: Length = 0 mm, lug_d: Length = 0 mm, lug_len: Length = 0 mm, lug_hole_depth: Length = 0 mm, flange_d: Length = 0 mm, flange_len: Length = 0 mm, flange_depth_base: Length = 0 mm, flange_depth_lid: Length = 0 mm, pin_d: Length = 0 mm, pin_len: Length = 0 mm, pin_depth_base: Length = 0 mm, jack_d: Length = 0 mm, jack_len: Length = 0 mm, jack_nut_h: Length = 0 mm, win_d: Length = 0 mm, win_len: Length = 0 mm, win_tap: Length = 0 mm, win_drill: Length = 0 mm, worm_d: Length = 0 mm, worm_n: Count = 0, worm_pcd: Length = 0 mm, worm_od: Length = 0 mm, worm_len: Length = 0 mm, worm_tap: Length = 0 mm, worm_shim: Length = 0 mm, worm_cart_shim: Length = 0 mm, mid_d: Length = 0 mm, mid_n: Count = 0, mid_pcd: Length = 0 mm, mid_od: Length = 0 mm, mid_len: Length = 0 mm, mid_tap: Length = 0 mm, mid_shim: Length = 0 mm, out_d: Length = 0 mm, out_n: Count = 0, out_pcd: Length = 0 mm, out_od: Length = 0 mm, out_shim_od: Length = 0 mm, out_len: Length = 0 mm, out_tap: Length = 0 mm, out_shim: Length = 0 mm, worm_seal_od: Length = 0 mm, worm_seal_w: Length = 0 mm, out_seal_od: Length = 0 mm, out_seal_w: Length = 0 mm) {

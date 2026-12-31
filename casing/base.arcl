@@ -52,34 +52,7 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
     floor_thickness = min(w, foot_z - p.floor_sink - p.floor_drop)
     require wall_thickness >= 8 mm && floor_thickness >= 7.999 mm, "walls and floor are at least 8 mm"
     let wall_r = 0.8 * w + w
-    let wall_r_in = 0.999 * wall_r
-    let wall_cut_h = -p.ground - foot_z - 0.5 mm
-    let wall_cad = Cad { hidden: true, views: ["top"] }
-    walls = extrude(view: "front", length: p.body_width, cad: Cad { hidden: p.wall_dashed, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]])
-    wall_c1 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[-1 mm, -1 mm], [wall_r, -1 mm], [wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, wall_r], [-1 mm, wall_r]]) })
-    wall_c2 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[1 mm, -1 mm], [-wall_r, -1 mm], [-wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, wall_r], [1 mm, wall_r]]) })
-    wall_c3 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[1 mm, 1 mm], [-wall_r, 1 mm], [-wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, -wall_r], [1 mm, -wall_r]]) })
-    wall_c4 = cut(if p.wall_dashed { extrude(view: "top", length: wall_cut_h, cad: wall_cad, outline: [[-1 mm, 1 mm], [wall_r, 1 mm], [wall_r, 0 mm], [0 mm, 0 mm, wall_r_in], [0 mm, -wall_r], [-1 mm, -wall_r]]) })
-    join wall_c1 on walls {
-        left = -1 mm
-        front = -1 mm
-        bottom = foot_z
-    }
-    join wall_c2 on walls {
-        right = -1 mm
-        front = -1 mm
-        bottom = foot_z
-    }
-    join wall_c3 on walls {
-        right = -1 mm
-        back = -1 mm
-        bottom = foot_z
-    }
-    join wall_c4 on walls {
-        left = -1 mm
-        back = -1 mm
-        bottom = foot_z
-    }
+    walls = if p.wall_dashed { extrude(view: "bottom", length: -p.ground, cad: Cad { hidden: true, views: ["top"] }, outline: [[xl, 0 mm, wall_r], [xr, 0 mm, wall_r], [xr, p.body_width, wall_r], [xl, p.body_width, wall_r]]) } else { extrude(view: "front", length: p.body_width, cad: Cad { hidden: false, views: ["top"] }, outline: [[xl, 0 mm], [xl, p.ground, p.foot_round], [xr, p.ground, p.foot_round], [xr, 0 mm]]) }
     let m = p.middle
     let in_l = xl + w
     let in_r = xr - w
@@ -161,7 +134,39 @@ pub part CasingBase(p: CasingPlan, metal: Text, rim_round: Length = 0 mm, lug_dr
         centred = true
         bottom = -below
     }
-    let mouth = FootMouth(r: soft, corner: corner + grow, high: high_roof, wide: p.inner_width + 2 * mouth_grow, lean: abs(fall), right: !p.drain_right, dashed: p.dashed)
+    let narrow_half = wide_start / 2 - (p.length + open) * abs(fall)
+    let strip = max(1 mm, p.under_width / 2 - narrow_half + corner + 4 mm)
+    let strip_edge = p.body_half - p.under_width / 2
+    let u_r = if p.under_width > 0 mm { min(corner, 0.55 * low_roof) } else { corner }
+    let u_pad = open + u_r
+    let lip_r = min(2.2 mm, 0.42 * low_roof)
+    let lr = 0.9999 * lip_r
+    under_front = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: u_r, end_round: u_r, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-u_pad, 0 mm], [p.length + u_pad, 0 mm], [p.length + u_pad, roof_right + open], [-u_pad, roof_left + open]]) })
+    under_back = cut(if p.under_width > 0 mm { extrude(view: "front", length: strip, start_round: u_r, end_round: u_r, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-u_pad, 0 mm], [p.length + u_pad, 0 mm], [p.length + u_pad, roof_right + open], [-u_pad, roof_left + open]]) })
+    join under_front on walls {
+        left = -u_pad
+        front = strip_edge
+        bottom = -open
+    }
+    join under_back on walls {
+        left = -u_pad
+        back = strip_edge
+        bottom = -open
+    }
+    under_lip_front = cut(if p.under_width > 0 mm { extrude(view: "left", length: p.length + 2 * open, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[-open, -open], [-open, lip_r], [0 mm, lip_r], [0 mm, 0 mm, lr], [lip_r, 0 mm], [lip_r, -open]]) })
+    under_lip_back = cut(if p.under_width > 0 mm { extrude(view: "left", length: p.length + 2 * open, cad: Cad { hidden: p.dashed != [], views: p.dashed }, outline: [[open, -open], [open, lip_r], [0 mm, lip_r], [0 mm, 0 mm, lr], [-lip_r, 0 mm], [-lip_r, -open]]) })
+    join under_lip_front on walls {
+        left = -open
+        front = strip_edge - lip_r
+        bottom = -open
+    }
+    join under_lip_back on walls {
+        left = -open
+        back = strip_edge - lip_r
+        bottom = -open
+    }
+    let mouth_wide = if p.under_width > 0 mm { p.under_width } else { p.inner_width + 2 * mouth_grow }
+    let mouth = FootMouth(r: soft, corner: corner + grow, high: high_roof, wide: mouth_wide, lean: abs(fall), right: !p.drain_right, dashed: p.dashed)
     join mouth.roof on walls {
         left = if p.drain_right { -1 mm } else { p.length - mouth.long }
         centred = true

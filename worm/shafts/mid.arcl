@@ -254,11 +254,27 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     join shim_neg on shaft.s_brg_neg {
         at = line.first - spigot
     }
-    join bolts_neg on cover_neg.body {
-        at = 0 mm - bolts_neg.head
-        across = cover_across
-        around = cover_turn
-        count = cover_bolts
+    if cover_bolts == 4 {
+        bolts_neg_b = BomBolt(item_name: "Screw, middle shaft", size: hw.mid_cover.size, length: hw.mid_cover.length, mat: "C45")
+        join bolts_neg on cover_neg.body {
+            at = 0 mm - bolts_neg.head
+            across = cover_across
+            around = [45 deg, 225 deg]
+            angle = -15 deg
+        }
+        join bolts_neg_b on cover_neg.body {
+            at = 0 mm - bolts_neg_b.head
+            across = cover_across
+            around = [135 deg, 315 deg]
+            angle = 15 deg
+        }
+    } else {
+        join bolts_neg on cover_neg.body {
+            at = 0 mm - bolts_neg.head
+            across = cover_across
+            around = cover_turn
+            count = cover_bolts
+        }
     }
     join cover_pos on shaft.s_brg_neg {
         at = line.far_end
@@ -267,10 +283,26 @@ pub part MidAssembly(tooth_pair: ToothPair, worm_pair: WormPair, line: MiddleLin
     join shim_pos on shaft.s_brg_neg {
         at = line.far_end + spigot - shim_thick
     }
-    join bolts_pos on cover_pos.body {
-        at = 0 mm - bolts_pos.head
-        across = cover_across
-        around = cover_turn
-        count = cover_bolts
+    if cover_bolts == 4 {
+        bolts_pos_b = BomBolt(item_name: "Screw, middle shaft", size: hw.mid_cover.size, length: hw.mid_cover.length, mat: "C45")
+        join bolts_pos on cover_pos.body {
+            at = 0 mm - bolts_pos.head
+            across = cover_across
+            around = [45 deg, 225 deg]
+            angle = -15 deg
+        }
+        join bolts_pos_b on cover_pos.body {
+            at = 0 mm - bolts_pos_b.head
+            across = cover_across
+            around = [135 deg, 315 deg]
+            angle = 15 deg
+        }
+    } else {
+        join bolts_pos on cover_pos.body {
+            at = 0 mm - bolts_pos.head
+            across = cover_across
+            around = cover_turn
+            count = cover_bolts
+        }
     }
 }

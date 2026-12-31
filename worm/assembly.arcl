@@ -89,13 +89,13 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         back = -lug_off
         lift = lug_lift
     }
-    join b3_l in base.lug3_back.bottom {
+    join b3_l in lid.lug3_back.top {
         from = base.walls
         left = lug_x2
         back = -lug_off
         lift = lug_lift
     }
-    join b3_r in base.lug3r_back.bottom {
+    join b3_r in lid.lug3r_back.top {
         from = base.walls
         left = lug_x3
         back = -lug_off
@@ -113,13 +113,13 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = -lug_off
         lift = lug_lift
     }
-    join b3f_l in base.lug3_front.bottom {
+    join b3f_l in lid.lug3_front.top {
         from = base.walls
         left = lug_x2
         front = -lug_off
         lift = lug_lift
     }
-    join b3f_r in base.lug3r_front.bottom {
+    join b3f_r in lid.lug3r_front.top {
         from = base.walls
         left = lug_x3
         front = -lug_off
@@ -145,13 +145,13 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         back = -lug_off
         lift = 0.05 mm
     }
-    join w3_l on lid.lug3_back.top {
+    join w3_l on base.lug3_back.bottom {
         from = base.walls
         left = lug_x2
         back = -lug_off
         lift = 0.05 mm
     }
-    join w3_r on lid.lug3r_back.top {
+    join w3_r on base.lug3r_back.bottom {
         from = base.walls
         left = lug_x3
         back = -lug_off
@@ -169,13 +169,13 @@ pub part WormHelicalReducer(duty: Duty, choices: Choices, use_motor_power: Power
         front = -lug_off
         lift = 0.05 mm
     }
-    join w3f_l on lid.lug3_front.top {
+    join w3f_l on base.lug3_front.bottom {
         from = base.walls
         left = lug_x2
         front = -lug_off
         lift = 0.05 mm
     }
-    join w3f_r on lid.lug3r_front.top {
+    join w3f_r on base.lug3r_front.bottom {
         from = base.walls
         left = lug_x3
         front = -lug_off

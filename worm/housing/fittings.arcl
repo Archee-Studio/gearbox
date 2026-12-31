@@ -86,7 +86,7 @@ pub part BreatherCap(collar_d: Length = 36.3 mm, head_len: Length = 6 mm, skirt_
         centred = true
     }
     join vent_holes in skirt.side {
-        at = 2 mm
+        at = 3.2 mm
         around = [30, 90, 150] deg
     }
 }
@@ -107,12 +107,12 @@ pub part BreatherPlug() {
     }
 }
 
-pub part DrainPlug(thread_d: Length = 20 mm, pitch: Length = 1.5 mm, thread_len: Length = 14.1 mm, flange_d: Length = 30 mm, flange_len: Length = 4.4 mm, hex_af: Length = 21 mm, head_len: Length = 9 mm) {
+pub part DrainPlug(thread_d: Length = 20 mm, pitch: Length = 1.5 mm, thread_len: Length = 13.1 mm, flange_d: Length = 30 mm, flange_len: Length = 4.4 mm, hex_af: Length = 21 mm, head_len: Length = 9 mm) {
     about = "M20 flanged hexagon oil drain plug"
     name = "Drain plug"
     material = "S235"
     cad = Cad { whole: true }
-    body = cylinder(d: thread_d, length: thread_len, view: "right", start_chamfer: pitch, cad: Cad { thread: Thread { size: "M20", pitch: pitch } })
+    body = cylinder(d: thread_d, length: thread_len, view: "right", start_chamfer: 2 mm, cad: Cad { thread: Thread { size: "M20", pitch: pitch } })
     undercut = cylinder(d: thread_d - 2.5 mm, length: 2.5 mm, view: "right")
     flange = cylinder(d: flange_d, length: flange_len, view: "right")
     head = extrude(view: "right", length: head_len, outline: hex(hex_af), cad: Cad { hex: hex_af })
