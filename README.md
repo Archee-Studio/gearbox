@@ -6,7 +6,7 @@
 
 This one is text. Change a line, and the gearbox changes with it. [Watch it in full](.github/assets/film.mp4).
 
-You need Arc to run it, and Arc's first release is on its way. Then it's one line:
+You need [Arc](https://github.com/Archee-Studio/arc) to run it (`brew install archee-studio/tap/arc`, or [Windows and Linux](https://github.com/Archee-Studio/arc/blob/main/docs/install.md)). Then it's one line:
 
 ```sh
 arc check worm && arc test worm
