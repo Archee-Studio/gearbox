@@ -1,0 +1,24 @@
+allowed_root = [
+  ".gitattributes",
+  ".github",
+  ".gitignore",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "LICENSE",
+  "NOTICE",
+  "README.md",
+  "SECURITY.md",
+  "VERSION",
+  "bevel",
+  "calc",
+  "casing",
+  "coaxial",
+  "docs",
+  "justfile",
+  "split",
+  "worm",
+]
+forbid_ext = [".arql"]
+forbid_comments_ext = [".arcl"]
+allow_doc_comments = true
+forbid_non_english_ext = [".arcl"]

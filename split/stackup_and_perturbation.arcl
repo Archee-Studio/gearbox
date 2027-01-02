@@ -17,14 +17,10 @@ use std.norms.iso.gears_6336.{gear_bending_stress, gear_pitting_stress}
 
 test "1. Shaft II axial tolerance stackup cold (20 C) and hot (85 C)" {
     let s = SplitSpec()
-    // Inner-face chain between N 208 ECP bearings (shafts.arcl ShaftIIAssembly).
     let inner_chain: Length = 33.5 mm + s.b2 + 15 mm + s.b3 + 15 mm + s.b2 + 33.5 mm
     require abs(inner_chain - 232 mm) < 1 nm, "inner chain matches 232 mm between bearing inner faces"
     require abs((inner_chain + 18 mm) - s.brg_span) < 1 nm, "inner chain plus one bearing width matches 250 mm span"
 
-    // 16-link axial half-tolerance chain:
-    // slg_r, hs_r, sp_r, ls_pin, sp_l, hs_l, slg_l, clip_s_r, clip_s_l,
-    // clip_b_r, clip_b_l, brg_r, brg_l, shim_r, shim_l, housing_span
     let chain_tols: List<Length> = [
         0.05 mm, 0.05 mm, 0.05 mm, 0.08 mm, 0.05 mm, 0.05 mm, 0.05 mm,
         0.06 mm, 0.06 mm, 0.07 mm, 0.07 mm, 0.06 mm, 0.06 mm,
@@ -37,7 +33,6 @@ test "1. Shaft II axial tolerance stackup cold (20 C) and hot (85 C)" {
     require cold.rss_min > 0.90 mm && cold.rss_max < 1.40 mm, "cold 3-sigma RSS band stays centered"
     require cold.cpk > 5.0, "cold Cpk comfortably exceeds 1.33"
 
-    // Steel (C45, 11.5e-6 / K) vs grey cast iron (GX15-32, 10.5e-6 / K) over 250 mm, dT = +65 K.
     let dl: Length = differential_thermal_growth(s.brg_span, 11.5e-6, 10.5e-6, 85 degC - 20 degC)
     require abs(dl - 0.01625 mm) < 1 nm, "differential shaft growth is +0.016 mm at 85 C"
 
@@ -46,7 +41,6 @@ test "1. Shaft II axial tolerance stackup cold (20 C) and hot (85 C)" {
     require hot.rss_min > 0.90 mm && hot.cpk > 5.0, "hot 3-sigma RSS and Cpk remain well above 1.33"
     require hot.wc_min < cold.wc_min && hot.cpk < cold.cpk, "heating tightens axial endplay monotonically"
 
-    // Negative check: undersized 0.50 mm float budget must trip worst-case binding.
     let tight = axial_stackup_wc_rss(0.50 mm, chain_tols, 1.33)
     require !tight.wc_clear && tight.wc_min < 0 mm, "0.50 mm float budget flags worst-case binding"
 }
@@ -89,7 +83,6 @@ test "2. ISO 286 fit pair verification across Split Gearbox" {
     require f55.is_transition && !f55.is_clearance && !f55.is_interference, "D55 H7/k6 transition"
     require abs(f55.min_clearance - (-21 um)) < 1 nm && abs(f55.max_clearance - 28 um) < 1 nm, "D55 H7/k6 limits -21..+28 um"
 
-    // ISO 286-2 e8 for 80 < d <= 120 mm: es = -72 um, ei = -126 um (IT8 = 54 um).
     let f90 = iso286_fit_clearance(
         90 mm,
         iso_hole_upper_dev(90 mm, .HoleH7), iso_hole_lower_dev(90 mm, .HoleH7),
@@ -105,25 +98,21 @@ test "3. Plus/minus 10% anti-over-thinning perturbation gate and +40% overload t
     let s_hi = SplitSpec(motor_power_in: 11.0 kW * 1.10)
     let s_over = SplitSpec(motor_power_in: 11.0 kW * 1.40)
 
-    // Center-distance perturbation inside the +/-0.05 mm tolerance window preserves clearances.
     let s_aw_lo = SplitSpec(aw1_target: 125 mm - 0.04 mm, aw2_target: 160 mm - 0.04 mm)
     let s_aw_hi = SplitSpec(aw1_target: 125 mm + 0.04 mm, aw2_target: 160 mm + 0.04 mm)
     require abs(s_aw_hi.a_w1 - s_aw_lo.a_w1) < 0.001 mm && abs(s_aw_hi.a_w2 - s_aw_lo.a_w2) < 0.001 mm, "nominal gear geometry unchanged across target perturbation"
 
-    // Key shear & crush stresses scale linearly without hidden cliffs.
     require abs(s_lo.tau_key_in / s_nom.tau_key_in - 0.90) < 1e-9, "input key shear scales 0.90x"
     require abs(s_hi.tau_key_in / s_nom.tau_key_in - 1.10) < 1e-9, "input key shear scales 1.10x"
     require abs(s_hi.crush_key_ls4 / s_nom.crush_key_ls4 - 1.10) < 1e-9, "LS4 key crush scales 1.10x"
     require s_hi.tau_key_ls4 < 87 MPa && s_hi.crush_key_ls4 < 150 MPa, "LS4 key stresses stay inside C45 allowables at +10%"
 
-    // Bearing L10h degrades smoothly with load perturbation.
     require s_lo.life_i_a > s_nom.life_i_a && s_nom.life_i_a > s_hi.life_i_a && s_hi.life_i_a > s_over.life_i_a, "6305 L10h monotone"
     require s_lo.life_ii > s_nom.life_ii && s_nom.life_ii > s_hi.life_ii && s_hi.life_ii > s_over.life_ii, "N 208 ECP L10h monotone"
     require s_lo.life_iii_a > s_nom.life_iii_a && s_nom.life_iii_a > s_hi.life_iii_a && s_hi.life_iii_a > s_over.life_iii_a, "6210 L10h monotone"
     require s_hi.life_ii > s_nom.life_hours, "N 208 ECP still exceeds 7680 h at +10%"
     require s_over.life_i_a < s_nom.life_i_a * 0.40 && s_over.life_ii < s_nom.life_ii * 0.35, "40% overload collapses bearing life"
 
-    // DIN 743 Shaft III fatigue (D45->D49 shoulder and D55 keyway) degrades smoothly.
     let kf_b_sh: Ratio = din_743_neuber_kf(1.72, 2.0 mm, 650 MPa)
     let kf_t_sh: Ratio = din_743_neuber_kf(1.33, 2.0 mm, 650 MPa)
     let sh_lo = shaft_fatigue_din743(45 mm, 650 MPa, 300 MPa, 175 MPa, kf_b_sh, kf_t_sh, 6.3 um, 150 Nm * s_lo.load_scale, s_lo.torque_iii * s_lo.load_scale, 0.15 * s_lo.torque_iii * s_lo.load_scale)
@@ -140,7 +129,6 @@ test "3. Plus/minus 10% anti-over-thinning perturbation gate and +40% overload t
     require check_margin(.Fatigue, .High, kw_hi.s_d, 1.8, "Shaft III keyway +10%", "DIN 743:2012").passes, "keyway still passes SF >= 1.8 at +10%"
     require kw_over.s_d < kw_hi.s_d, "keyway SF drops under +40% overload"
 
-    // ISO 6336 pitting and bending gate: smooth degradation at +/-10%, hard trip on +40% overload.
     let hs_pit_lo = gear_pitting_stress(s_lo.m_n1, s_lo.z1, s_lo.z2, s_lo.b2, s_lo.beta_abs, s_lo.alpha_n, (s_lo.torque_i / 2.0) * s_lo.load_scale, s_lo.speed_i, 1.25, 1.15, 1.10, .Grade8, 550 MPa, 530 MPa, 1.0, 0.96)
     let hs_pit_nom = gear_pitting_stress(s_nom.m_n1, s_nom.z1, s_nom.z2, s_nom.b2, s_nom.beta_abs, s_nom.alpha_n, s_nom.torque_i / 2.0, s_nom.speed_i, 1.25, 1.15, 1.10, .Grade8, 550 MPa, 530 MPa, 1.0, 0.96)
     let hs_pit_hi = gear_pitting_stress(s_hi.m_n1, s_hi.z1, s_hi.z2, s_hi.b2, s_hi.beta_abs, s_hi.alpha_n, (s_hi.torque_i / 2.0) * s_hi.load_scale, s_hi.speed_i, 1.25, 1.15, 1.10, .Grade8, 550 MPa, 530 MPa, 1.0, 0.96)
@@ -158,7 +146,6 @@ test "3. Plus/minus 10% anti-over-thinning perturbation gate and +40% overload t
     let m_bend_over = check_stress_margin(.Bending, .Low, ls_bend_over.sigma_fg2, ls_bend_over.sigma_f2, 1.2, "LS bending +40%", "ISO 6336-3:2019")
     require m_bend_hi.passes && m_bend_over.sf < m_bend_hi.sf, "LS bending passes +10% and drops under +40% overload"
 
-    // Strict overload gate: +40% load must fail the combined pitting + key crush + N208 life checks.
     let overload_gate_ok: Bool = m_pit_over.passes && s_over.crush_key_ls4 < 150 MPa && s_over.life_ii >= s_nom.life_hours
     require !overload_gate_ok, "deliberate +40% overload trips the combined verification gate"
 }
